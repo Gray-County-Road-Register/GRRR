@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {networkKey,sign,sha256,envelope,checkEnvelope,readBounded} from './gateway-protocol.mjs';
+import worker from '../gateway/worker.mjs';
+const key='a'.repeat(64),origin='https://gray-county-road-register.github.io',network='b'.repeat(64),nonce='c'.repeat(32),ts=String(Date.now()),body=new TextEncoder().encode('{}'),digest=await sha256(body),signature=await sign(key,envelope(ts,nonce,network,digest));const headers={'x-grrr-ts':ts,'x-grrr-nonce':nonce,'x-grrr-network':network,'x-grrr-digest':digest,'x-grrr-signature':signature};
+assert.equal(networkKey('192.0.2.5'),'192.0.2.5');assert.equal(networkKey('::ffff:192.0.2.5'),'192.0.2.5');assert.equal(networkKey('2001:db8:1:2::123'),'2001:db8:1:2::/64');assert.equal(networkKey('2001:0db8:0001:0002:abcd:0000:0:1'),'2001:db8:1:2::/64');assert.equal(networkKey('2001:::123'),null);assert.equal(networkKey('999.0.2.1'),null);
+const make=h=>new Request('https://example.invalid/submit',{method:'POST',headers:h,body});
+assert.equal((await checkEnvelope(make(headers),key)).digest,digest);
+assert.equal(await checkEnvelope(make({...headers,'x-grrr-network':'d'.repeat(64)}),key),null);
+assert.equal(await checkEnvelope(make({...headers,'x-grrr-signature':'0'.repeat(64)}),key),null);
+assert.equal(await checkEnvelope(make(headers),key,Number(ts)+60001),null);assert.equal(await checkEnvelope(make({}),key),null);assert.equal(await checkEnvelope(make(headers),'b'.repeat(64)),null);
+assert.equal(await sha256(await readBounded(make(headers))),digest);await assert.rejects(readBounded(make(headers),1),/body_too_large/);
+const env={GRRR_GATEWAY_SECRET:key,GRRR_ANON_JWT:'fixture',GRRR_PUBLISHABLE_KEY:'fixture',GRRR_RATE_LIMIT:{limit:async()=>({success:false})},GRRR_GLOBAL_LIMIT:{limit:async()=>({success:true})}};
+let req=new Request('https://example.invalid/submit',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.5'},body:'{}'});assert.equal((await worker.fetch(req,env)).status,429);
+req=new Request('https://example.invalid/submit',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'});assert.equal((await worker.fetch(req,env)).status,503);
+assert.equal((await worker.fetch(make(headers),env)).status,403);
+console.log('PASS: IPv4/IPv6 network normalization, signed envelope, tampering, wrong key, stale timestamp, body limit and edge rate limiting');

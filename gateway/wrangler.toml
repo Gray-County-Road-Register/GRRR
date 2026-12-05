@@ -1,0 +1,14 @@
+name = "grrr-intake-gateway"
+main = "worker.mjs"
+compatibility_date = "2026-12-05"
+workers_dev = true
+
+[[ratelimits]]
+name = "GRRR_RATE_LIMIT"
+namespace_id = "5101"
+simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "GRRR_GLOBAL_LIMIT"
+namespace_id = "5102"
+simple = { limit = 30, period = 60 }
