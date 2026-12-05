@@ -152,8 +152,8 @@ assert.equal(pickRoadAtPoint([p3],{x:209,y:20},projectPick,10),p3);
 assert.equal(pickRoadAtPoint([p1],{x:107,y:0},projectPick,10),p1);
 assert.equal(pickRoadAtPoint([p1],{x:120,y:0},projectPick,10),null);
 assert(app.includes("pickRoadAtPoint(state.roads,pt,")&&app.includes("weight:2.5")&&app.includes('showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r)'));
-assert(html.includes("app.js?v=20261205ae"));assert(app.includes("road-pick.mjs?v=20261205ae"));
-console.log("PASS: enlarged mouse/touch target, nearest centerline preference, multiline and endpoint handling, unchanged visible width");
+assert(html.includes("app.js?v=20261205af"));assert(app.includes("road-pick.mjs?v=20261205ae"));
+console.log("PASS: enlarged mouse/touch target, nearest centerline preference, multiline and endpoint handling, unchanged unselected width");
 
 assert.equal(pickRoadAtPoint([p1],{x:50,y:20},projectPick,roadPickRadius("mouse")),p1);
 assert.equal(pickRoadAtPoint([p1],{x:50,y:21},projectPick,roadPickRadius("mouse")),null);
@@ -161,3 +161,5 @@ assert.equal(pickRoadAtPoint([p1],{x:50,y:32},projectPick,roadPickRadius("touch"
 assert.equal(pickRoadAtPoint([p1],{x:50,y:33},projectPick,roadPickRadius("touch")),null);
 assert.equal(pickRoadAtPoint([p2,p1],{x:50,y:4},projectPick,roadPickRadius("touch")),p1);
 console.log("PASS: doubled road hit widths, boundary and nearest-road behavior");
+
+assert.equal(app.split("weight:chosen?12:2.5").length-1,2,"Keep 12px selection on road pick and basemap refresh");
