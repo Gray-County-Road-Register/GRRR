@@ -1,0 +1,32 @@
+name: Deploy protected GRRR intake gateway
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: grrr-gateway-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'Gray-County-Road-Register/GRRR' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Deploy Worker and secret bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GRRR_GATEWAY_SECRET: ${{ secrets.GRRR_GATEWAY_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          node --input-type=module -e 'import fs from "node:fs";import vm from "node:vm";const c={window:{}};vm.runInNewContext(fs.readFileSync("config.js","utf8"),c);const v=c.window.GRRR_CONFIG;const secret=process.env.GRRR_GATEWAY_SECRET;if(!/^[0-9a-f]{64}$/.test(secret||"")||v.url!=="https://loocovbqmvypvsjzdflu.supabase.co"||!v.anonJwt||!v.publishableKey)throw Error("Missing or invalid gateway configuration");fs.writeFileSync(process.argv[1],JSON.stringify({GRRR_GATEWAY_SECRET:secret,GRRR_ANON_JWT:v.anonJwt,GRRR_PUBLISHABLE_KEY:v.publishableKey}));' "$tmp"
+          npx --yes wrangler@4.157.0 deploy --config gateway/wrangler.toml --secrets-file "$tmp"
