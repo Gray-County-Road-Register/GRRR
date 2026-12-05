@@ -17,3 +17,7 @@ await assert.rejects(sendObservation(cfg,p,async()=>({status:409,json:async()=>(
 await assert.rejects(sendObservation(cfg,p,async()=>({status:503,json:async()=>({status:'intake_closed'})})),/closed/);
 await assert.rejects(sendObservation(cfg,p,async()=>({status:200,json:async()=>({status:'received_pending_review'})})),/Receipt not confirmed/);
 console.log('PASS: all seven categories, backend validation, consent, challenge, road, fail-closed config, receipt, duplicate and closed handling');
+
+assert.equal(buildPayload({...base,choice:'traffic'}).activity,'other');
+assert.equal(buildPayload({...base,choice:'damage'}).condition,'unknown');
+console.log('PASS: generic observations do not infer haul activity or whole-road condition');
