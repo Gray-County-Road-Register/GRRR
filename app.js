@@ -1,17 +1,18 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const state={roads:[],records:[],selected:null,map:null,layer:null,recordError:false};
+const state={roads:[],records:[],selected:null,map:null,layer:null,recordError:false,recordsLoaded:false};
 const source="https://services.kansasgis.org/arcgis4/rest/services/NG911/NG911/MapServer/1/query";
 const label=r=>r.properties.LABEL||r.properties.RD||"Unnamed road";
-const seg=r=>String(r.properties.NGKSSEGID||r.properties.NGSEGID||"");
+const seg=r=>typeof r.properties.NGSEGID==="string"&&r.properties.NGSEGID.trim()?"ng911:"+r.properties.NGSEGID.trim():"";
 const ref=r=>seg(r)||"Provisional feature "+r.properties.OBJECTID;
 const val=id=>$(id).value.trim();
 function node(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
 function history(){
  const box=$("history");box.replaceChildren();
- if(state.recordError){box.textContent="Public record file could not be loaded. Try again later.";return;}
+ if(state.recordError){box.textContent="Live public records could not be loaded. Try again later.";return;}
+ if(!state.recordsLoaded){box.textContent="Loading published records…";return;}
  if(!state.selected){box.textContent="Select a road to view its record.";return;}
- if(!seg(state.selected)){box.textContent="Source segment ID unavailable; record association is not enabled.";return;}
+ if(!seg(state.selected)||state.roads.filter(r=>seg(r)===seg(state.selected)).length!==1){box.textContent="Source segment ID unavailable; record association is not enabled.";return;}
  const records=state.records.filter(r=>r.segment_id===seg(state.selected)).sort((a,b)=>String(b.observed_on).localeCompare(String(a.observed_on)));
  if(!records.length){box.textContent="No published observations. Road condition and maintenance history are unknown.";return;}
  for(const r of records){const item=document.createElement("article");item.className="record";item.append(node("strong",String(r.observed_on)+" · "+String(r.category)),node("p",String(r.description)),node("p","Evidence: "+String(r.evidence_status)+" · Condition: "+String(r.condition||"unknown")),node("p","Record: "+String(r.id)+" · Source: "+String(r.source)));box.append(item);}
@@ -31,7 +32,23 @@ function listRoads(){
  if(state.selected)list.value=String(state.selected.properties.OBJECTID);
 }
 async function json(url){const res=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!res.ok)throw new Error("HTTP "+res.status);const data=await res.json();if(data.error)throw new Error(data.error.message||"Source query error");return data;}
-async function loadRecords(){try{const data=await json("observations.json");if(!Array.isArray(data.observations))throw new Error("Invalid records");state.records=data.observations;}catch(e){state.recordError=true;}history();}
+async function loadRecords(){
+ try{
+ const cfg=window.GRRR_CONFIG;if(!cfg)throw Error("Configuration unavailable");
+ const records=[];let cursor=null;const seen=new Set();
+ for(;;){
+  const params=new URLSearchParams({select:"id,segment_id,observed_on,published_on,category,condition,position,description,activity,severity,evidence_status,source,supersedes",order:"id.asc",limit:"500"});
+  if(cursor)params.set("id","gt."+cursor);
+  const res=await fetch(cfg.url+"/rest/v1/grrr_published?"+params,{headers:{apikey:cfg.publishableKey},cache:"no-store",signal:AbortSignal.timeout(20000)});
+  if(!res.ok)throw Error("HTTP "+res.status);const page=await res.json();if(!Array.isArray(page))throw Error("Invalid records");
+  if(!page.length)break;
+  for(const row of page){if(typeof row.id!=="string"||seen.has(row.id))throw Error("Invalid record ID");seen.add(row.id);records.push(row);}
+  cursor=page.at(-1).id;
+ }
+ state.records=records;state.recordsLoaded=true;$("download-records").disabled=false;
+ }catch(e){state.recordError=true;}history();
+}
+$("download-records").addEventListener("click",()=>{if(!state.recordsLoaded)return;const blob=new Blob([JSON.stringify({observations:state.records},null,2)],{type:"application/json"});const href=URL.createObjectURL(blob);const a=document.createElement("a");a.href=href;a.download="grrr-published-observations.json";a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);});
 async function loadRoads(){
  if(!window.L){$("map-status").textContent="Map library failed to load. Anonymous submissions are not yet open.";return;}
  state.map=L.map("map").setView([37.74,-100.43],10);
