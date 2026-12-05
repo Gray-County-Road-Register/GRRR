@@ -183,3 +183,5 @@ footer{background:#e3dfd0;border-top:3px solid #46512b;padding:1rem}
 @media(max-width:920px){.overview-sidebar{grid-template-columns:minmax(0,1fr)}}
 
 .recent-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}.recent-actions #recent-duplicate{display:inline-flex;align-items:center;min-height:44px;color:#843026;border-color:#b77c64;background:#fffdf6}.recent-actions #recent-duplicate:hover{background:#f9e8df}.recent-actions #recent-duplicate[hidden]{display:none}
+
+.photo-follow-up{margin-top:.65rem;padding-top:.55rem;border-top:1px solid #c7c9bb}.photo-follow-up>strong{display:block;font-size:.9rem}.photo-follow-up-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}.photo-follow-up-actions button{flex:1 1 auto;min-height:44px;padding:.45rem .6rem;font-size:.85rem;line-height:1.25;white-space:normal}.photo-follow-up-actions .follow-up-present{background:#a44a10;color:white}.photo-follow-up-actions .follow-up-gone{background:#426625;color:white}.photo-follow-up p{font-size:.77rem;color:#505a50;margin:.3rem 0}
