@@ -65,7 +65,7 @@ Deno.serve(async(req:Request)=>{
    if(item.status==="duplicate")return response(409,"possible_duplicate");
    if(item.status==="unknown_road"||item.status==="invalid_date")return response(400,item.status);
    if(item.status==="capacity")return response(429,"capacity_reached");
-   if(item.status!=="queued"||! /^[0-9a-f-]{36}\\/compressed\\.jpg$/.test(item.object_key)||! /^[0-9a-f-]{36}$/.test(item.photo_id))return response(503,"intake_closed");
+   if(item.status!=="queued"||typeof item.object_key!=="string"||! /^[0-9a-f-]{36}$/.test(item.object_key.split("/")[0])||item.object_key.split("/").slice(1).join("/")!=="compressed.jpg"||! /^[0-9a-f-]{36}$/.test(item.photo_id))return response(503,"intake_closed");
    try{
     const put=await fetch(base+"/storage/v1/object/grrr-evidence/"+item.object_key,{method:"POST",headers:{...auth,"Content-Type":"image/jpeg","x-upsert":"false"},body:bytes,signal:AbortSignal.timeout(12000)});
     if(!put.ok)return response(202,"received_text_only_photo_failed");
