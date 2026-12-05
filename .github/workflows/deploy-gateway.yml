@@ -33,3 +33,6 @@ jobs:
           trap 'rm -f "$tmp"' EXIT
           node --input-type=module -e 'import fs from "node:fs";import vm from "node:vm";const c={window:{}};vm.runInNewContext(fs.readFileSync("config.js","utf8"),c);const v=c.window.GRRR_CONFIG;const secret=process.env.GRRR_GATEWAY_SECRET;if(!/^[0-9a-f]{64}$/.test(secret||"")||v.url!=="https://loocovbqmvypvsjzdflu.supabase.co"||!v.anonJwt||!v.publishableKey)throw Error("Missing or invalid gateway configuration");fs.writeFileSync(process.argv[1],JSON.stringify({GRRR_GATEWAY_SECRET:secret,GRRR_ANON_JWT:v.anonJwt,GRRR_PUBLISHABLE_KEY:v.publishableKey}));' "$tmp"
           npx --yes wrangler@4.157.0 deploy --config gateway/wrangler.toml --secrets-file "$tmp"
+
+      - name: Verify deployed gateway while intake is closed
+        run: node backend/gateway-live.test.mjs
