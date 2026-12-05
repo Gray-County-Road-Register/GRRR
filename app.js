@@ -4,7 +4,7 @@ import {photoLocations} from "./photo-map.mjs?v=20261205f";
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {compressPhoto} from "./photo-evidence.mjs";
-import {buildPayload,sendObservation} from "./contribution.mjs";
+import {buildPayload,sendObservation} from "./contribution.mjs?v=20261205l";
 "use strict";
 const $=id=>document.getElementById(id);
 const state={roads:[],records:[],selected:null,map:null,layer:null,recordError:false,recordsLoaded:false,imagery:null,labels:null,location:null,locationLayer:null,photoLayer:null,locationRequest:0,manualPin:false,photoLocationRevision:null,roadReady:false,roadLabels:new Map(),roadSort:"name",roadSortGPS:null,roadSortRequest:0,roadSortDistances:new Map(),reportRoad:null,reportPoint:null,reportCandidate:null,pickingReport:false};
@@ -196,7 +196,7 @@ const today=new Date();const localDay=[today.getFullYear(),String(today.getMonth
 $("date").value=localDay;$("date").max=localDay;
 const cfg=window.GRRR_CONFIG;
 let reviewed=null,widget=null,challenge="",submitting=false,revision=0;
-const intakeReady=cfg.intakeEnabled===true&&Boolean(cfg.turnstileSiteKey&&cfg.anonJwt);
+const intakeReady=cfg.intakeEnabled===true&&Boolean(cfg.turnstileSiteKey&&cfg.gatewayUrl);
 if(intakeReady)$("intake-notice").textContent="Anonymous observations are reviewed before publication. No account is needed.";
 function updateSubmit(){$("submit-observation").disabled=!intakeReady||!reviewed||!challenge||!$("attested").checked||submitting||evidenceBusy;}
 function resetReview(){revision++;reviewed=null;challenge="";$("attested").checked=false;$("submission-confirm").hidden=true;$("report-preview").hidden=true;if(widget!==null&&window.turnstile)window.turnstile.reset(widget);updateSubmit();}
