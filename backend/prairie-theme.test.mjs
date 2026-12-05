@@ -136,3 +136,21 @@ const dashboardElements={};const dashboardGet=id=>dashboardElements[id]??={value
 const openDashboard=vm.runInContext(app.slice(dashboardStart,dashboardEnd)+"\nopenDashboardObservations",dashboardCtx);
 openDashboard("drainage");assert.equal(opened,true);assert.equal(dashboardGet("record-category").value,"drainage");assert.equal(dashboardGet("record-search").value,"");assert.equal(dashboardGet("record-photos").checked,false);assert.equal(dashboardGet("record-sort").value,"published");assert.equal(dashboardCtx.listLimit,30);openDashboard();assert.equal(dashboardGet("record-category").value,"");
 console.log("PASS: exact HD mockup header, three-column dashboard, live distinct-road count and publication date, category navigation, preserved map and report controls");
+
+const {pickRoadAtPoint,roadPickRadius}=await import("../road-pick.mjs");
+const lineRoad=(id,coordinates)=>({id,geometry:{type:"LineString",coordinates}});
+const p1=lineRoad("A",[[0,0],[100,0]]),p2=lineRoad("B",[[0,12],[100,12]]),p3={id:"C",geometry:{type:"MultiLineString",coordinates:[[[200,0],[200,100]],[[300,0],[300,100]]]}};
+const projectPick=c=>({x:c[0],y:c[1]});
+assert.equal(roadPickRadius("mouse"),10);assert.equal(roadPickRadius("touch"),16);assert.equal(roadPickRadius("pen"),16);
+assert.equal(pickRoadAtPoint([p1],{x:50,y:9},projectPick,10),p1);
+assert.equal(pickRoadAtPoint([p1],{x:50,y:11},projectPick,10),null);
+assert.equal(pickRoadAtPoint([p1],{x:50,y:15},projectPick,16),p1);
+assert.equal(pickRoadAtPoint([p2,p1],{x:50,y:4},projectPick,10),p1);
+assert.equal(pickRoadAtPoint([p1,p2],{x:50,y:8},projectPick,10),p2);
+assert.equal(pickRoadAtPoint([p1,p2],{x:50,y:6},projectPick,10,p2),p2);
+assert.equal(pickRoadAtPoint([p3],{x:209,y:20},projectPick,10),p3);
+assert.equal(pickRoadAtPoint([p1],{x:107,y:0},projectPick,10),p1);
+assert.equal(pickRoadAtPoint([p1],{x:120,y:0},projectPick,10),null);
+assert(app.includes("pickRoadAtPoint(state.roads,pt,")&&app.includes("weight:2.5")&&app.includes('showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r)'));
+assert(html.includes("app.js?v=20261205ad"));
+console.log("PASS: enlarged mouse/touch target, nearest centerline preference, multiline and endpoint handling, unchanged visible width");
