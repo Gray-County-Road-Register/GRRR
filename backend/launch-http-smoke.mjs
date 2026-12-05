@@ -9,7 +9,8 @@ for(const [profile,path] of [['net','http_request_queue?select=id&limit=1'],['va
  const r=await fetch(cfg.url+'/rest/v1/'+path,{headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+cfg.anonJwt,'Accept-Profile':profile},signal:AbortSignal.timeout(15000)});assert(!r.ok,profile+' '+path+' unexpectedly readable');
 }
 for(const id of ['8a6bbc00-6ce8-49f1-9333-0c7cb53f6162','c75e2627-e644-41c5-bc1e-ef56fa0dd0cd','e530e2a1-a102-4bb0-b3fc-7e471199500a']){
- const r=await post('/functions/v1/grrr-photos',{action:'public',submission_id:id});assert.equal(r.status,200);assert(r.headers.get('Content-Type')?.startsWith('image/jpeg'));assert((await r.arrayBuffer()).byteLength>4);
+ const r=await post('/functions/v1/grrr-photos',{action:'public',submission_id:id});assert.equal(r.status,404);
  const direct=await fetch(cfg.url+'/storage/v1/object/authenticated/grrr-evidence/'+id+'/compressed.jpg',{headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+cfg.anonJwt},signal:AbortSignal.timeout(15000)});assert(!direct.ok,'Private bucket direct object access unexpectedly allowed');
 }
-console.log('PASS: public intake closed, unauthorized scheduler denied, private ledgers and extension schemas denied, all 3 approved pilot photographs available, direct Storage reads denied');
+const records=await fetch(cfg.url+'/rest/v1/grrr_published?select=id&limit=1',{headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+cfg.anonJwt},signal:AbortSignal.timeout(15000)});assert(records.ok);assert.deepEqual(await records.json(),[]);
+console.log('PASS: public intake closed, unauthorized scheduler denied, private ledgers and extension schemas denied, all 3 deleted pilot photographs unavailable, direct Storage reads denied');
