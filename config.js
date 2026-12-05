@@ -1,2 +1,2 @@
 // Public browser configuration. Never add server keys or Turnstile secrets here.
-window.GRRR_CONFIG=Object.freeze({url:"https://loocovbqmvypvsjzdflu.supabase.co",publishableKey:"sb_publishable_D-7jve8N-O__dtqkR1-m2w__lRPB86L"});
+window.GRRR_CONFIG=Object.freeze({url:"https://loocovbqmvypvsjzdflu.supabase.co",publishableKey:"sb_publishable_D-7jve8N-O__dtqkR1-m2w__lRPB86L",anonJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxvb2NvdmJxbXZ5cHZzanpkZmx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjEzMjksImV4cCI6MjExMjAzNzMyOX0.wQTKUhCaS43nCOLf0RuBhNrGZCo_1zSMFWbC3fMgvhw",turnstileSiteKey:"",intakeEnabled:false});
