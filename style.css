@@ -180,4 +180,4 @@ footer{background:#e3dfd0;border-top:3px solid #46512b;padding:1rem}
 .recent-photo .record-photo{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#e9e6dc;border-radius:.35rem;margin:.5rem 0}
 .recent-photo button,#recent-map{margin:.35rem 0;padding:.55rem .8rem;min-height:44px}
 #recent-all{display:inline-block;margin-top:.6rem;font-weight:650}
-@media(min-width:700px) and (max-width:920px){.overview-sidebar{grid-template-columns:1fr 1fr}.overview-sidebar .recent-observations{grid-row:span 2}}
+@media(max-width:920px){.overview-sidebar{grid-template-columns:minmax(0,1fr)}}
