@@ -1,6 +1,9 @@
 name: Deploy protected GRRR intake gateway
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [gateway/**, backend/gateway-protocol.mjs, .github/workflows/deploy-gateway.yml]
 permissions:
   contents: read
 concurrency:
