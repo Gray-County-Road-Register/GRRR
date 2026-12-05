@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const context={window:{}};vm.runInNewContext(fs.readFileSync("config.js","utf8"),context);
+const c=context.window.GRRR_CONFIG;
+assert.equal(c.url,"https://loocovbqmvypvsjzdflu.supabase.co");
+assert.equal(c.intakeEnabled,false);assert.equal(c.photoEnabled,false);
+assert.ok(c.turnstileSiteKey);
+const r=await fetch(c.url+"/functions/v1/grrr-turnstile-test",{method:"POST",headers:{Origin:"https://gray-county-road-register.github.io",apikey:c.publishableKey,Authorization:"Bearer "+c.anonJwt,"Content-Type":"application/json"},body:JSON.stringify({challenge:"invalid-test-token"}),signal:AbortSignal.timeout(15000)});
+const d=await r.json();console.log("Invalid challenge test:",r.status,d.status);
+assert.equal(r.status,403);assert.equal(d.status,"challenge_rejected");
