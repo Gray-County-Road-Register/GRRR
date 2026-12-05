@@ -65,7 +65,7 @@ function history(){
  for(const r of records)box.append(recordCard(r,false));
 }
 function selectRoad(r,zoom=false){
- state.selected=r;$("confirm-nearest").hidden=true;$("report-confirm-road").hidden=true;$("road-name").textContent=label(r);$("road-meta").textContent="Source reference: "+ref(r)+" · Surface: "+(r.properties.RD_RENDER||r.properties.SURFACE||"Unknown")+" · Maintenance jurisdiction unverified";
+ state.locationRequest++;state.selected=r;$("confirm-nearest").hidden=true;$("report-confirm-road").hidden=true;$("road-name").textContent=label(r);$("road-meta").textContent="Source reference: "+ref(r)+" · Surface: "+(r.properties.RD_RENDER||r.properties.SURFACE||"Unknown")+" · Maintenance jurisdiction unverified";
  $("road-ref").value=(label(r)+" | "+ref(r)).slice(0,150);$("report-road-status").textContent="Selected road: "+label(r);resetReview();
  $("roads").value=String(r.properties.OBJECTID);
  if(state.layer){state.layer.eachLayer(l=>{const chosen=l.feature.properties.OBJECTID===r.properties.OBJECTID;l.setStyle({color:chosen?"#ffb32b":roadColor(),weight:chosen?6:2.5});if(chosen&&zoom)state.map.fitBounds(l.getBounds(),{maxZoom:15,padding:[25,25]});});}
@@ -191,7 +191,7 @@ $("submit-observation").addEventListener("click",async()=>{
 });
 let evidenceUrl=null,evidenceBlob=null,evidenceRevision=0,evidenceBusy=false,queuedPhotoGPS=null;
 function removeEvidence(){const owned=state.photoLocationRevision!==null;const oldRequest=queuedPhotoGPS?.request;evidenceRevision++;evidenceBusy=false;queuedPhotoGPS=null;if(oldRequest===state.locationRequest)state.locationRequest++;if(owned){clearLocation();state.selected=null;$("road-ref").value="";$("roads").selectedIndex=-1;$("road-name").textContent="No road selected";$("road-meta").textContent="Choose or confirm a road.";$("report-road-status").textContent="Choose or confirm a road.";refreshRoadStyle();history();}if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);evidenceUrl=null;evidenceBlob=null;resetReview();$("evidence-preview").removeAttribute("src");$("evidence-preview").hidden=true;$("remove-evidence").hidden=true;$("evidence-photo").value="";$("evidence-status").textContent="";}
-function applyEvidenceGPS(gps,rev,request){if(rev!==evidenceRevision||request!==state.locationRequest)return;if(!state.roadReady){queuedPhotoGPS={gps,revision:rev,request};return;}showLocation(gps.latitude,gps.longitude,null,"Photo GPS");state.photoLocationRevision=rev;}
+function applyEvidenceGPS(gps,rev,request){if(rev!==evidenceRevision||request!==state.locationRequest)return;if(!state.roadReady){queuedPhotoGPS={gps,revision:rev,request};return;}setView(false);showLocation(gps.latitude,gps.longitude,null,"Photo GPS");state.photoLocationRevision=rev;}
 $("remove-evidence").addEventListener("click",removeEvidence);
 $("evidence-photo").addEventListener("change",async()=>{const file=$("evidence-photo").files?.[0];removeEvidence();if(!file)return;const rev=evidenceRevision,request=++state.locationRequest;state.manualPin=false;evidenceBusy=true;updateSubmit();$("remove-evidence").hidden=false;$("evidence-status").textContent="Preparing photograph and checking GPS…";try{
  const [compressed,gps]=await Promise.all([compressPhoto(file),file.type==="image/jpeg"?file.slice(0,2*1024*1024).arrayBuffer().then(b=>window.GRRRPhotoGPS.readGPS(b)).catch(()=>null):Promise.resolve(null)]);
