@@ -1,2 +1,28 @@
-# GRRR
-Gray County Road Register
+# Gray County Road Registry (GRRR)
+
+Independent, free, publicly accessible, geographically referenced history of rural road conditions, maintenance, improvements and public information in Gray County, Kansas. Affiliated with Gray County Watch; registry evidence remains independent of editorial content.
+
+## Charter
+- Document, not dictate. County participation is voluntary; no reporting obligations are imposed.
+- Viewing requires no account. Positive and negative observations are equally welcome. No employee ratings or personal accusations.
+- Distinguish resident reports, corroborated observations and official documents. Absence of observations is not proof of absent maintenance.
+- Preserve corrections and source references. Remove sensitive personal details and abusive content.
+- Observe safely from public roads; never use a phone while driving or enter private property. This is not an emergency or county service.
+
+## Prototype
+The map queries the [Kansas NG911 road centerline service](https://services.kansasgis.org/arcgis4/rest/services/NG911/NG911/MapServer/1), credited to Kansas PSAPs, NG911 Coordinating Council and DASC. [Public distribution catalog](https://www.arcgis.com/home/item.html?id=a922f0fa907845a19c4e664055347c61). County coverage, data terms, browser compatibility and maintenance jurisdiction remain unverified. Live preview only; no geometry is permanently republished. Source segment IDs are provisional, not permanent registry IDs. No official maintenance history has been imported.
+
+## Contributions
+Initial intake via GitHub issue drafts (account required, public upon submission). Do not post personal information, faces, license plates, unredacted photographs or private travel traces. Maintainers review relevance, location, date, privacy and evidence before publishing to the registry. Issue discussions are not accepted registry records. Corrections reference the original record. Dedicated moderated intake and safe photo handling remain future work.
+
+## Data
+observations.json is the initially empty public dataset. Future records require id, segment_id (source identifier for prototype), observed_on (ISO date), published_on, category, description, evidence_status (reported/corroborated/official), source, and optional condition (good/fair/poor/unknown). Corrections include supersedes. Do not infer current condition from old records.
+
+## Deployment
+Settings > Pages > Deploy from a branch > main > / (root). Expected URL: https://gray-county-road-register.github.io/GRRR/. No paid backend needed for this prototype. Verify map loading, source counts, mobile/keyboard access and contribution workflow before announcement.
+
+## Next gates
+1. Validate source terms, road coverage and jurisdiction; establish permanent segment IDs and source crosswalk.
+2. Verify map endpoint, failure handling and accessibility; review map tile and dependency policies.
+3. Establish moderator roles, retention/correction policy and safe photo intake.
+4. Deploy and independently test before public launch.
