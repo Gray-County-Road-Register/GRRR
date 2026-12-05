@@ -14,10 +14,10 @@ Deno.serve(async(req:Request)=>{
  if(req.headers.get("Origin")!==origin)return response(403,"origin_not_allowed");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return response(405,"method_not_allowed");
- if(env("GRRR_INTAKE_ENABLED")!=="true")return response(503,"intake_closed");
  const secret=env("TURNSTILE_SECRET_KEY"),base=env("SUPABASE_URL"),service=env("SUPABASE_SERVICE_ROLE_KEY"),gateway=env("GRRR_GATEWAY_SECRET");
  if(!secret||base!=="https://loocovbqmvypvsjzdflu.supabase.co"||!service||!gateway||! /^[0-9a-f]{64}$/.test(gateway))return response(503,"intake_unavailable");
  let proof;try{proof=await checkEnvelope(req,gateway);}catch{return response(503,"intake_unavailable");}if(!proof)return response(403,"gateway_required");
+ if(env("GRRR_INTAKE_ENABLED")!=="true")return response(503,"intake_closed");
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get("Content-Type")||""))return response(415,"json_required");
  const claimed=req.headers.get("Content-Length");if(claimed&&(!/^\d+$/.test(claimed)||Number(claimed)>cap))return response(413,"body_too_large");
  let input:unknown;
