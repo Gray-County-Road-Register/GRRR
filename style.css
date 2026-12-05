@@ -181,3 +181,5 @@ footer{background:#e3dfd0;border-top:3px solid #46512b;padding:1rem}
 .recent-photo button,#recent-map{margin:.35rem 0;padding:.55rem .8rem;min-height:44px}
 #recent-all{display:inline-block;margin-top:.6rem;font-weight:650}
 @media(max-width:920px){.overview-sidebar{grid-template-columns:minmax(0,1fr)}}
+
+.recent-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}.recent-actions #recent-duplicate{display:inline-flex;align-items:center;min-height:44px;color:#843026;border-color:#b77c64;background:#fffdf6}.recent-actions #recent-duplicate:hover{background:#f9e8df}.recent-actions #recent-duplicate[hidden]{display:none}
