@@ -1,0 +1,7 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';const c={window:{}};vm.runInNewContext(fs.readFileSync('config.js','utf8'),c);const cfg=c.window.GRRR_CONFIG,origin='https://gray-county-road-register.github.io',gateway='https://grrr-intake-gateway.chrisc-6f7.workers.dev/submit';
+const preflight=await fetch(gateway,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}});assert.equal(preflight.status,204);assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),origin);
+const invalidOrigin=await fetch(gateway,{method:'POST',headers:{Origin:'https://example.invalid','Content-Type':'application/json'},body:'{}'});assert.equal(invalidOrigin.status,403);
+const direct=await fetch(cfg.url+'/functions/v1/grrr-intake',{method:'POST',headers:{Origin:origin,apikey:cfg.publishableKey,Authorization:'Bearer '+cfg.anonJwt,'Content-Type':'application/json'},body:'{}'});const d=await direct.json();console.log('Direct origin:',direct.status,d.status);
+const response=await fetch(gateway,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'});const result=await response.json();console.log('Worker forwarding:',response.status,result.status);
+assert.equal(response.status,503);assert.equal(result.status,'intake_closed');
+console.log('PASS: deployed Worker forwards requests to the closed intake; invalid origin denied; CORS correct');
