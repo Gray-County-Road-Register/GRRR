@@ -7,7 +7,7 @@ assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
 assert(theme.includes("radial-gradient")&&theme.includes("--orange:")&&theme.includes("--grass:")&&theme.includes("--yellow:"));
 for(const category of ["surface","drainage","traffic","maintenance","improvement","safety"])assert(theme.includes("[data-category="+category+"]"));
 assert(app.includes("item.dataset.category=r.category"));
-assert(html.includes("style.css?v=20261205ac")&&html.includes('src="grrr-prairie-dashboard-header-hd.jpg?v=20261205ac"'));
+assert(html.includes("style.css?v=20261205ad")&&html.includes('src="grrr-prairie-dashboard-header-hd.jpg?v=20261205ac"'));
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
 const lum=h=>rgb(h).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
@@ -126,6 +126,9 @@ const {createHash}=await import("node:crypto");assert.equal(createHash("sha256")
 assert.equal(createHash("sha256").update(fs.readFileSync("grrr-prairie-dashboard-header-hd.jpg")).digest("hex"),"7762dc8e22ef45326a68dab15614100721c4dbe9913798aa8adc038eff60cac8","Upload exact approved HD mockup header before merging");
 assert(html.indexOf('id="stats-title"')<html.indexOf('id="explore"'));
 assert(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1.85fr) minmax(0,1fr)"));
+assert(html.includes('<body class="dashboard">'));
+assert(css.includes(".dashboard main{max-width:none;padding-inline:var(--dashboard-gutter)}"));
+assert(css.includes(".dashboard .hero-scene{margin-inline:var(--dashboard-gutter)}"));
 assert(css.includes("aspect-ratio:2400/325"));
 for(const id of ["stat-observed-roads","stat-latest","recent-card","recent-map","recent-duplicate","map","map-view","list-workspace","report","submit-observation"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 state.recordError=false;state.recordsLoaded=true;state.records=[{segment_id:"A",published_on:"2026-12-04T12:00:00Z"},{segment_id:"A",published_on:"2026-12-05T12:00:00Z"},{segment_id:"B",published_on:"2026-11-01T00:00:00Z"}];update();assert.equal($("stat-observed-roads").textContent,"2");assert.equal($("stat-latest").textContent,"2026-12-05");state.records=[];update();assert.equal($("stat-observed-roads").textContent,"0");assert.equal($("stat-latest").textContent,"None yet");state.recordError=true;update();assert.equal($("stat-latest").textContent,"Unavailable");

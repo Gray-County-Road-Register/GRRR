@@ -198,6 +198,9 @@ footer{background:#e3dfd0;border-top:3px solid #46512b;padding:1rem}
 /* Cream and olive public dashboard, based on approved mockup. */
 body{background:#f4f1e9}
 main{max-width:1620px;padding:1rem clamp(.65rem,1.7vw,1.6rem)}
+.dashboard{--dashboard-gutter:clamp(.65rem,1.7vw,1.6rem)}
+.dashboard main{max-width:none;padding-inline:var(--dashboard-gutter)}
+.dashboard .hero-scene{margin-inline:var(--dashboard-gutter)}
 header.landscape-header,.hero-scene{background:#dce8e8}
 .hero-scene{max-width:none}
 .hero-art{aspect-ratio:2400/325;max-height:none;object-fit:contain}
