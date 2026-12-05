@@ -1,0 +1,41 @@
+name: Publish candidate road snapshot to review branch
+on:
+  push:
+    branches: ["grrr/road-source-validation"]
+    paths: [".github/workflows/stage-road-snapshot.yml"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: grrr/road-source-validation
+      - uses: actions/download-artifact@v4
+        with:
+          name: gray-road-candidates
+          run-id: 47529818482
+          github-token: ${{ github.token }}
+          path: road-acquisition
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify known artifact provenance and geometry
+        run: |
+          node -e 'const fs=require("fs"),crypto=require("crypto");const b=fs.readFileSync("road-acquisition/gray.geojson"),m=require("./road-acquisition/manifest.json");if(crypto.createHash("sha256").update(b).digest("hex")!=="4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52"||m.sourceFeatureCount!==1985||m.itemId!=="a922f0fa907845a19c4e664055347c61")throw Error("Unexpected snapshot");'
+          node backend/prepare-road-candidates.mjs road-acquisition/gray.geojson > /tmp/validated-candidates.json
+          node -e 'if(require("/tmp/validated-candidates.json").candidate_count!==1985)throw Error("Incomplete candidates")'
+          node --check app.js
+      - name: Commit verified public snapshot to review branch only
+        run: |
+          mkdir -p data
+          cp road-acquisition/gray.geojson data/gray-roads.geojson
+          cp road-acquisition/manifest.json data/gray-roads-manifest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/gray-roads.geojson data/gray-roads-manifest.json
+          git commit -m "Add verified 1985-feature public road snapshot"
+          git push origin HEAD:refs/heads/grrr/road-source-validation

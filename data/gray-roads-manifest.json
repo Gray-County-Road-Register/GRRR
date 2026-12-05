@@ -1,0 +1,11 @@
+{
+  "itemId": "a922f0fa907845a19c4e664055347c61",
+  "title": "Kansas NG911 Road Centerlines",
+  "source": "https://services6.arcgis.com/7XhimSpf8B7lHIMy/arcgis/rest/services/RoadCenterline_NG911_GCS/FeatureServer/0",
+  "itemModified": 1772599232000,
+  "extractedAt": "2026-12-05T14:19:12.541Z",
+  "sourceFeatureCount": 1985,
+  "sha256": "4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52",
+  "status": "candidate_only",
+  "limitations": "Source query completeness is not legal road inventory completeness or maintenance jurisdiction verification."
+}
