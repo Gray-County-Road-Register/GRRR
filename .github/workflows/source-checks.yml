@@ -35,3 +35,4 @@ jobs:
           node backend/record-list.test.mjs
           node backend/photo-map.test.mjs
           node backend/simplified-form.test.mjs
+          node backend/road-labels.test.mjs
