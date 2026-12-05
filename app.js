@@ -137,7 +137,7 @@ function selectRoad(r,zoom=false){
  state.locationRequest++;state.selected=r;$("confirm-nearest").hidden=true;$("road-name").textContent=label(r);$("road-meta").textContent=(detail(r)?detail(r)+" · ":"")+"Surface: "+(r.properties.RD_RENDER||r.properties.SURFACE||"Unknown")+" · Maintenance jurisdiction unverified";
 
  $("roads").value=String(r.properties.OBJECTID);
- if(state.layer){state.layer.eachLayer(l=>{const chosen=l.feature.properties.OBJECTID===r.properties.OBJECTID;l.setStyle({color:chosen?"#ffb32b":roadColor(),weight:chosen?6:2.5});if(chosen&&zoom)state.map.fitBounds(l.getBounds(),{maxZoom:15,padding:[25,25]});});}
+ if(state.layer){state.layer.eachLayer(l=>{const chosen=l.feature.properties.OBJECTID===r.properties.OBJECTID;l.setStyle({color:chosen?"#ffb32b":roadColor(),weight:chosen?12:2.5});if(chosen&&zoom)state.map.fitBounds(l.getBounds(),{maxZoom:15,padding:[25,25]});});}
  history();
 }
 function listRoads(){
@@ -179,7 +179,7 @@ async function loadRecords(){
 }
 $("download-records").addEventListener("click",()=>{if(!state.recordsLoaded)return;const blob=new Blob([JSON.stringify({observations:state.records},null,2)],{type:"application/json"});const href=URL.createObjectURL(blob);const a=document.createElement("a");a.href=href;a.download="grrr-published-observations.json";a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);});
 function roadColor(){return state.imagery&&state.map?.hasLayer(state.imagery)?"#62e4ff":"#356e79";}
-function refreshRoadStyle(){if(state.layer)state.layer.eachLayer(l=>{const chosen=state.selected&&seg(l.feature)===seg(state.selected);l.setStyle({color:chosen?"#ffb32b":roadColor(),weight:chosen?6:2.5});});$("map").classList.toggle("roads-only",!state.map.hasLayer(state.imagery));}
+function refreshRoadStyle(){if(state.layer)state.layer.eachLayer(l=>{const chosen=state.selected&&seg(l.feature)===seg(state.selected);l.setStyle({color:chosen?"#ffb32b":roadColor(),weight:chosen?12:2.5});});$("map").classList.toggle("roads-only",!state.map.hasLayer(state.imagery));}
 function labelPoint(r){
  const lines=r.geometry.type==="LineString"?[r.geometry.coordinates]:r.geometry.coordinates;let best=null,length=-1;
  for(const line of lines)for(let i=1;i<line.length;i++){const a=state.map.latLngToContainerPoint([line[i-1][1],line[i-1][0]]),b=state.map.latLngToContainerPoint([line[i][1],line[i][0]]),size=a.distanceTo(b),p=a.add(b).divideBy(2);if(size>length&&p.x>30&&p.y>15&&p.x<state.map.getSize().x-30&&p.y<state.map.getSize().y-15){best=p;length=size;}}
