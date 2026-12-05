@@ -17,7 +17,10 @@ Deno.serve(async(req:Request)=>{
  const secret=env("TURNSTILE_SECRET_KEY"),base=env("SUPABASE_URL"),service=env("SUPABASE_SERVICE_ROLE_KEY"),gateway=env("GRRR_GATEWAY_SECRET");
  if(!secret||base!=="https://loocovbqmvypvsjzdflu.supabase.co"||!service||!gateway||! /^[0-9a-f]{64}$/.test(gateway))return response(503,"intake_unavailable");
  let proof;try{proof=await checkEnvelope(req,gateway);}catch{return response(503,"intake_unavailable");}if(!proof)return response(403,"gateway_required");
- if(env("GRRR_INTAKE_ENABLED")!=="true")return response(503,"intake_closed");
+ if(env("GRRR_EMERGENCY_STOP")==="true")return response(503,"intake_closed");
+ let control;
+ try{const status=await fetch(base+"/rest/v1/rpc/grrr_intake_state",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:"{}",signal:AbortSignal.timeout(5000)});if(!status.ok)return response(503,"intake_unavailable");control=await status.json();}catch{return response(503,"intake_unavailable");}
+ if(control?.enabled!==true)return response(503,"intake_closed");
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get("Content-Type")||""))return response(415,"json_required");
  const claimed=req.headers.get("Content-Length");if(claimed&&(!/^\d+$/.test(claimed)||Number(claimed)>cap))return response(413,"body_too_large");
  let input:unknown;
@@ -40,7 +43,7 @@ Deno.serve(async(req:Request)=>{
   const record={...checked.record,fingerprint:await sha256(fingerprintInput(checked.record)),flags:checked.flags};
   let bytes:Uint8Array|undefined;
   if(photo!==undefined){
-   if(env("GRRR_PHOTOS_ENABLED")!=="true")return response(503,"photo_upload_closed");
+   if(control.photo_enabled!==true)return response(503,"photo_upload_closed");
    if(typeof photo!=="string"||photo.length>682668||photo.length%4!==0||! /^[A-Za-z0-9+/]+={0,2}$/.test(photo))return response(400,"invalid_photo");
    bytes=Uint8Array.from(atob(photo),c=>c.charCodeAt(0));
    if(bytes.length<4||bytes.length>512000||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)return response(400,"invalid_photo");
@@ -59,6 +62,7 @@ Deno.serve(async(req:Request)=>{
    if(item.status==="duplicate")return response(409,"possible_duplicate");
    if(item.status==="unknown_road"||item.status==="invalid_date")return response(400,item.status);
    if(item.status==="capacity")return response(429,"capacity_reached");
+   if(item.status==="photo_upload_closed")return response(503,"photo_upload_closed");
    if(item.status!=="queued"||typeof item.object_key!=="string"||! /^[0-9a-f-]{36}$/.test(item.object_key.split("/")[0])||item.object_key.split("/").slice(1).join("/")!=="compressed.jpg"||! /^[0-9a-f-]{36}$/.test(item.photo_id))return response(503,"intake_closed");
    try{
     const put=await fetch(base+"/storage/v1/object/grrr-evidence/"+item.object_key,{method:"POST",headers:{...auth,"Content-Type":"image/jpeg","x-upsert":"false"},body:bytes,signal:AbortSignal.timeout(12000)});
