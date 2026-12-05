@@ -1,5 +1,5 @@
 // Only use public, moderator-reviewed positions. Never reconstruct private GPS.
-export function photoLocations(records,roads){
+export function photoLocations(records,roads,{from='',to=''}={}){
  const byId=new Map(roads.map(r=>["ng911:"+String(r.properties.NGSEGID).trim(),r])),groups=new Map();
  function position(r,road){
   const lines=road.geometry.type==="LineString"?[road.geometry.coordinates]:road.geometry.coordinates;
@@ -19,7 +19,7 @@ export function photoLocations(records,roads){
   for(const {a,b,d} of edges){if(remaining<=d){const t=remaining/d;return {lat:a[1]+(b[1]-a[1])*t,lon:a[0]+(b[0]-a[0])*t,approximate:true,source:"Road segment midpoint"};}remaining-=d;}
   return null;
  }
- for(const r of records){if(r.has_approved_photo!==true)continue;const road=byId.get(r.segment_id);if(!road)continue;const p=position(r,road);if(!p)continue;
+ for(const r of records){if(r.has_approved_photo!==true||from&&r.observed_on<from||to&&r.observed_on>to)continue;const road=byId.get(r.segment_id);if(!road)continue;const p=position(r,road);if(!p)continue;
   const key=r.segment_id+"|"+(p.approximate?"segment":p.lat.toFixed(6)+","+p.lon.toFixed(6));if(!groups.has(key))groups.set(key,{...p,segmentId:r.segment_id,records:[]});groups.get(key).records.push(r);
  }
  return [...groups.values()].map(g=>({...g,records:g.records.sort((a,b)=>String(b.observed_on).localeCompare(String(a.observed_on))||String(a.id).localeCompare(String(b.id)))}));
