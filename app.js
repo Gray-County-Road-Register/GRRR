@@ -1,4 +1,4 @@
-import {buildRoadLabels} from "./road-labels.mjs?v=20261205i";
+import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
 import {photoLocations} from "./photo-map.mjs?v=20261205f";
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
@@ -169,12 +169,12 @@ async function loadRoads(){
  state.map.on("zoomend moveend",refreshLabels);state.map.on("baselayerchange",refreshRoadStyle);state.map.on("click",e=>{if(state.pickingReport){showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true);}else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}});
  L.control.scale({imperial:true,metric:false}).addTo(state.map);
  try{
- const [data,manifest]=await Promise.all([json("data/gray-roads.geojson"),json("data/gray-roads-manifest.json")]);
+ const [data,manifest,plss]=await Promise.all([json("data/gray-roads.geojson"),json("data/gray-roads-manifest.json"),json("data/road-plss.json").catch(()=>null)]);
  if(data.type!=="FeatureCollection"||!Array.isArray(data.features)||!Number.isSafeInteger(manifest.sourceFeatureCount)||manifest.sourceFeatureCount<1||data.features.length!==manifest.sourceFeatureCount)throw Error("Incomplete local road snapshot");
  const roads=data.features;
  if(roads.some(r=>!r.properties||!seg(r)||!r.geometry||!["LineString","MultiLineString"].includes(r.geometry.type))||new Set(roads.map(seg)).size!==roads.length)throw Error("Invalid or duplicate road identifiers");
  for(const r of roads)r.properties.OBJECTID=seg(r);
- state.roadLabels=buildRoadLabels(roads);const collator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});state.roads=roads.sort((a,b)=>collator.compare(displayRoad(a),displayRoad(b))||ref(a).localeCompare(ref(b)));state.roadReady=true;
+ const refs=plss?.roadSha===manifest.sha256&&plss?.labels?plss.labels:{};state.roadLabels=buildRoadLabels(roads,refs);const collator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});state.roads=roads.sort((a,b)=>collator.compare(displayRoad(a),displayRoad(b))||ref(a).localeCompare(ref(b)));state.roadReady=true;
  state.layer=L.geoJSON(state.roads,{style:{color:roadColor(),weight:2.5},onEachFeature:(r,l)=>{l.on("click",e=>{if(state.pickingReport){L.DomEvent.stopPropagation(e.originalEvent);showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r);}else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}else selectRoad(r);});l.bindTooltip(node("span",displayRoad(r)));}}).addTo(state.map);
  if(!state.location)state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});listRoads();refreshLabels();history();renderList();refreshPhotoMap();if(queuedPhotoGPS&&queuedPhotoGPS.revision===evidenceRevision&&queuedPhotoGPS.request===state.locationRequest){const q=queuedPhotoGPS;queuedPhotoGPS=null;applyEvidenceGPS(q.gps,q.revision,q.request);}
  $("map-status").textContent=roads.length.toLocaleString()+" provisional road features loaded from the validated public-release snapshot. Maintenance jurisdiction not verified.";
