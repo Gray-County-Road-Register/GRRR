@@ -2,7 +2,6 @@
 const $=id=>document.getElementById(id);
 const state={roads:[],records:[],selected:null,map:null,layer:null,recordError:false};
 const source="https://services.kansasgis.org/arcgis4/rest/services/NG911/NG911/MapServer/1/query";
-const issue="https://github.com/Gray-County-Road-Register/GRRR/issues/new";
 const label=r=>r.properties.LABEL||r.properties.RD||"Unnamed road";
 const seg=r=>String(r.properties.NGKSSEGID||r.properties.NGSEGID||"");
 const ref=r=>seg(r)||"Provisional feature "+r.properties.OBJECTID;
@@ -34,7 +33,7 @@ function listRoads(){
 async function json(url){const res=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!res.ok)throw new Error("HTTP "+res.status);const data=await res.json();if(data.error)throw new Error(data.error.message||"Source query error");return data;}
 async function loadRecords(){try{const data=await json("observations.json");if(!Array.isArray(data.observations))throw new Error("Invalid records");state.records=data.observations;}catch(e){state.recordError=true;}history();}
 async function loadRoads(){
- if(!window.L){$("map-status").textContent="Map library failed to load. You can still submit a draft using the road name and crossroad.";return;}
+ if(!window.L){$("map-status").textContent="Map library failed to load. Anonymous submissions are not yet open.";return;}
  state.map=L.map("map").setView([37.74,-100.43],10);
  // No external tile layer in preview; avoid third-party tile traffic and usage costs.
  L.control.scale({imperial:true,metric:false}).addTo(state.map);
@@ -60,10 +59,5 @@ $("search").addEventListener("input",listRoads);
 $("roads").addEventListener("change",()=>{const r=state.roads.find(r=>String(r.properties.OBJECTID)===$("roads").value);if(r)selectRoad(r,true);});
 const today=new Date();const localDay=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
 $("date").value=localDay;$("date").max=localDay;
-$("report").addEventListener("submit",event=>{
- event.preventDefault();if(!$("report").reportValidity())return;
- const title="Observation: "+val("category")+" — "+val("road-ref");
- const body=["Road / source reference: "+val("road-ref"),"Observed on: "+val("date"),"Position / crossroad: "+val("position"),"Category: "+val("category"),"Reported condition: "+val("condition"),"","Observation:",val("description"),"","Contributor report — pending review; not an official maintenance record."].join("\n");
- window.location.assign(issue+"?"+new URLSearchParams({title,body}));
-});
+$("report").addEventListener("submit",event=>{event.preventDefault();});
 loadRecords();loadRoads();
