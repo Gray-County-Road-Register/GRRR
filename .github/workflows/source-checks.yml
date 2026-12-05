@@ -37,3 +37,6 @@ jobs:
           node backend/simplified-form.test.mjs
           node backend/road-labels.test.mjs
           node backend/road-distance.test.mjs
+          node --experimental-strip-types --check backend/photo-retention.ts
+          node --check gateway/worker.mjs
+          node backend/gateway-protocol.test.mjs
