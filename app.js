@@ -132,11 +132,24 @@ function history(){
  if(!records.length){box.textContent="No published observations. Road condition and maintenance history are unknown.";return;}
  for(const r of records)box.append(recordCard(r,false));
 }
+const selectedRoadWidth=12;
+function roadStyle(chosen){
+ return {color:chosen?"#ffb32b":roadColor(),weight:chosen?selectedRoadWidth:2.5};
+}
+// Use screen pixels so the selection radius stays constant at every zoom.
+function nearbyRoad(point){
+ let road=null,best=selectedRoadWidth/2;
+ state.layer?.eachLayer(layer=>{
+  const closest=layer.closestLayerPoint(point);
+  if(closest&&closest.distance<=best){best=closest.distance;road=layer.feature;}
+ });
+ return road;
+}
 function selectRoad(r,zoom=false){
  state.locationRequest++;state.selected=r;$("confirm-nearest").hidden=true;$("road-name").textContent=label(r);$("road-meta").textContent=(detail(r)?detail(r)+" · ":"")+"Surface: "+(r.properties.RD_RENDER||r.properties.SURFACE||"Unknown")+" · Maintenance jurisdiction unverified";
 
  $("roads").value=String(r.properties.OBJECTID);
- if(state.layer){state.layer.eachLayer(l=>{const chosen=l.feature.properties.OBJECTID===r.properties.OBJECTID;l.setStyle({color:chosen?"#ffb32b":roadColor(),weight:chosen?6:2.5});if(chosen&&zoom)state.map.fitBounds(l.getBounds(),{maxZoom:15,padding:[25,25]});});}
+ if(state.layer){state.layer.eachLayer(l=>{const chosen=l.feature.properties.OBJECTID===r.properties.OBJECTID;l.setStyle(roadStyle(chosen));if(chosen&&zoom)state.map.fitBounds(l.getBounds(),{maxZoom:15,padding:[25,25]});});}
  history();
 }
 function listRoads(){
@@ -178,7 +191,7 @@ async function loadRecords(){
 }
 $("download-records").addEventListener("click",()=>{if(!state.recordsLoaded)return;const blob=new Blob([JSON.stringify({observations:state.records},null,2)],{type:"application/json"});const href=URL.createObjectURL(blob);const a=document.createElement("a");a.href=href;a.download="grrr-published-observations.json";a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);});
 function roadColor(){return state.imagery&&state.map?.hasLayer(state.imagery)?"#62e4ff":"#356e79";}
-function refreshRoadStyle(){if(state.layer)state.layer.eachLayer(l=>{const chosen=state.selected&&seg(l.feature)===seg(state.selected);l.setStyle({color:chosen?"#ffb32b":roadColor(),weight:chosen?6:2.5});});$("map").classList.toggle("roads-only",!state.map.hasLayer(state.imagery));}
+function refreshRoadStyle(){if(state.layer)state.layer.eachLayer(l=>{const chosen=state.selected&&seg(l.feature)===seg(state.selected);l.setStyle(roadStyle(chosen));});$("map").classList.toggle("roads-only",!state.map.hasLayer(state.imagery));}
 function labelPoint(r){
  const lines=r.geometry.type==="LineString"?[r.geometry.coordinates]:r.geometry.coordinates;let best=null,length=-1;
  for(const line of lines)for(let i=1;i<line.length;i++){const a=state.map.latLngToContainerPoint([line[i-1][1],line[i-1][0]]),b=state.map.latLngToContainerPoint([line[i][1],line[i][0]]),size=a.distanceTo(b),p=a.add(b).divideBy(2);if(size>length&&p.x>30&&p.y>15&&p.x<state.map.getSize().x-30&&p.y<state.map.getSize().y-15){best=p;length=size;}}
@@ -240,7 +253,7 @@ async function loadRoads(){
  let failures=0;state.imagery.on("tileerror",()=>{if(++failures===3&&state.map.hasLayer(state.imagery)){$("imagery-status").textContent="Imagery unavailable; Roads only remains available.";}});
  state.map.createPane("roadLabels");state.map.getPane("roadLabels").style.zIndex=450;state.map.getPane("roadLabels").style.pointerEvents="none";
  state.labels=L.layerGroup().addTo(state.map);state.photoLayer=L.layerGroup().addTo(state.map);state.locationLayer=L.layerGroup().addTo(state.map);
- state.map.on("zoomend moveend",refreshLabels);state.map.on("baselayerchange",refreshRoadStyle);state.map.on("click",e=>{if(state.pickingReport){showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true);}else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}});
+ state.map.on("zoomend moveend",refreshLabels);state.map.on("baselayerchange",refreshRoadStyle);state.map.on("click",e=>{if(state.pickingReport){showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true);}else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}else if(e.sourceTarget===state.map){const road=nearbyRoad(e.layerPoint);if(road)selectRoad(road);}});
  L.control.scale({imperial:true,metric:false}).addTo(state.map);
  try{
  const [data,manifest,plss]=await Promise.all([json("data/gray-roads.geojson"),json("data/gray-roads-manifest.json"),json("data/road-plss.json").catch(()=>null)]);
@@ -249,7 +262,7 @@ async function loadRoads(){
  if(roads.some(r=>!r.properties||!seg(r)||!r.geometry||!["LineString","MultiLineString"].includes(r.geometry.type))||new Set(roads.map(seg)).size!==roads.length)throw Error("Invalid or duplicate road identifiers");
  for(const r of roads)r.properties.OBJECTID=seg(r);
  const refs=plss?.roadSha===manifest.sha256&&plss?.labels?plss.labels:{};state.roadLabels=buildRoadLabels(roads,refs);const collator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});state.roads=roads.sort((a,b)=>collator.compare(displayRoad(a),displayRoad(b))||ref(a).localeCompare(ref(b)));state.roadReady=true;updateRegistryStats();$("road-sort-near").disabled=false;
- state.layer=L.geoJSON(state.roads,{style:{color:roadColor(),weight:2.5},onEachFeature:(r,l)=>{l.on("click",e=>{if(state.pickingReport){L.DomEvent.stopPropagation(e.originalEvent);showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r);}else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}else selectRoad(r);});l.bindTooltip(node("span",displayRoad(r)));}}).addTo(state.map);
+ state.layer=L.geoJSON(state.roads,{style:roadStyle(false),bubblingMouseEvents:false,onEachFeature:(r,l)=>{l.on("click",e=>{if(state.pickingReport){L.DomEvent.stopPropagation(e.originalEvent);showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r);}else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}else selectRoad(r);});l.bindTooltip(node("span",displayRoad(r)));}}).addTo(state.map);
  if(!state.location)state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});renderRecentObservation();listRoads();refreshLabels();history();renderList();refreshPhotoMap();if(queuedPhotoGPS&&queuedPhotoGPS.revision===evidenceRevision&&queuedPhotoGPS.request===state.locationRequest){const q=queuedPhotoGPS;queuedPhotoGPS=null;applyEvidenceGPS(q.gps,q.revision,q.request);}
  $("map-status").textContent=roads.length.toLocaleString()+" provisional road features loaded from the validated public-release snapshot. Maintenance jurisdiction not verified.";
  }catch(e){state.roadReady=false;state.roadError=true;updateRegistryStats();renderRecentObservation();$("map-status").textContent="Road geometry unavailable or incomplete. No condition inference is possible. Try refreshing later.";listRoads();console.warn("Road source:",e);}
