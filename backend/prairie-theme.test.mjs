@@ -7,7 +7,7 @@ assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
 assert(theme.includes("radial-gradient")&&theme.includes("--orange:")&&theme.includes("--grass:")&&theme.includes("--yellow:"));
 for(const category of ["surface","drainage","traffic","maintenance","improvement","safety"])assert(theme.includes("[data-category="+category+"]"));
 assert(app.includes("item.dataset.category=r.category"));
-assert(html.includes("style.css?v=20261205ab")&&html.includes('src="grrr-hero-corrected.jpg?v=20261205ab"'));
+assert(html.includes("style.css?v=20261205ac")&&html.includes('src="grrr-prairie-dashboard-header-hd.jpg?v=20261205ac"'));
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
 const lum=h=>rgb(h).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
@@ -16,10 +16,10 @@ console.log("PASS: lightweight CSS-only theme, semantic accents, cache version, 
 
 
 const layout=css.slice(css.indexOf("/* Photoreal landscape"));
-const files=["grrr-hero-corrected.jpg","grrr-grass.jpg","grrr-aggregate.jpg"];
+const files=["grrr-prairie-dashboard-header-hd.jpg"];
 let assetBytes=0;for(const name of files){const b=fs.readFileSync(name);assetBytes+=b.length;assert.equal(b[0],255);assert.equal(b[1],216);assert.equal(b[b.length-2],255);assert.equal(b[b.length-1],217);assert(b.length>4000);}
-assert(assetBytes<220000,"New photo assets exceed 220 KB");
-assert(html.includes('src="grrr-hero-corrected.jpg?v=20261205ab"')&&layout.includes('url("grrr-grass.jpg")')&&layout.includes('url("grrr-aggregate.jpg")'));
+assert(assetBytes<200000,"Active header asset exceeds 200 KB");
+assert(html.includes('src="grrr-prairie-dashboard-header-hd.jpg?v=20261205ac"')&&layout.includes('url("grrr-grass.jpg")')&&layout.includes('url("grrr-aggregate.jpg")'));
 assert(layout.includes("header.landscape-header::after{content:none}")&&layout.includes("margin-top:-10px"));
 for(const id of ["stat-roads","stat-observations","stat-photos","nav-map","nav-observations","find-road"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 assert(!/@import|@font-face|animation:|backdrop-filter:/.test(layout));
@@ -122,3 +122,17 @@ assert(app.includes("Submit anonymously — no account, name or contact informat
 console.log("PASS: prominent anonymous submission notice and accurate privacy limitations");
 
 const {createHash}=await import("node:crypto");assert.equal(createHash("sha256").update(fs.readFileSync("grrr-hero-corrected.jpg")).digest("hex"),"bd63b0940bda580d4ffe5adc02d81ca9f280a1b714d3bafd373392fdc8cff298","Upload the approved corrected roller image before merging");assert(html.includes('class="hero-brand-text"'));console.log("PASS: exact approved corrected roller asset verified");
+
+assert.equal(createHash("sha256").update(fs.readFileSync("grrr-prairie-dashboard-header-hd.jpg")).digest("hex"),"7762dc8e22ef45326a68dab15614100721c4dbe9913798aa8adc038eff60cac8","Upload exact approved HD mockup header before merging");
+assert(html.indexOf('id="stats-title"')<html.indexOf('id="explore"'));
+assert(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1.85fr) minmax(0,1fr)"));
+assert(css.includes("aspect-ratio:2400/325"));
+for(const id of ["stat-observed-roads","stat-latest","recent-card","recent-map","recent-duplicate","map","map-view","list-workspace","report","submit-observation"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+state.recordError=false;state.recordsLoaded=true;state.records=[{segment_id:"A",published_on:"2026-12-04T12:00:00Z"},{segment_id:"A",published_on:"2026-12-05T12:00:00Z"},{segment_id:"B",published_on:"2026-11-01T00:00:00Z"}];update();assert.equal($("stat-observed-roads").textContent,"2");assert.equal($("stat-latest").textContent,"2026-12-05");state.records=[];update();assert.equal($("stat-observed-roads").textContent,"0");assert.equal($("stat-latest").textContent,"None yet");state.recordError=true;update();assert.equal($("stat-latest").textContent,"Unavailable");
+assert.deepEqual([...sidebar.matchAll(/data-dashboard-category="([^"]+)"/g)].map(x=>x[1]),["surface","drainage","safety","traffic","maintenance","improvement","other"]);
+const dashboardStart=app.indexOf("function openDashboardObservations("),dashboardEnd=app.indexOf('$("recent-all").addEventListener',dashboardStart);
+assert(dashboardStart>=0&&dashboardEnd>dashboardStart);
+const dashboardElements={};const dashboardGet=id=>dashboardElements[id]??={value:"old",checked:true};let opened=false;const dashboardCtx=vm.createContext({$:dashboardGet,listLimit:99,setView:list=>{opened=list;}});
+const openDashboard=vm.runInContext(app.slice(dashboardStart,dashboardEnd)+"\nopenDashboardObservations",dashboardCtx);
+openDashboard("drainage");assert.equal(opened,true);assert.equal(dashboardGet("record-category").value,"drainage");assert.equal(dashboardGet("record-search").value,"");assert.equal(dashboardGet("record-photos").checked,false);assert.equal(dashboardGet("record-sort").value,"published");assert.equal(dashboardCtx.listLimit,30);openDashboard();assert.equal(dashboardGet("record-category").value,"");
+console.log("PASS: exact HD mockup header, three-column dashboard, live distinct-road count and publication date, category navigation, preserved map and report controls");
