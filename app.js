@@ -19,7 +19,15 @@ const val=id=>$(id).value.trim();
 function node(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
 let listLimit=30;
 const roadName=r=>{const road=state.roads.find(x=>seg(x)===r.segment_id);return road?displayRoad(road):"Road name unavailable";};
-function updateRegistryStats(){const fmt=n=>n.toLocaleString("en-US");$("stat-roads").textContent=state.roadReady?fmt(state.roads.length):state.roadError?"Unavailable":"—";$("stat-observations").textContent=state.recordError?"Unavailable":state.recordsLoaded?fmt(state.records.length):"—";$("stat-photos").textContent=state.recordError?"Unavailable":state.recordsLoaded?fmt(state.records.filter(r=>r.has_approved_photo===true).length):"—";}
+function updateRegistryStats(){
+ const fmt=n=>n.toLocaleString("en-US"),ready=state.recordsLoaded&&!state.recordError,empty=state.recordError?"Unavailable":"—";
+ $("stat-roads").textContent=state.roadReady?fmt(state.roads.length):state.roadError?"Unavailable":"—";
+ $("stat-observations").textContent=ready?fmt(state.records.length):empty;
+ $("stat-photos").textContent=ready?fmt(state.records.filter(r=>r.has_approved_photo===true).length):empty;
+ $("stat-observed-roads").textContent=ready?fmt(new Set(state.records.map(r=>r.segment_id).filter(Boolean)).size):empty;
+ const newest=ready?state.records.reduce((latest,r)=>{const date=String(r.published_on||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(date)&&date>latest?date:latest;},""):"";
+ $("stat-latest").textContent=ready?(newest||"None yet"):empty;
+}
 function setView(list){$("map-workspace").hidden=list;$("list-workspace").hidden=!list;$("map-view").setAttribute("aria-pressed",String(!list));$("list-view").setAttribute("aria-pressed",String(list));if(list){renderList();}else if(state.map){state.map.invalidateSize();refreshLabels();}}
 function photoControl(r,container,auto=false,onLayout=()=>{}){
  if(r.has_approved_photo!==true)return;
@@ -47,7 +55,9 @@ function renderRecentObservation(){
  if(changed){photo.replaceChildren();if(r.has_approved_photo===true){photoControl(r,photo,true);}else{const note=node("p","No photograph with this observation.");note.className="muted";photo.append(note);}}
 }
 $("recent-map").addEventListener("click",()=>{if(recentObservation&&!$("recent-map").disabled){showMapRecord(recentObservation);$("map").scrollIntoView({block:"center"});}});
-$("recent-all").addEventListener("click",()=>{listLimit=30;$("record-search").value="";$("record-category").value="";$("record-photos").checked=false;$("record-sort").value="published";setView(true);});
+function openDashboardObservations(category=""){listLimit=30;$("record-search").value="";$("record-category").value=category;$("record-photos").checked=false;$("record-sort").value="published";setView(true);}
+$("recent-all").addEventListener("click",()=>openDashboardObservations());
+for(const link of document.querySelectorAll("[data-dashboard-category]"))link.addEventListener("click",()=>openDashboardObservations(link.dataset.dashboardCategory));
 // A follow-up is a new personally observed report, never a vote or an edit of the source record.
 function startPhotoFollowUp(r,road,present){
  if(r.has_approved_photo!==true)return;
