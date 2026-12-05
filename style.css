@@ -121,9 +121,5 @@ header nav{padding:.35rem .4rem;background:#20251fe0;border-radius:.4rem}
 header .brand-art{border-color:#f0e8d7}
 .section-head{border-bottom:0;padding-bottom:0}
 .section-head::after{content:"";display:block;flex:0 0 100%;height:10px;background:#64645e url("textures/cracked-asphalt.svg") repeat-x center/240px 60px;border-radius:2px;margin-top:.15rem}
-footer{border-top:0;padding-top:1.6rem;background:linear-gradient(var(--grass),var(--grass)) top/100% 4px no-repeat, url("textures/cracked-asphalt.svg") 0 4px/320px 80px repeat-x #e3dfd0;position:relative}
-footer::before{content:"";position:absolute;top:18px;bottom:0;left:0;right:0;background:#e3dfd0;z-index:0}
-footer>*{position:relative}
-footer{background-image:linear-gradient(var(--grass),var(--grass)),url("textures/cracked-asphalt.svg");background-size:100% 4px,320px 14px;background-repeat:no-repeat,repeat-x;background-position:top,0 4px}
-footer::before{display:none}
+footer{border-top:0;padding-top:1.6rem;background-color:#e3dfd0;background-image:linear-gradient(var(--grass),var(--grass)),url("textures/cracked-asphalt.svg");background-size:100% 4px,320px 14px;background-repeat:no-repeat,repeat-x;background-position:top,0 4px}
 @media(max-width:600px){header{background-size:auto,360px 240px}.brand{padding:.3rem}.brand-group{gap:.65rem}header nav{width:100%}}
