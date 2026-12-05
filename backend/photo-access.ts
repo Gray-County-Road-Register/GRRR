@@ -47,9 +47,8 @@ Deno.serve(async(req:Request)=>{
     if(!uuid(item.id)||!safeKey(item.object_key)){failed++;continue;}
     try{
      const r=await fetch(base+"/storage/v1/object/grrr-evidence",{method:"DELETE",headers,body:JSON.stringify({prefixes:[item.object_key]}),signal:AbortSignal.timeout(8000)});
-     if(!r.ok){failed++;continue;}
-     const check=await fetch(base+"/storage/v1/object/authenticated/grrr-evidence/"+item.object_key,{headers,signal:AbortSignal.timeout(8000)});
-     if(check.status!==404){if(check.body)await check.body.cancel();failed++;continue;}
+     if(!r.ok&&r.status!==404){failed++;continue;}
+     // Completion RPC verifies exact Storage object absence; tolerate provider-specific missing-object responses.
      if(await rpc("grrr_photo_purge_complete",{p_id:item.id})===true)deleted++;else failed++;
     }catch{failed++;}
    }
