@@ -116,9 +116,9 @@ header.landscape-header::after{content:none}
 .hero-scene picture,.hero-art{display:block;width:100%;height:auto}
 .hero-art{aspect-ratio:1500/286;object-fit:contain}
 .visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-header .prairie-nav{position:relative;display:flex;justify-content:center;align-items:center;gap:clamp(.15rem,1.2vw,1.4rem);flex-wrap:wrap;margin-top:-10px;padding:1rem max(.5rem,calc((100% - 1200px)/2));background-color:#425a28;background-image:linear-gradient(0deg,rgba(19,33,12,.87),rgba(28,43,17,.35) 88%),url("grrr-grass.jpg");background-repeat:no-repeat,repeat-x;background-size:auto,560px 51px;background-position:bottom;min-height:58px;border-bottom:3px solid #46512b;box-shadow:0 2px 5px #0004}
-header .prairie-nav a{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-weight:700;color:#fff;text-shadow:0 1px 3px #17200f;padding:.6rem .65rem;min-height:44px;white-space:nowrap;text-decoration:none;border:0;border-radius:.3rem;background:#1d2c1770}
-header .prairie-nav a:hover{background:#16270fc9;text-decoration:underline}
+header .prairie-nav{position:relative;display:flex;justify-content:center;align-items:center;gap:clamp(.15rem,1.2vw,1.4rem);flex-wrap:wrap;margin-top:-10px;padding:1rem max(.5rem,calc((100% - 1200px)/2));background-color:#31302b;background-image:linear-gradient(0deg,rgba(34,32,28,.83),rgba(34,32,28,.30) 88%),url("grrr-grass.jpg");background-repeat:no-repeat,repeat-x;background-size:100% 100%,auto 100%;background-position:bottom;min-height:58px;border-bottom:0;box-shadow:none}
+header .prairie-nav a{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-weight:700;color:#fff;text-shadow:0 1px 3px #181713;padding:.6rem .65rem;min-height:44px;white-space:nowrap;text-decoration:none;border:0;border-radius:.3rem;background:#26231eb8}
+header .prairie-nav a:hover{background:#26231ee8;text-decoration:underline}
 header .prairie-nav a[href="#contribute"]{background:#e98c29;color:#26281d;text-shadow:none}
 header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
 header .prairie-nav svg{flex-shrink:0}

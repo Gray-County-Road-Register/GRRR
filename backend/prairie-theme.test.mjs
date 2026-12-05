@@ -7,7 +7,7 @@ assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
 assert(theme.includes("radial-gradient")&&theme.includes("--orange:")&&theme.includes("--grass:")&&theme.includes("--yellow:"));
 for(const category of ["surface","drainage","traffic","maintenance","improvement","safety"])assert(theme.includes("[data-category="+category+"]"));
 assert(app.includes("item.dataset.category=r.category"));
-assert(html.includes("style.css?v=20261205x")&&html.includes('src="grrr-logo.jpg"'));
+assert(html.includes("style.css?v=20261205y")&&html.includes('src="grrr-logo.jpg"'));
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
 const lum=h=>rgb(h).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
@@ -97,3 +97,9 @@ const {buildPayload}=await import("../contribution.mjs");
 const payload=buildPayload({choice:"other",segmentId:"B",date:followGet("date").value,position:followGet("position").value,description:followGet("description").value,attested:true,challenge:"fixture"});
 assert.equal(payload.category,"other");assert.equal(payload.condition,"unknown");assert(payload.description.includes(rid));assert(payload.description.includes("no longer present"));
 console.log("PASS: active-photo follow-up buttons, protected draft replacement, source ID, no invented coordinates, personal observation review, existing payload compatibility");
+
+const grassNav=css.match(/header \.prairie-nav\{([^}]+)\}/)?.[1]||"";
+assert(grassNav.includes('url("grrr-grass.jpg")'));
+assert(grassNav.includes("background-size:100% 100%,auto 100%")&&grassNav.includes("border-bottom:0"));
+assert(!grassNav.includes("#425a28")&&!grassNav.includes("#46512b"));
+console.log("PASS: full-height prairie image without solid green navigation stripe");
