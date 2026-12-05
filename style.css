@@ -107,3 +107,23 @@ header a:focus-visible{outline-color:#fff1a3}
 footer{border-top:4px solid var(--grass);background:#e3dfd0}
 @media(max-width:600px){.brand-group{flex-direction:row;align-items:center;gap:.7rem;flex-basis:100%}.brand-art{width:clamp(105px,34vw,175px)}header{padding:1rem}.brand-group .brand h1{font-size:clamp(1.15rem,4.4vw,1.65rem)}.brand span{font-size:.66rem}.brand p{font-size:.85rem}header nav{gap:.25rem}header nav a{font-size:.9rem}}
 @media(max-width:350px){.brand-group{flex-direction:column;align-items:flex-start}.brand-art{width:145px}}
+
+/* Road surface textures: local vector tiles, no photos, filters or animations. */
+header{
+ background-color:#30332e;
+ background-image:linear-gradient(110deg,rgba(30,33,29,.38),rgba(24,27,24,.72) 42%,rgba(24,27,24,.66)),url("textures/aggregate.svg");
+ background-size:auto,480px 320px;
+ background-repeat:no-repeat,repeat;
+}
+.brand{padding:.3rem .5rem;border-radius:.35rem;background:#20251fba}
+.brand span{color:#f4d65e}.brand p{color:#fff3d9}
+header nav{padding:.35rem .4rem;background:#20251fe0;border-radius:.4rem}
+header .brand-art{border-color:#f0e8d7}
+.section-head{border-bottom:0;padding-bottom:0}
+.section-head::after{content:"";display:block;flex:0 0 100%;height:10px;background:#64645e url("textures/cracked-asphalt.svg") repeat-x center/240px 60px;border-radius:2px;margin-top:.15rem}
+footer{border-top:0;padding-top:1.6rem;background:linear-gradient(var(--grass),var(--grass)) top/100% 4px no-repeat, url("textures/cracked-asphalt.svg") 0 4px/320px 80px repeat-x #e3dfd0;position:relative}
+footer::before{content:"";position:absolute;top:18px;bottom:0;left:0;right:0;background:#e3dfd0;z-index:0}
+footer>*{position:relative}
+footer{background-image:linear-gradient(var(--grass),var(--grass)),url("textures/cracked-asphalt.svg");background-size:100% 4px,320px 14px;background-repeat:no-repeat,repeat-x;background-position:top,0 4px}
+footer::before{display:none}
+@media(max-width:600px){header{background-size:auto,360px 240px}.brand{padding:.3rem}.brand-group{gap:.65rem}header nav{width:100%}}
