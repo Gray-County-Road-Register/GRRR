@@ -3,5 +3,5 @@ const preflight=await fetch(gateway,{method:'OPTIONS',headers:{Origin:origin,'Ac
 const invalidOrigin=await fetch(gateway,{method:'POST',headers:{Origin:'https://example.invalid','Content-Type':'application/json'},body:'{}'});assert.equal(invalidOrigin.status,403);
 const direct=await fetch(cfg.url+'/functions/v1/grrr-intake',{method:'POST',headers:{Origin:origin,apikey:cfg.publishableKey,Authorization:'Bearer '+cfg.anonJwt,'Content-Type':'application/json'},body:'{}'});const d=await direct.json();console.log('Direct origin:',direct.status,d.status);assert.equal(direct.status,403);assert.equal(d.status,'gateway_required');
 const response=await fetch(gateway,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'});const result=await response.json();console.log('Worker forwarding:',response.status,result.status);
-assert.equal(response.status,503);assert.equal(result.status,'intake_closed');
-console.log('PASS: deployed Worker forwards requests to the closed intake; invalid origin denied; CORS correct');
+if(cfg.intakeEnabled){assert.equal(response.status,400);assert.equal(result.status,'attestation_required');}else{assert.equal(response.status,503);assert.equal(result.status,'intake_closed');}
+console.log('PASS: deployed Worker forwards requests to the configured intake; invalid origin denied; CORS correct');
