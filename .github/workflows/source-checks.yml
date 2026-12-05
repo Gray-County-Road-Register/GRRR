@@ -20,3 +20,5 @@ jobs:
           node --check backend/prepare-road-candidates.mjs
           node backend/validation.test.mjs
           node backend/prepare-road-candidates.test.mjs
+          node --check photo-gps.js
+          node backend/photo-gps.test.mjs
