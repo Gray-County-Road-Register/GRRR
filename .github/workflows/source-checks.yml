@@ -32,3 +32,4 @@ jobs:
           node backend/turnstile-loader.test.mjs
           node --check pilot.js
           node --experimental-strip-types --check backend/pilot-intake.ts
+          node backend/record-list.test.mjs
