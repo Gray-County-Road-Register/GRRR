@@ -36,3 +36,4 @@ jobs:
           node backend/photo-map.test.mjs
           node backend/simplified-form.test.mjs
           node backend/road-labels.test.mjs
+          node backend/road-distance.test.mjs
