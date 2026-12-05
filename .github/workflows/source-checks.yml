@@ -1,0 +1,22 @@
+name: GRRR source checks
+on:
+  pull_request:
+  push:
+    branches: [main, "grrr/**"]
+permissions:
+  contents: read
+jobs:
+  source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          node --check app.js
+          node --check config.js
+          node --check moderator.js
+          node --check backend/prepare-road-candidates.mjs
+          node backend/validation.test.mjs
+          node backend/prepare-road-candidates.test.mjs
