@@ -40,3 +40,4 @@ jobs:
           node --experimental-strip-types --check backend/photo-retention.ts
           node --check gateway/worker.mjs
           node backend/gateway-protocol.test.mjs
+          node backend/county-contact.test.mjs
