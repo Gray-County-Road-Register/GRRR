@@ -1,9 +1,9 @@
 // Shared browser payload adapter. No credentials or network access.
 export const choices=Object.freeze({
  good:["surface","good","other","Good condition observed."],
- damage:["surface","poor","other","Road damage observed."],
+ damage:["surface","unknown","other","Road damage observed."],
  drainage:["drainage","unknown","other","Drainage issue observed."],
- traffic:["traffic","unknown","heavy hauling","Heavy traffic observed."],
+ traffic:["traffic","unknown","other","Heavy traffic observed."],
  maintenance:["maintenance","unknown","other","Maintenance observed."],
  safety:["safety","unknown","other","Safety issue observed."],
  other:["other","unknown","other",""]
