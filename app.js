@@ -1,7 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const state={roads:[],records:[],selected:null,map:null,layer:null,recordError:false,recordsLoaded:false};
-const source="https://services.kansasgis.org/arcgis4/rest/services/NG911/NG911/MapServer/1/query";
 const label=r=>r.properties.LABEL||r.properties.RD||"Unnamed road";
 const seg=r=>typeof r.properties.NGSEGID==="string"&&r.properties.NGSEGID.trim()?"ng911:"+r.properties.NGSEGID.trim():"";
 const ref=r=>seg(r)||"Provisional feature "+r.properties.OBJECTID;
@@ -55,21 +54,15 @@ async function loadRoads(){
  // No external tile layer in preview; avoid third-party tile traffic and usage costs.
  L.control.scale({imperial:true,metric:false}).addTo(state.map);
  try{
- const where="UPPER(COUNTY_L) IN ('GRAY','GRAY COUNTY') OR UPPER(COUNTY_R) IN ('GRAY','GRAY COUNTY')";
- const base={where,f:"json"};
- const ids=await json(source+"?"+new URLSearchParams({...base,returnIdsOnly:"true"}));
- if(!Array.isArray(ids.objectIds)||!ids.objectIds.length)throw new Error("No Gray County features returned");
- const unique=[...new Set(ids.objectIds)].sort((a,b)=>a-b);const roads=[];
- for(let i=0;i<unique.length;i+=300){
- const page=await json(source+"?"+new URLSearchParams({f:"geojson",objectIds:unique.slice(i,i+300).join(","),outFields:"OBJECTID,NGSEGID,NGKSSEGID,LABEL,RD,RD_RENDER,SURFACE",returnGeometry:"true",outSR:"4326"}));
- if(!Array.isArray(page.features)||page.exceededTransferLimit)throw new Error("Incomplete feature response");
- roads.push(...page.features.filter(r=>r.geometry&&["LineString","MultiLineString"].includes(r.geometry.type)));
- }
- if(roads.length!==unique.length||new Set(roads.map(r=>r.properties.OBJECTID)).size!==unique.length)throw new Error("Incomplete or duplicate geometry");
+ const [data,manifest]=await Promise.all([json("data/gray-roads.geojson"),json("data/gray-roads-manifest.json")]);
+ if(data.type!=="FeatureCollection"||!Array.isArray(data.features)||!Number.isSafeInteger(manifest.sourceFeatureCount)||manifest.sourceFeatureCount<1||data.features.length!==manifest.sourceFeatureCount)throw Error("Incomplete local road snapshot");
+ const roads=data.features;
+ if(roads.some(r=>!r.properties||!seg(r)||!r.geometry||!["LineString","MultiLineString"].includes(r.geometry.type))||new Set(roads.map(seg)).size!==roads.length)throw Error("Invalid or duplicate road identifiers");
+ for(const r of roads)r.properties.OBJECTID=seg(r);
  state.roads=roads.sort((a,b)=>label(a).localeCompare(label(b))||ref(a).localeCompare(ref(b)));
  state.layer=L.geoJSON(state.roads,{style:{color:"#356e79",weight:2.5},onEachFeature:(r,l)=>{l.on("click",()=>selectRoad(r));l.bindTooltip(node("span",label(r)));}}).addTo(state.map);
  state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});listRoads();
- $("map-status").textContent=roads.length.toLocaleString()+" provisional source features loaded. Coverage and jurisdiction not verified.";
+ $("map-status").textContent=roads.length.toLocaleString()+" provisional road features loaded from the validated public-release snapshot. Maintenance jurisdiction not verified.";
  }catch(e){$("map-status").textContent="Road geometry unavailable or incomplete. No condition inference is possible. Try refreshing later.";listRoads();console.warn("Road source:",e);}
 }
 $("search").addEventListener("input",listRoads);
