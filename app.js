@@ -93,7 +93,7 @@ async function loadRoads(){
  if(!window.L){$("map-status").textContent="Map library failed to load. Anonymous submissions are not yet open.";return;}
  state.map=L.map("map",{maxZoom:19}).setView([37.74,-100.43],10);
  state.imagery=L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:16,maxZoom:19,attribution:"USDA, USGS The National Map: Orthoimagery"}).addTo(state.map);
- const plain=L.layerGroup();L.control.layers({"Aerial imagery":state.imagery,"Roads only":plain},null,{collapsed:false}).addTo(state.map);
+ const basemap=$("basemap");basemap.disabled=false;basemap.addEventListener("change",()=>{if(basemap.value==="aerial"){if(!state.map.hasLayer(state.imagery))state.imagery.addTo(state.map);}else if(state.map.hasLayer(state.imagery))state.map.removeLayer(state.imagery);refreshRoadStyle();});
  let failures=0;state.imagery.on("tileerror",()=>{if(++failures===3&&state.map.hasLayer(state.imagery)){$("imagery-status").textContent="Imagery unavailable; Roads only remains available.";}});
  state.map.createPane("roadLabels");state.map.getPane("roadLabels").style.zIndex=450;state.map.getPane("roadLabels").style.pointerEvents="none";
  state.labels=L.layerGroup().addTo(state.map);state.locationLayer=L.layerGroup().addTo(state.map);
