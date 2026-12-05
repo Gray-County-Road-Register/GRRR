@@ -7,3 +7,10 @@ assert.equal(photoLocations([{...r,position:'38.000000, -100.000000 (Photo GPS)'
 assert.equal(photoLocations([{...r,segment_id:'ng911:missing'}],[road]).length,0);
 assert.equal(photoLocations([{...r,position:'37.005,-100 (Private GPS)'}],[road])[0].approximate,true);
 console.log('PASS: approved-only markers, midpoint fallback, grouping, reviewed GPS and out-of-range denial');
+
+const dates=[{...r,id:'older',observed_on:'2026-11-01'},{...r,id:'today',observed_on:'2026-12-05'},{...r,id:'later',observed_on:'2026-12-06'}];
+assert.deepEqual(photoLocations(dates,[road],{from:'2026-12-05',to:'2026-12-05'})[0].records.map(x=>x.id),['today']);
+assert.equal(photoLocations(dates,[road],{from:'2026-12-01'})[0].records.length,2);
+assert.equal(photoLocations(dates,[road],{to:'2026-11-01'})[0].records.length,1);
+assert.equal(photoLocations(dates,[road],{from:'2027-01-01'}).length,0);
+console.log('PASS: inclusive photo observation date filters and filtered group counts');
