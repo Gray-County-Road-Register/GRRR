@@ -108,18 +108,48 @@ footer{border-top:4px solid var(--grass);background:#e3dfd0}
 @media(max-width:600px){.brand-group{flex-direction:row;align-items:center;gap:.7rem;flex-basis:100%}.brand-art{width:clamp(105px,34vw,175px)}header{padding:1rem}.brand-group .brand h1{font-size:clamp(1.15rem,4.4vw,1.65rem)}.brand span{font-size:.66rem}.brand p{font-size:.85rem}header nav{gap:.25rem}header nav a{font-size:.9rem}}
 @media(max-width:350px){.brand-group{flex-direction:column;align-items:flex-start}.brand-art{width:145px}}
 
-/* Road surface textures: local vector tiles, no photos, filters or animations. */
-header{
- background-color:#30332e;
- background-image:linear-gradient(110deg,rgba(30,33,29,.38),rgba(24,27,24,.72) 42%,rgba(24,27,24,.66)),url("textures/aggregate.svg");
- background-size:auto,480px 320px;
- background-repeat:no-repeat,repeat;
-}
-.brand{padding:.3rem .5rem;border-radius:.35rem;background:#20251fba}
-.brand span{color:#f4d65e}.brand p{color:#fff3d9}
-header nav{padding:.35rem .4rem;background:#20251fe0;border-radius:.4rem}
-header .brand-art{border-color:#f0e8d7}
-.section-head{border-bottom:0;padding-bottom:0}
-.section-head::after{content:"";display:block;flex:0 0 100%;height:10px;background:#64645e url("textures/cracked-asphalt.svg") repeat-x center/240px 60px;border-radius:2px;margin-top:.15rem}
-footer{border-top:0;padding-top:1.6rem;background-color:#e3dfd0;background-image:linear-gradient(var(--grass),var(--grass)),url("textures/cracked-asphalt.svg");background-size:100% 4px,320px 14px;background-repeat:no-repeat,repeat-x;background-position:top,0 4px}
-@media(max-width:600px){header{background-size:auto,360px 240px}.brand{padding:.3rem}.brand-group{gap:.65rem}header nav{width:100%}}
+/* Photoreal landscape header and road surface, local optimized assets. */
+body{background-color:#b1a18a;background-image:linear-gradient(#d9c9ac28,#d9c9ac28),url("grrr-aggregate.jpg");background-size:auto,320px 320px;background-repeat:repeat}
+header.landscape-header{display:block;padding:0;background:#355b78;border:0;position:relative}
+header.landscape-header::after{content:none}
+.hero-scene{position:relative;max-width:1920px;margin:auto;background:#375e7d}
+.hero-scene picture,.hero-art{display:block;width:100%;height:auto}
+.hero-art{aspect-ratio:1500/286;object-fit:contain}
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+header .prairie-nav{position:relative;display:flex;justify-content:center;align-items:center;gap:clamp(.15rem,1.2vw,1.4rem);flex-wrap:wrap;margin-top:-10px;padding:1rem max(.5rem,calc((100% - 1200px)/2));background-color:#425a28;background-image:linear-gradient(0deg,rgba(19,33,12,.87),rgba(28,43,17,.35) 88%),url("grrr-grass.jpg");background-repeat:no-repeat,repeat-x;background-size:auto,560px 51px;background-position:bottom;min-height:58px;border-bottom:3px solid #46512b;box-shadow:0 2px 5px #0004}
+header .prairie-nav a{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-weight:700;color:#fff;text-shadow:0 1px 3px #17200f;padding:.6rem .65rem;min-height:44px;white-space:nowrap;text-decoration:none;border:0;border-radius:.3rem;background:#1d2c1770}
+header .prairie-nav a:hover{background:#16270fc9;text-decoration:underline}
+header .prairie-nav a[href="#contribute"]{background:#e98c29;color:#26281d;text-shadow:none}
+header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
+header .prairie-nav svg{flex-shrink:0}
+main{max-width:1320px;padding:1rem clamp(.6rem,2vw,1.5rem)}
+.overview-layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(275px,1fr);gap:1rem;align-items:start}
+.overview-layout #explore{margin:1rem 0;min-width:0}
+.overview-sidebar{min-width:0}
+.overview-sidebar section{margin:1rem 0}
+.overview-layout section,#contribute,#about{background:#fffdf6;border:1px solid #b9ae98;border-radius:.7rem;box-shadow:0 2px 5px #26201528}
+.overview-layout .section-head{border-bottom:1px solid #d7d3c5;padding-bottom:.55rem}
+.map-intro{margin:0 0 .4rem;color:#505a50;font-size:.92rem}
+#explore h2,.overview-card h2{color:#29332b}
+#explore .workspace{grid-template-columns:minmax(0,1fr)}
+#explore .panel{border-left:0;border-top:1px solid #d8d3c5;padding:.9rem 0 0}
+#map{height:clamp(340px,44vw,540px)}
+.map-primary-actions{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.7rem}
+.map-primary-actions a,.map-primary-actions button{margin:0;display:flex;align-items:center;justify-content:center;gap:.45rem;text-align:center;text-decoration:none;font:inherit;font-weight:750;border-radius:.4rem;padding:.75rem .5rem;min-height:48px;color:#fff}
+.map-primary-actions .map-report-action{background:#a44a10;color:white}
+.map-primary-actions .map-report-action:hover{background:#873b0b}
+.registry-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.7rem 0;gap:0}
+.registry-stats div{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;text-align:center;padding:.25rem .4rem;min-width:0;border-right:1px solid #c7c5b9}
+.registry-stats div:last-child{border:0}
+.registry-stats dt{font-size:.8rem;color:#384037;line-height:1.25}
+.registry-stats dd{font-weight:800;font-variant-numeric:tabular-nums;margin:0 0 .3rem;font-size:clamp(.9rem,2.3vw,1.9rem);line-height:1.1;color:#426625;overflow-wrap:anywhere}
+.registry-stats div:nth-child(2) dd{color:#a44a10}.registry-stats div:nth-child(3) dd{color:#466b83}
+.observation-legend{list-style:none;margin:0;padding:0}
+.observation-legend li{display:flex;gap:.65rem;align-items:center;padding:.5rem 0;border-bottom:1px solid #d9d5c8}
+.observation-legend li:last-child{border:0}
+.legend-icon{width:2rem;height:1.65rem;flex:none;display:grid;place-items:center;border-radius:.3rem;background:#72786d;color:white;font-weight:800}
+.legend-good{background:#426625}.legend-maintenance{background:#a44a10}.legend-damage{background:#9f382d}.legend-drainage{background:#32678e}.legend-traffic{background:#f4d65e;color:#29332b}.legend-safety{background:#a44a10}.legend-improvement{background:#426625}
+footer{background:#e3dfd0;border-top:3px solid #46512b;padding:1rem}
+@media(max-width:920px){.overview-layout{grid-template-columns:minmax(0,1fr)}.overview-sidebar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.8rem}.overview-layout #explore{margin-bottom:0}.overview-sidebar section{margin:.1rem 0 .8rem}}
+@media(max-width:699px){.hero-scene{background:#293f4f}.hero-art{aspect-ratio:3/2;max-height:350px;object-fit:contain}.prairie-nav{margin-top:-6px!important}.overview-sidebar{grid-template-columns:minmax(0,1fr)}.registry-stats dd{font-size:1.55rem}header .prairie-nav a{font-size:.86rem;gap:.3rem;padding:.45rem .5rem}.map-primary-actions{grid-template-columns:1fr}.map-primary-actions svg{flex:none}#map{height:420px}}
+@media(max-width:360px){#map{height:350px}}
