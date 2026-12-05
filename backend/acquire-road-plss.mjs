@@ -6,13 +6,13 @@ const source='https://services1.arcgis.com/q2CglofYX6ACNEeu/arcgis/rest/services
 const roads=JSON.parse(fs.readFileSync('data/gray-roads.geojson','utf8')).features;
 const all=roads.flatMap(r=>(r.geometry.type==='LineString'?[r.geometry.coordinates]:r.geometry.coordinates).flat());
 const bbox=[Math.min(...all.map(p=>p[0]))-.001,Math.min(...all.map(p=>p[1]))-.001,Math.max(...all.map(p=>p[0]))+.001,Math.max(...all.map(p=>p[1]))+.001];
-async function fetchJson(url,params){const r=await fetch(url+'?'+new URLSearchParams(params),{signal:AbortSignal.timeout(90000),redirect:'error'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.error)throw Error(JSON.stringify(d.error));return d;}
+async function fetchJson(url,params){const r=await fetch(url+'?'+new URLSearchParams(params),{signal:AbortSignal.timeout(90000),redirect:'error'});if(!r.ok)throw Error('HTTP '+r.status+' '+url+' parameters '+Object.keys(params).join(','));const d=await r.json();if(d.error)throw Error(JSON.stringify(d.error));return d;}
 const fields='FID,TRS_Q2';
 const meta=await fetchJson(source,{f:'json'});if(meta.geometryType!=='esriGeometryPolygon'||fields.split(',').some(f=>!meta.fields.some(x=>x.name===f)))throw Error('Unexpected PLSS source schema');
 const q={where:"1=1",geometry:bbox.join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',f:'json'};
 const ids=await fetchJson(source+'/query',{...q,returnIdsOnly:'true'});
 const oids=[...new Set(ids.objectIds||[])].sort((a,b)=>a-b);if(oids.length<1000||oids.length>100000)throw Error('Unexpected regional feature count '+oids.length);
-const features=[];for(let i=0;i<oids.length;i+=250){const batch=oids.slice(i,i+250);const g=await fetchJson(source+'/query',{objectIds:batch.join(','),outFields:fields,returnGeometry:'true',outSR:'4326',f:'geojson'});if(g.type!=='FeatureCollection'||g.features.length!==batch.length)throw Error('Incomplete PLSS batch');const got=new Set(g.features.map(f=>Number(f.properties.FID)));if(batch.some(id=>!got.has(id)))throw Error('PLSS IDs mismatch');features.push(...g.features);}
+const features=[];for(let i=0;i<oids.length;i+=50){const batch=oids.slice(i,i+50);const g=await fetchJson(source+'/query',{objectIds:batch.join(','),outFields:fields,returnGeometry:'true',outSR:'4326',f:'geojson'});if(g.type!=='FeatureCollection'||g.features.length!==batch.length)throw Error('Incomplete PLSS batch');const got=new Set(g.features.map(f=>Number(f.properties.FID)));if(batch.some(id=>!got.has(id)))throw Error('PLSS IDs mismatch');features.push(...g.features);}
 console.log('Acquired '+features.length+' PLSS polygons');
 // Validate which suffix is the parent quarter using complete 16-cell mapped sections.
 // This is a source encoding check, not an assumption about a nominal PLSS grid.
