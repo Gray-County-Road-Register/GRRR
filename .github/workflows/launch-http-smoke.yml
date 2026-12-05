@@ -1,7 +1,7 @@
 name: GRRR launch security smoke
 on:
   push:
-    branches: ["grrr/launch-safeguards"]
+    branches: ["grrr/launch-safeguards", "grrr/clean-launch"]
     paths: ["backend/launch-http-smoke.mjs",".github/workflows/launch-http-smoke.yml"]
   workflow_dispatch:
 permissions:
