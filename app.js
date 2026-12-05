@@ -4,6 +4,7 @@ import {photoLocations} from "./photo-map.mjs?v=20261205f";
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {compressPhoto} from "./photo-evidence.mjs";
+import {duplicateReportEmail} from "./duplicate-report.mjs?v=20261205w";
 import {countyEmail} from "./county-contact.mjs?v=20261205n";
 import {buildPayload,sendObservation} from "./contribution.mjs?v=20261205l";
 "use strict";
@@ -28,13 +29,14 @@ function photoControl(r,container,auto=false,onLayout=()=>{}){
  try{const cfg=window.GRRR_CONFIG;const res=await fetch(cfg.url+"/functions/v1/grrr-photos",{method:"POST",headers:{apikey:cfg.publishableKey,Authorization:"Bearer "+cfg.anonJwt,"Content-Type":"application/json"},body:JSON.stringify({action:"public",submission_id:r.id}),cache:"no-store",signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error("Photo unavailable");const blob=await res.blob();if(blob.type!=="image/jpeg"||blob.size>512000)throw Error("Invalid photo");if(!container.isConnected)return;const img=document.createElement("img");img.className="record-photo";img.alt="Approved road observation photograph";const url=URL.createObjectURL(blob);img.onload=()=>{URL.revokeObjectURL(url);loaded=true;msg.textContent="Approved photograph";btn.hidden=true;onLayout();};img.onerror=()=>{URL.revokeObjectURL(url);img.remove();msg.textContent="Unable to display photo. Retry.";btn.disabled=false;onLayout();};container.append(img);img.src=url;}catch{msg.textContent="Photo unavailable — retry.";btn.disabled=false;onLayout();}finally{busy=false;}}
  btn.addEventListener("click",load);container.append(btn,msg);if(auto)load();
 }
+function updateDuplicateReport(r){const link=$("recent-duplicate"),help=$("recent-duplicate-help");const url=r?duplicateReportEmail(r,state.roadReady?roadName(r):"Road name unavailable"):null;if(url){link.href=url;link.hidden=false;help.hidden=false;}else{link.removeAttribute("href");link.hidden=true;help.hidden=true;}}
 let recentObservation=null;
 function renderRecentObservation(){
  const box=$("recent-card"),status=$("recent-status"),photo=$("recent-photo");
  const r=state.recordsLoaded&&!state.recordError?visibleRecords(state.records,{sort:"published"})[0]:null;
- if(!r){recentObservation=null;box.hidden=true;photo.replaceChildren();status.hidden=false;status.textContent=state.recordError?"Recent observations could not be loaded.":state.recordsLoaded?"No published observations yet.":"Loading published observations…";return;}
+ if(!r){recentObservation=null;updateDuplicateReport(null);box.hidden=true;photo.replaceChildren();status.hidden=false;status.textContent=state.recordError?"Recent observations could not be loaded.":state.recordsLoaded?"No published observations yet.":"Loading published observations…";return;}
  const changed=recentObservation?.id!==r.id||recentObservation?.has_approved_photo!==r.has_approved_photo;
- recentObservation=r;status.hidden=true;box.hidden=false;
+ recentObservation=r;status.hidden=true;box.hidden=false;updateDuplicateReport(r);
  $("recent-road").textContent=state.roadReady?roadName(r):state.roadError?"Road name unavailable":"Loading road name…";
  $("recent-category").textContent=(r.category||"other")+" · "+(r.condition||"unknown")+" condition";
  $("recent-category").dataset.category=r.category||"other";$("recent-category").dataset.condition=r.condition||"unknown";

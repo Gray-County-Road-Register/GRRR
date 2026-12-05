@@ -7,7 +7,7 @@ assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
 assert(theme.includes("radial-gradient")&&theme.includes("--orange:")&&theme.includes("--grass:")&&theme.includes("--yellow:"));
 for(const category of ["surface","drainage","traffic","maintenance","improvement","safety"])assert(theme.includes("[data-category="+category+"]"));
 assert(app.includes("item.dataset.category=r.category"));
-assert(html.includes("style.css?v=20261205v")&&html.includes('src="grrr-logo.jpg"'));
+assert(html.includes("style.css?v=20261205w")&&html.includes('src="grrr-logo.jpg"'));
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
 const lum=h=>rgb(h).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
@@ -51,7 +51,7 @@ for(const id of ["recent-card","recent-status","recent-road","recent-category","
 const {visibleRecords}=await import("../record-list.mjs");
 const recentElements={};const get=id=>recentElements[id]??={textContent:"",hidden:false,disabled:false,dataset:{},children:[],replaceChildren(){this.children=[];},append(x){this.children.push(x);}};
 const recentState={roads:[],roadReady:false,roadError:false,layer:null,records:[],recordsLoaded:false,recordError:false};
-let photoLoads=0;const recentCtx=vm.createContext({state:recentState,$:get,visibleRecords,roadName:r=>"Road "+r.segment_id,seg:r=>r.segment_id,photoControl:(r,p,auto)=>{assert.equal(r.has_approved_photo,true);assert.equal(auto,true);photoLoads++;p.append({photo:r.id});},node:(tag,textContent)=>({tag,textContent})});
+let photoLoads=0;const recentCtx=vm.createContext({updateDuplicateReport:()=>{},state:recentState,$:get,visibleRecords,roadName:r=>"Road "+r.segment_id,seg:r=>r.segment_id,photoControl:(r,p,auto)=>{assert.equal(r.has_approved_photo,true);assert.equal(auto,true);photoLoads++;p.append({photo:r.id});},node:(tag,textContent)=>({tag,textContent})});
 const startRecent=app.indexOf("let recentObservation=null;"),endRecent=app.indexOf('$("recent-map").addEventListener',startRecent);
 assert(startRecent>=0&&endRecent>startRecent);
 const renderRecent=vm.runInContext(app.slice(startRecent,endRecent)+"\nrenderRecentObservation",recentCtx);
@@ -63,3 +63,18 @@ recentState.roads=[{segment_id:"B"}];recentState.roadReady=true;recentState.laye
 recentState.records.push({id:"c",segment_id:"C",category:"maintenance",condition:"unknown",description:"Text only",position:"C",observed_on:"2026-12-01",published_on:"2026-12-05T13:00:00Z",has_approved_photo:false});renderRecent();assert.equal(get("recent-description").textContent,"Text only");assert.equal(photoLoads,1);assert.match(get("recent-photo").children[0].textContent,/No photograph/);
 recentState.recordError=true;renderRecent();assert.equal(get("recent-card").hidden,true);assert.match(get("recent-status").textContent,/could not be loaded/);
 console.log("PASS: latest publication, single approved photo, road-load updates without duplicate image fetches, text-only and empty/error states");
+
+const {duplicateReportEmail,MODERATION_EMAIL}=await import("../duplicate-report.mjs");
+const rid="08a12345-1234-4321-9876-123456789abc";
+assert.equal(duplicateReportEmail(null),null);assert.equal(duplicateReportEmail({id:"bad"}),null);
+const draft=new URL(duplicateReportEmail({id:rid,segment_id:"A",observed_on:"2026-12-04",published_on:"2026-12-05",category:"surface"},"Road 10\r\nBcc: another@example.com"));
+assert.equal(draft.protocol,"mailto:");assert.equal(draft.pathname,MODERATION_EMAIL);assert.deepEqual([...draft.searchParams.keys()],["subject","body"]);
+assert(draft.searchParams.get("body").includes(rid));assert(draft.searchParams.get("body").includes("Matching observation ID"));assert(!draft.searchParams.get("body").includes("\nBcc:"));
+const duplicateStart=app.indexOf("function updateDuplicateReport("),duplicateEnd=app.indexOf("let recentObservation=null;",duplicateStart);
+assert(duplicateStart>=0&&duplicateEnd>duplicateStart);
+const link={hidden:true,removeAttribute(n){delete this[n];}},help={hidden:true};
+const duplicateCtx=vm.createContext({$:id=>id==="recent-duplicate"?link:help,state:{roadReady:true},roadName:()=>"Road 10",duplicateReportEmail});
+const bindDuplicate=vm.runInContext(app.slice(duplicateStart,duplicateEnd)+"\nupdateDuplicateReport",duplicateCtx);
+bindDuplicate({id:rid});assert.equal(link.hidden,false);assert.equal(help.hidden,false);assert(link.href.includes(rid));bindDuplicate(null);assert.equal(link.hidden,true);assert.equal(help.hidden,true);assert.equal(link.href,undefined);
+assert(html.includes('id="recent-duplicate" class="county-email-link" hidden>Report duplicate'));
+console.log("PASS: duplicate reporting uses an explicit moderator email draft, includes record ID, prevents header injection, and clears stale report links");
