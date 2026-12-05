@@ -2,7 +2,7 @@ import {validate, fingerprintInput} from "./validation.mjs";
 
 const env=(key:string)=>Deno.env.get(key);
 const origin="https://gray-county-road-register.github.io";
-const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Cache-Control":"no-store","Content-Type":"application/json","Vary":"Origin"};
+const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, apikey","Cache-Control":"no-store","Content-Type":"application/json","Vary":"Origin"};
 const response=(status:number,code:string)=>new Response(JSON.stringify({status:code}),{status,headers});
 const cap=8192;
 async function readJson(req:Request):Promise<unknown>{
