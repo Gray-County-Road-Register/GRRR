@@ -22,8 +22,10 @@ export default {async fetch(req,env){
   stage="upstream";
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
   try{
-  const r=await fetch("https://loocovbqmvypvsjzdflu.supabase.co/functions/v1/grrr-intake",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json",apikey:env.GRRR_PUBLISHABLE_KEY,Authorization:"Bearer "+env.GRRR_ANON_JWT,"x-grrr-ts":ts,"x-grrr-nonce":nonce,"x-grrr-network":network,"x-grrr-digest":digest,"x-grrr-signature":signature},body:bytes,redirect:"error",signal:controller.signal});
-  const d=await r.json();if(typeof d.status!=="string")return reply(503,"gateway_upstream_unavailable");return reply(r.status,d.status);
+  const r=await fetch("https://loocovbqmvypvsjzdflu.supabase.co/functions/v1/grrr-intake",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json",apikey:env.GRRR_PUBLISHABLE_KEY,Authorization:"Bearer "+env.GRRR_ANON_JWT,"x-grrr-ts":ts,"x-grrr-nonce":nonce,"x-grrr-network":network,"x-grrr-digest":digest,"x-grrr-signature":signature},body:bytes.buffer,redirect:"manual",signal:controller.signal});
+  let d;try{d=await r.json();}catch{return reply(503,"gateway_upstream_http_"+r.status);}
+  if(typeof d?.status!=="string")return reply(503,"gateway_upstream_http_"+r.status);
+  return reply(r.status,d.status);
   }finally{clearTimeout(timeout);}
- }catch{console.warn("GRRR gateway stage failed:",stage);return reply(503,"gateway_"+stage+"_unavailable");}
+ }catch(e){const kind=e?.name==="AbortError"?"timeout":e?.name==="TypeError"?"transport":"error";console.warn("GRRR gateway stage failed:",stage,kind);return reply(503,"gateway_"+stage+"_"+kind);}
 }};
