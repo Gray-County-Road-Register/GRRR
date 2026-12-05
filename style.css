@@ -167,3 +167,17 @@ footer{background:#e3dfd0;border-top:3px solid #46512b;padding:1rem}
 .map-display-controls #photo-custom-dates input{min-width:0;max-width:100%}
 .map-display-controls #photo-filter-error:empty{display:none}
 @media(max-width:600px){.map-display-row>label{min-height:44px}.map-display-row{gap:0 .55rem}}
+
+/* Latest public observation showcase */
+.recent-observations{min-width:0}
+.recent-observations h3{margin:.4rem 0 .15rem;overflow-wrap:anywhere}
+.recent-observations p{margin:.45rem 0;overflow-wrap:anywhere}
+.recent-category{font-size:.82rem;font-weight:700;text-transform:capitalize;color:#365c28;border-left:4px solid #83ad43;padding:.2rem .45rem;background:#f1f4e5}
+.recent-category[data-category=surface][data-condition=poor],.recent-category[data-category=safety]{border-left-color:#9f382d;color:#843026;background:#f9e8df}
+.recent-category[data-category=drainage]{border-left-color:#4b83b4;color:#315f87;background:#ebf2f7}
+.recent-category[data-category=maintenance],.recent-category[data-category=improvement]{border-left-color:#e9ad28;color:#795215;background:#fff3d6}
+.recent-category[data-category=traffic]{border-left-color:#8c76a0;color:#63477b;background:#f1eaf5}
+.recent-photo .record-photo{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#e9e6dc;border-radius:.35rem;margin:.5rem 0}
+.recent-photo button,#recent-map{margin:.35rem 0;padding:.55rem .8rem;min-height:44px}
+#recent-all{display:inline-block;margin-top:.6rem;font-weight:650}
+@media(max-width:920px){.overview-sidebar{grid-template-columns:minmax(0,1fr)}}
