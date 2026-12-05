@@ -34,3 +34,4 @@ jobs:
           node --experimental-strip-types --check backend/pilot-intake.ts
           node backend/record-list.test.mjs
           node backend/photo-map.test.mjs
+          node backend/simplified-form.test.mjs
