@@ -1,4 +1,4 @@
-import {pickRoadAtPoint,roadPickRadius} from "./road-pick.mjs?v=20261205ad";
+import {pickRoadAtPoint,roadPickRadius} from "./road-pick.mjs?v=20261205ae";
 import {distanceToRoad,sortRoadsByDistance,formatRoadDistance} from "./road-distance.mjs";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
 import {photoLocations} from "./photo-map.mjs?v=20261205f";

@@ -26,5 +26,5 @@ export function pickRoadAtPoint(roads,point,project,radius,preferred=null){
  return best;
 }
 export function roadPickRadius(pointerType,touchCapable=false){
- return pointerType==="touch"||pointerType==="pen"||(!pointerType&&touchCapable)?16:10;
+ return pointerType==="touch"||pointerType==="pen"||(!pointerType&&touchCapable)?32:20;
 }
