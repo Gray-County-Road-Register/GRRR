@@ -1,4 +1,4 @@
-import {photoLocations} from "./photo-map.mjs";
+import {photoLocations} from "./photo-map.mjs?v=20261205f";
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {compressPhoto} from "./photo-evidence.mjs";
@@ -14,33 +14,37 @@ function node(tag,value){const n=document.createElement(tag);n.textContent=value
 let listLimit=30;
 const roadName=r=>{const road=state.roads.find(x=>seg(x)===r.segment_id);return road?label(road):r.segment_id;};
 function setView(list){$("map-workspace").hidden=list;$("list-workspace").hidden=!list;$("map-view").setAttribute("aria-pressed",String(!list));$("list-view").setAttribute("aria-pressed",String(list));if(list){renderList();}else if(state.map){state.map.invalidateSize();refreshLabels();}}
-function photoControl(r,container,auto=false){
+function photoControl(r,container,auto=false,onLayout=()=>{}){
  if(r.has_approved_photo!==true)return;
  const btn=node("button","View approved photo");btn.type="button";const msg=node("p","");msg.className="record-photo-status";msg.setAttribute("role","status");
  let loaded=false,busy=false;
  async function load(){if(loaded||busy)return;busy=true;btn.disabled=true;msg.textContent="Loading approved photo…";
- try{const cfg=window.GRRR_CONFIG;const res=await fetch(cfg.url+"/functions/v1/grrr-photos",{method:"POST",headers:{apikey:cfg.publishableKey,Authorization:"Bearer "+cfg.anonJwt,"Content-Type":"application/json"},body:JSON.stringify({action:"public",submission_id:r.id}),cache:"no-store",signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error("Photo unavailable");const blob=await res.blob();if(blob.type!=="image/jpeg"||blob.size>512000)throw Error("Invalid photo");if(!container.isConnected)return;const img=document.createElement("img");img.className="record-photo";img.alt="Approved road observation photograph";const url=URL.createObjectURL(blob);img.onload=()=>{URL.revokeObjectURL(url);loaded=true;msg.textContent="Approved photograph";btn.hidden=true;};img.onerror=()=>{URL.revokeObjectURL(url);img.remove();msg.textContent="Unable to display photo. Retry.";btn.disabled=false;};container.append(img);img.src=url;}catch{msg.textContent="Photo unavailable — retry.";btn.disabled=false;}finally{busy=false;}}
+ try{const cfg=window.GRRR_CONFIG;const res=await fetch(cfg.url+"/functions/v1/grrr-photos",{method:"POST",headers:{apikey:cfg.publishableKey,Authorization:"Bearer "+cfg.anonJwt,"Content-Type":"application/json"},body:JSON.stringify({action:"public",submission_id:r.id}),cache:"no-store",signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error("Photo unavailable");const blob=await res.blob();if(blob.type!=="image/jpeg"||blob.size>512000)throw Error("Invalid photo");if(!container.isConnected)return;const img=document.createElement("img");img.className="record-photo";img.alt="Approved road observation photograph";const url=URL.createObjectURL(blob);img.onload=()=>{URL.revokeObjectURL(url);loaded=true;msg.textContent="Approved photograph";btn.hidden=true;onLayout();};img.onerror=()=>{URL.revokeObjectURL(url);img.remove();msg.textContent="Unable to display photo. Retry.";btn.disabled=false;onLayout();};container.append(img);img.src=url;}catch{msg.textContent="Photo unavailable — retry.";btn.disabled=false;onLayout();}finally{busy=false;}}
  btn.addEventListener("click",load);container.append(btn,msg);if(auto)load();
 }
 function openPhotoGroup(g,focus=false){
  const road=state.roads.find(r=>seg(r)===g.segmentId);if(!road||!state.map)return;
- if(focus){setView(false);state.map.setView([g.lat,g.lon],Math.max(state.map.getZoom(),15));}
+ if(focus){setView(false);state.manualPin=false;state.map.setView([g.lat,g.lon],Math.max(state.map.getZoom(),15));}
  const content=document.createElement("div");content.className="photo-map-popup";content.append(node("strong",label(road)),node("p",g.approximate?"Approximate road-segment location — photo capture point not recorded.":"Reported observation location — not survey-grade."));
  let index=0;const controls=document.createElement("div"),entry=document.createElement("div");controls.className="photo-map-nav";content.append(controls,entry);
  const prev=node("button","Previous"),next=node("button","Next"),counter=node("span","");prev.type=next.type="button";controls.append(prev,counter,next);controls.hidden=g.records.length===1;
- function render(){const r=g.records[index];entry.replaceChildren(node("strong",r.observed_on+" · "+r.category),node("p",r.description),node("p","Position: "+r.position));counter.textContent=(index+1)+" of "+g.records.length;prev.disabled=index===0;next.disabled=index===g.records.length-1;photoControl(r,entry,true);}
+ const map=state.map;const size=map.getSize();const popup=L.popup({maxWidth:Math.max(160,Math.min(300,size.x-70)),maxHeight:Math.max(100,size.y-105),autoPan:true,keepInView:true,autoPanPaddingTopLeft:[45,15],autoPanPaddingBottomRight:[15,30],className:"grrr-photo-popup"}).setLatLng([g.lat,g.lon]).setContent(content);
+ let frame=0;function refit(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;if(map.hasLayer(popup))popup.update();});}
+ function render(){const r=g.records[index];entry.replaceChildren(node("strong",r.observed_on+" · "+r.category),node("p",r.description),node("p","Position: "+r.position));counter.textContent=(index+1)+" of "+g.records.length;prev.disabled=index===0;next.disabled=index===g.records.length-1;photoControl(r,entry,true,refit);refit();}
  prev.addEventListener("click",()=>{if(index>0){index--;render();}});next.addEventListener("click",()=>{if(index+1<g.records.length){index++;render();}});
- L.popup({maxWidth:300,maxHeight:420}).setLatLng([g.lat,g.lon]).setContent(content).openOn(state.map);render();
+ popup.openOn(map);render();
 }
+function photoDateRange(){const period=$("photo-period").value;const custom=period==="custom";$("photo-custom-dates").hidden=!custom;if(custom)return {from:$("photo-from").value,to:$("photo-to").value};if(period==="all")return {};const end=new Date(),start=new Date(end);start.setDate(start.getDate()-Number(period)+1);const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {from:day(start),to:day(end)};}
+function cameraMarker(g){const marker=node("span","");marker.className="photo-marker"+(g.approximate?" approximate":"");const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width","19");svg.setAttribute("height","19");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","2");svg.setAttribute("stroke-linejoin","round");const path=document.createElementNS(ns,"path");path.setAttribute("d","M3 7h4l2-3h6l2 3h4v13H3z");const lens=document.createElementNS(ns,"circle");lens.setAttribute("cx","12");lens.setAttribute("cy","13");lens.setAttribute("r","4");svg.append(path,lens);marker.append(svg);if(g.records.length>1)marker.append(node("span",String(g.records.length)));return marker;}
 function refreshPhotoMap(){
- if(!state.photoLayer)return;state.photoLayer.clearLayers();const groups=photoLocations(state.records,state.roads);
+ if(!state.photoLayer)return;state.photoLayer.clearLayers();const range=photoDateRange();const invalid=range.from&&range.to&&range.from>range.to;$("photo-filter-error").textContent=invalid?"Start date must be on or before end date.":"";const groups=invalid?[]:photoLocations(state.records,state.roads,range);
  $("photo-map-status").textContent=state.recordError?"Approved photographs unavailable.":state.recordsLoaded?groups.reduce((n,g)=>n+g.records.length,0)+" approved photographs on map · outlined markers indicate approximate locations.":"Loading approved photographs…";
- if(!$("map-photos").checked)return;
- for(const g of groups){const marker=node("span",g.records.length>1?"▣ "+g.records.length:"▣");marker.className="photo-marker"+(g.approximate?" approximate":"");const icon=L.divIcon({className:"photo-marker-wrap",html:marker,iconSize:[38,30],iconAnchor:[19,15]});
+ if(!$("map-photos").checked){$("photo-map-status").textContent="Approved photo layer hidden.";return;}
+ for(const g of groups){const marker=cameraMarker(g);const icon=L.divIcon({className:"photo-marker-wrap",html:marker,iconSize:[38,30],iconAnchor:[19,15]});
  const pin=L.marker([g.lat,g.lon],{icon,title:label(state.roads.find(r=>seg(r)===g.segmentId))+" — "+g.records.length+" approved photo(s)"+(g.approximate?" (approximate location)":""),keyboard:true,zIndexOffset:300});
  pin.on("click",e=>{if(state.manualPin){showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");return;}openPhotoGroup(g);});pin.addTo(state.photoLayer);}
 }
-$("map-photos").addEventListener("change",refreshPhotoMap);
+for(const id of ["map-photos","photo-period","photo-from","photo-to"])$(id).addEventListener("change",()=>{if(state.map)state.map.closePopup();refreshPhotoMap();});
 function showMapRecord(r){
  const road=state.roads.find(x=>seg(x)===r.segment_id);if(!road||!state.map)return;
  const group=photoLocations([r],[road])[0];if(group){openPhotoGroup(group,true);return;}
