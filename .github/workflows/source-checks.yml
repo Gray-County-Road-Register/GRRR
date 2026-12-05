@@ -42,3 +42,4 @@ jobs:
           node backend/gateway-protocol.test.mjs
           node backend/county-contact.test.mjs
           node backend/branding.test.mjs
+          node backend/prairie-theme.test.mjs
