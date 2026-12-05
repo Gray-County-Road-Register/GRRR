@@ -1,3 +1,4 @@
+import {distanceToRoad,sortRoadsByDistance,formatRoadDistance} from "./road-distance.mjs";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
 import {photoLocations} from "./photo-map.mjs?v=20261205f";
 import {visibleRecords} from "./record-list.mjs";
@@ -6,7 +7,7 @@ import {compressPhoto} from "./photo-evidence.mjs";
 import {buildPayload,sendObservation} from "./contribution.mjs";
 "use strict";
 const $=id=>document.getElementById(id);
-const state={roads:[],records:[],selected:null,map:null,layer:null,recordError:false,recordsLoaded:false,imagery:null,labels:null,location:null,locationLayer:null,photoLayer:null,locationRequest:0,manualPin:false,photoLocationRevision:null,roadReady:false,roadLabels:new Map(),reportRoad:null,reportPoint:null,reportCandidate:null,pickingReport:false};
+const state={roads:[],records:[],selected:null,map:null,layer:null,recordError:false,recordsLoaded:false,imagery:null,labels:null,location:null,locationLayer:null,photoLayer:null,locationRequest:0,manualPin:false,photoLocationRevision:null,roadReady:false,roadLabels:new Map(),roadSort:"name",roadSortGPS:null,roadSortRequest:0,roadSortDistances:new Map(),reportRoad:null,reportPoint:null,reportCandidate:null,pickingReport:false};
 const label=r=>r.properties.LABEL||r.properties.RD||"Unnamed road";
 const seg=r=>typeof r.properties.NGSEGID==="string"&&r.properties.NGSEGID.trim()?"ng911:"+r.properties.NGSEGID.trim():"";
 const ref=r=>seg(r)||"Provisional feature "+r.properties.OBJECTID;
@@ -76,11 +77,24 @@ function selectRoad(r,zoom=false){
 }
 function listRoads(){
  const q=val("search").toLowerCase();const list=$("roads");list.replaceChildren();
- const matching=state.roads.filter(r=>(displayRoad(r)+" "+ref(r)).toLowerCase().includes(q));
- for(const r of matching){const o=node("option",displayRoad(r));o.value=String(r.properties.OBJECTID);list.append(o);}
+ let matching=state.roads.filter(r=>(displayRoad(r)+" "+ref(r)).toLowerCase().includes(q));
+ if(state.roadSort==="distance")matching=matching.map((road,index)=>({road,index,distance:state.roadSortDistances.get(seg(road))??Infinity})).sort((a,b)=>a.distance-b.distance||a.index-b.index).map(x=>x.road);
+ for(const r of matching){const distance=state.roadSortDistances.get(seg(r));const o=node("option",(state.roadSort==="distance"?formatRoadDistance(distance)+" · ":"")+displayRoad(r));o.value=String(r.properties.OBJECTID);list.append(o);}
  if(!matching.length){const o=node("option","No matching segments");o.disabled=true;list.append(o);}
- if(state.selected)list.value=String(state.selected.properties.OBJECTID);
+ if(state.selected)list.value=String(state.selected.properties.OBJECTID);else list.selectedIndex=-1;
 }
+function applyRoadSortGPS(lat,lon,accuracy){
+ if(!state.roadReady||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return false;
+ state.roadSortGPS={lat,lon,accuracy};state.roadSortDistances=new Map(sortRoadsByDistance(state.roads,lat,lon).map(x=>[seg(x.road),x.distance]));state.roadSort="distance";
+ $("road-sort-near").setAttribute("aria-pressed","true");$("road-sort-name").setAttribute("aria-pressed","false");$("road-sort-status").textContent="Nearest road sections first"+(Number.isFinite(accuracy)?" · GPS accuracy ±"+Math.round(accuracy)+" m":"")+" · Approximate straight-line distance";listRoads();return true;
+}
+function sortNearestGPS(){
+ if(!state.roadReady||!navigator.geolocation){$("road-sort-status").textContent="GPS or road map unavailable. Road-name sorting remains available.";return;}
+ const request=++state.roadSortRequest;$("road-sort-near").disabled=true;$("road-sort-status").textContent="Finding your current GPS location…";
+ navigator.geolocation.getCurrentPosition(p=>{if(request!==state.roadSortRequest)return;$("road-sort-near").disabled=false;if(!applyRoadSortGPS(p.coords.latitude,p.coords.longitude,p.coords.accuracy))$("road-sort-status").textContent="GPS location unavailable. Try again.";},e=>{if(request!==state.roadSortRequest)return;$("road-sort-near").disabled=false;$("road-sort-status").textContent=e.code===1?"Location permission denied. Allow GPS access to sort nearby roads.":"GPS unavailable or timed out. Try again.";},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+$("road-sort-near").addEventListener("click",sortNearestGPS);
+$("road-sort-name").addEventListener("click",()=>{state.roadSortRequest++;state.roadSort="name";state.roadSortGPS=null;state.roadSortDistances.clear();$("road-sort-near").disabled=false;$("road-sort-near").setAttribute("aria-pressed","false");$("road-sort-name").setAttribute("aria-pressed","true");$("road-sort-status").textContent="Sorted by road name.";listRoads();});
 async function json(url){const res=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!res.ok)throw new Error("HTTP "+res.status);const data=await res.json();if(data.error)throw new Error(data.error.message||"Source query error");return data;}
 async function loadRecords(){
  try{
@@ -112,11 +126,7 @@ function refreshLabels(){
  for(const {r,at} of candidates){const name=label(r),width=Math.min(210,Math.max(50,name.length*6+12));if(placed.some(x=>Math.abs(at.p.x-x.x)<(width+x.width)/2+12&&Math.abs(at.p.y-x.y)<26))continue;
  const icon=L.divIcon({className:"road-name-label",html:node("span",name),iconSize:[width,16],iconAnchor:[width/2,8]});L.marker(state.map.containerPointToLatLng(at.p),{icon,interactive:false,keyboard:false,pane:"roadLabels"}).addTo(state.labels);placed.push({x:at.p.x,y:at.p.y,width});if(placed.length>=180)break;}
 }
-function nearestRoad(lat,lon){
- const sx=111320*Math.cos(lat*Math.PI/180),sy=111320;let best=null,distance=Infinity;
- for(const r of state.roads){const lines=r.geometry.type==="LineString"?[r.geometry.coordinates]:r.geometry.coordinates;for(const line of lines)for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],ax=(a[0]-lon)*sx,ay=(a[1]-lat)*sy,dx=(b[0]-a[0])*sx,dy=(b[1]-a[1])*sy,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+t*dx,ay+t*dy);if(d<distance){distance=d;best=r;}}}
- return {road:best,distance};
-}
+function nearestRoad(lat,lon){let road=null,distance=Infinity;for(const r of state.roads){const d=distanceToRoad(r,lat,lon);if(d<distance){road=r;distance=d;}}return {road,distance};}
 // The report location is a confirmed snapshot, independent of browsing the road map.
 function renderReportLocation(){
  const card=$("report-location-card"),status=$("report-road-status"),detail=$("report-location"),confirm=$("report-confirm-road"),candidate=state.reportCandidate;
@@ -174,7 +184,7 @@ async function loadRoads(){
  const roads=data.features;
  if(roads.some(r=>!r.properties||!seg(r)||!r.geometry||!["LineString","MultiLineString"].includes(r.geometry.type))||new Set(roads.map(seg)).size!==roads.length)throw Error("Invalid or duplicate road identifiers");
  for(const r of roads)r.properties.OBJECTID=seg(r);
- const refs=plss?.roadSha===manifest.sha256&&plss?.labels?plss.labels:{};state.roadLabels=buildRoadLabels(roads,refs);const collator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});state.roads=roads.sort((a,b)=>collator.compare(displayRoad(a),displayRoad(b))||ref(a).localeCompare(ref(b)));state.roadReady=true;
+ const refs=plss?.roadSha===manifest.sha256&&plss?.labels?plss.labels:{};state.roadLabels=buildRoadLabels(roads,refs);const collator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});state.roads=roads.sort((a,b)=>collator.compare(displayRoad(a),displayRoad(b))||ref(a).localeCompare(ref(b)));state.roadReady=true;$("road-sort-near").disabled=false;
  state.layer=L.geoJSON(state.roads,{style:{color:roadColor(),weight:2.5},onEachFeature:(r,l)=>{l.on("click",e=>{if(state.pickingReport){L.DomEvent.stopPropagation(e.originalEvent);showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r);}else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}else selectRoad(r);});l.bindTooltip(node("span",displayRoad(r)));}}).addTo(state.map);
  if(!state.location)state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});listRoads();refreshLabels();history();renderList();refreshPhotoMap();if(queuedPhotoGPS&&queuedPhotoGPS.revision===evidenceRevision&&queuedPhotoGPS.request===state.locationRequest){const q=queuedPhotoGPS;queuedPhotoGPS=null;applyEvidenceGPS(q.gps,q.revision,q.request);}
  $("map-status").textContent=roads.length.toLocaleString()+" provisional road features loaded from the validated public-release snapshot. Maintenance jurisdiction not verified.";
