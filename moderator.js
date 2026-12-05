@@ -1,0 +1,25 @@
+"use strict";
+const $=id=>document.getElementById(id),cfg=window.GRRR_CONFIG;
+let token=null,busy=false;
+const status=s=>{$("status").textContent=s;};
+const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);return n;};
+async function request(path,body,access){
+ const res=await fetch(cfg.url+path,{method:"POST",headers:{apikey:cfg.publishableKey,"Content-Type":"application/json",...(access?{Authorization:"Bearer "+access}:{})},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw new Error(res.status===401?"Authentication expired or invalid.":res.status===403?"Account is not authorized.":res.status===409?"This submission has already been reviewed.":"Request failed ("+res.status+").");
+ return res.json();
+}
+function clear(){token=null;$("password").value="";$("queue").replaceChildren();$("console").hidden=true;$("login").hidden=false;}
+async function run(work){if(busy)return;busy=true;try{await work();}catch(e){status(e.message||"Request failed.");}finally{busy=false;}}
+function render(records){const q=$("queue");q.replaceChildren();if(!records.length){q.append(el("p","No pending submissions."));return;}
+ for(const r of records){const card=el("article");card.className="panel";card.append(el("h3",r.segment_id+" · "+r.observed_on),el("p",r.category+" · "+r.condition+" · "+r.activity+" · "+r.severity),el("p","Review flags: "+(r.flags||[]).join(", ")));
+ const form=el("form"),position=el("input"),description=el("textarea"),reason=el("textarea"),approve=el("button","Publish reviewed record"),reject=el("button","Reject");
+ position.value=r.position;position.maxLength=180;position.required=true;description.value=r.description;description.maxLength=1500;reason.maxLength=300;reason.required=true;
+ function field(name,input){const l=el("label",name);l.append(input);return l;}
+ approve.type=reject.type="button";
+ async function decide(decision){if(!reason.value.trim()){status("A decision reason is required.");return;}if(decision==="published"&&!position.value.trim()){status("Reviewed position is required.");return;}if(!confirm(decision==="published"?"Publish this reviewed record publicly?":"Reject this record?"))return;await run(async()=>{await request("/functions/v1/grrr-moderator",{action:"decide",id:r.id,decision,reason:reason.value,...(decision==="published"?{position:position.value,description:description.value}:{})},token);await refresh();});}
+ approve.addEventListener("click",()=>decide("published"));reject.addEventListener("click",()=>decide("rejected"));form.addEventListener("submit",e=>e.preventDefault());form.append(field("Reviewed position",position),field("Reviewed description",description),field("Internal decision reason",reason),approve,reject);card.append(form);q.append(card);
+ }}
+async function refresh(){if(!token)return;const data=await request("/functions/v1/grrr-moderator",{action:"queue"},token);if(!Array.isArray(data.records))throw Error("Invalid queue response.");render(data.records);status("Loaded "+data.records.length+" pending records (up to 50).");}
+$("login").addEventListener("submit",e=>{e.preventDefault();run(async()=>{const password=$("password").value;$("password").value="";const data=await request("/auth/v1/token?grant_type=password",{email:$("email").value.trim(),password});if(typeof data.access_token!=="string")throw Error("Authentication failed.");token=data.access_token;try{await refresh();$("login").hidden=true;$("console").hidden=false;}catch(e){clear();throw e;}});});
+$("refresh").addEventListener("click",()=>run(refresh));$("logout").addEventListener("click",()=>{if(busy)return;const old=token;clear();status("Signed out locally.");if(old)request("/auth/v1/logout",{},old).catch(()=>{});});
+window.addEventListener("pagehide",()=>{clear();});
