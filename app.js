@@ -1,3 +1,4 @@
+import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {compressPhoto} from "./photo-evidence.mjs";
 import {buildPayload,sendObservation} from "./contribution.mjs";
 "use strict";
@@ -122,8 +123,6 @@ const intakeReady=cfg.intakeEnabled===true&&Boolean(cfg.turnstileSiteKey&&cfg.an
 if(intakeReady)$("intake-notice").textContent="Anonymous observations are reviewed before publication. No account is needed.";
 function updateSubmit(){$("submit-observation").disabled=!intakeReady||!reviewed||!challenge||!$("attested").checked||submitting;}
 function resetReview(){revision++;reviewed=null;challenge="";$("attested").checked=false;$("submission-confirm").hidden=true;$("report-preview").hidden=true;if(widget!==null&&window.turnstile)window.turnstile.reset(widget);updateSubmit();}
-let widgetPromise=null;
-function loadTurnstile(){if(window.turnstile?.render)return Promise.resolve();if(!widgetPromise)widgetPromise=new Promise((resolve,reject)=>{const sc=document.createElement("script");sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";sc.async=true;sc.onload=()=>window.turnstile.ready(resolve);sc.onerror=()=>reject(Error("Human verification could not load."));document.head.append(sc);}).catch(e=>{widgetPromise=null;throw e;});return widgetPromise;}
 async function prepareChallenge(){if(!intakeReady)return;const current=revision;await loadTurnstile();if(current!==revision||!reviewed)return;if(widget!==null)window.turnstile.remove(widget);widget=window.turnstile.render("#turnstile-widget",{sitekey:cfg.turnstileSiteKey,action:"grrr_observation",callback:t=>{if(current!==revision||!reviewed)return;challenge=t;updateSubmit();},"expired-callback":()=>{challenge="";updateSubmit();},"error-callback":()=>{challenge="";updateSubmit();$("submission-status").textContent="Human verification unavailable. Review again to retry.";}});}
 function readDraft(){
  const choice=document.querySelector('input[name="observation"]:checked');

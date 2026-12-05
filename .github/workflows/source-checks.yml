@@ -28,3 +28,5 @@ jobs:
           node --check photo-evidence.mjs
           node --experimental-strip-types --check backend/intake.ts
           node --experimental-strip-types --check backend/photo-access.ts
+          node --check turnstile-test.js
+          node backend/turnstile-loader.test.mjs

@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {loadTurnstile} from "../turnstile-loader.mjs";
+let script, attempts=0;
+globalThis.window={};
+globalThis.document={createElement:()=>({remove(){}}),head:{append(s){script=s;attempts++;}}};
+const first=loadTurnstile();assert.equal(loadTurnstile(),first);
+assert.ok(script.src.endsWith("render=explicit&onload=grrrTurnstileLoaded"));
+assert.equal(script.async,true);
+window.turnstile={render:()=>42,ready:()=>{throw Error("ready must not be called");}};
+window.grrrTurnstileLoaded();
+assert.equal(await first,window.turnstile);assert.equal(attempts,1);
+console.log("PASS: explicit onload callback, concurrent requests, no turnstile.ready()");
