@@ -7,7 +7,7 @@ assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
 assert(theme.includes("radial-gradient")&&theme.includes("--orange:")&&theme.includes("--grass:")&&theme.includes("--yellow:"));
 for(const category of ["surface","drainage","traffic","maintenance","improvement","safety"])assert(theme.includes("[data-category="+category+"]"));
 assert(app.includes("item.dataset.category=r.category"));
-assert(html.includes("style.css?v=20261205s")&&html.includes('src="grrr-logo.jpg"'));
+assert(html.includes("style.css?v=20261205u")&&html.includes('src="grrr-logo.jpg"'));
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
 const lum=h=>rgb(h).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
@@ -35,3 +35,12 @@ update();assert.equal($("stat-roads").textContent,"—");assert.equal($("stat-ob
 state.roadReady=true;state.roads=Array(1985);state.recordsLoaded=true;state.records=[{has_approved_photo:true},{has_approved_photo:false}];update();assert.equal($("stat-roads").textContent,"1,985");assert.equal($("stat-observations").textContent,"2");assert.equal($("stat-photos").textContent,"1");
 state.recordError=true;state.roadReady=false;state.roadError=true;update();assert.equal($("stat-roads").textContent,"Unavailable");assert.equal($("stat-observations").textContent,"Unavailable");assert.equal($("stat-photos").textContent,"Unavailable");
 console.log("PASS: photographic assets within "+assetBytes+" bytes; live counts, navigation targets and grass overlay");
+
+const display=html.match(/<div class="map-display-row">([\s\S]*?)<\/div>/)?.[1]||"";
+const ids=["road-labels","map-photos","photo-period","basemap"];
+assert.deepEqual([...display.matchAll(/id="([^"]+)"/g)].map(m=>m[1]),ids);
+for(const id of [...ids,"photo-custom-dates","photo-from","photo-to","photo-filter-error"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+assert(display.includes('id="map-photos" checked> Show photos'));
+assert(!display.includes('id="locate"')&&!display.includes('id="photo-location"'));
+assert(css.includes(".map-display-row{display:flex;flex-wrap:wrap"));
+console.log("PASS: compact map display settings remain grouped in order, with unchanged control IDs and separate custom dates");
