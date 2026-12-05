@@ -41,3 +41,4 @@ jobs:
           node --check gateway/worker.mjs
           node backend/gateway-protocol.test.mjs
           node backend/county-contact.test.mjs
+          node backend/branding.test.mjs
