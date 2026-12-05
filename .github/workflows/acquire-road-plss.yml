@@ -1,0 +1,27 @@
+name: Acquire verified PLSS road references
+on:
+  push:
+    branches: ["grrr/plss-road-labels"]
+    paths: [".github/workflows/acquire-road-plss.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: grrr/plss-road-labels
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node backend/acquire-road-plss.mjs
+      - name: Commit verified derived snapshot to review branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/road-plss.json
+          git commit -m "Add verified BLM PLSS road midpoint references"
+          git push origin HEAD:refs/heads/grrr/plss-road-labels
