@@ -1,0 +1,30 @@
+create table public.grrr_pilot_roads(segment_id text primary key references public.grrr_roads(segment_id));
+alter table public.grrr_pilot_roads enable row level security;
+revoke all on public.grrr_pilot_roads from public,anon,authenticated;
+grant select on public.grrr_pilot_roads to service_role;
+insert into public.grrr_pilot_roads values ('ng911:1413247728479'),('ng911:1413247728477'),('ng911:1413247728478'),('ng911:1413247728476'),('ng911:1413247728102'),('ng911:14132477291911'),('ng911:14132477291865'),('ng911:1413247728101');
+create table public.grrr_pilot_control(singleton boolean primary key default true check(singleton),enabled boolean not null default true,daily_date date not null default current_date,daily_count integer not null default 0 check(daily_count between 0 and 10));
+insert into public.grrr_pilot_control(singleton) values(true);
+alter table public.grrr_pilot_control enable row level security;
+revoke all on public.grrr_pilot_control from public,anon,authenticated;
+grant select,update on public.grrr_pilot_control to service_role;
+create function public.grrr_pilot_admit(p_actor uuid,p jsonb,p_bytes integer default null,p_sha text default null) returns jsonb language plpgsql security invoker set search_path='' as $$
+declare c public.grrr_pilot_control%rowtype; sid uuid; photo uuid; day date:=(now() at time zone 'America/Chicago')::date;
+begin
+ if not exists(select 1 from public.grrr_moderators where user_id=p_actor and enabled) then return jsonb_build_object('status','forbidden'); end if;
+ select * into c from public.grrr_pilot_control where singleton for update;
+ if not found or not c.enabled then return jsonb_build_object('status','closed'); end if;
+ if c.daily_date<>day then update public.grrr_pilot_control set daily_date=day,daily_count=0 where singleton; c.daily_count:=0; end if;
+ if c.daily_count>=10 then return jsonb_build_object('status','capacity'); end if;
+ if not exists(select 1 from public.grrr_pilot_roads where segment_id=p->>'segment_id') then return jsonb_build_object('status','unknown_road'); end if;
+ if (p->>'observed_on')::date>day then return jsonb_build_object('status','invalid_date'); end if;
+ if p_bytes is not null and (p_bytes not between 1 and 512000 or p_sha is null or p_sha !~ '^[0-9a-f]{64}$') then return jsonb_build_object('status','invalid_photo'); end if;
+ insert into public.grrr_pending(segment_id,observed_on,category,condition,position,description,activity,severity,fingerprint,flags) values(p->>'segment_id',(p->>'observed_on')::date,p->>'category',p->>'condition',p->>'position',p->>'description',p->>'activity',p->>'severity',p->>'fingerprint',array(select jsonb_array_elements_text(p->'flags'))||array['moderator_pilot']) on conflict(fingerprint) do nothing returning id into sid;
+ if sid is null then return jsonb_build_object('status','duplicate'); end if;
+ update public.grrr_pilot_control set daily_count=daily_count+1 where singleton;
+ if p_bytes is null then return jsonb_build_object('status','queued'); end if;
+ insert into public.grrr_photo_evidence(submission_id,kind,object_key,byte_count,sha256,state,expires_at) values(sid,'compressed',sid::text||'/compressed.jpg',p_bytes,p_sha,'reserved',now()+interval '1 hour') returning id into photo;
+ return jsonb_build_object('status','queued','photo_id',photo,'object_key',sid::text||'/compressed.jpg');
+end; $$;
+revoke all on function public.grrr_pilot_admit(uuid,jsonb,integer,text) from public,anon,authenticated;
+grant execute on function public.grrr_pilot_admit(uuid,jsonb,integer,text) to service_role;

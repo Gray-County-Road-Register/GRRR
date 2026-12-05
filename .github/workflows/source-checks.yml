@@ -30,3 +30,5 @@ jobs:
           node --experimental-strip-types --check backend/photo-access.ts
           node --check turnstile-test.js
           node backend/turnstile-loader.test.mjs
+          node --check pilot.js
+          node --experimental-strip-types --check backend/pilot-intake.ts
