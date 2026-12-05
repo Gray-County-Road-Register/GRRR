@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Inspect Kansas DASC quarter-quarter layer
+        run: |
+          node --input-type=module -e 'const r=await fetch("https://www.arcgis.com/sharing/rest/content/items/0c8d879c5d494a109323d5832f0bb209?f=json");const i=await r.json();console.log(JSON.stringify({title:i.title,url:i.url,access:i.access}));if(i.id!=="0c8d879c5d494a109323d5832f0bb209"||i.access!=="public"||!i.url.startsWith("https://services1.arcgis.com/"))throw Error("Unexpected item");const s=await(await fetch(i.url+"?f=json")).json();console.log(JSON.stringify(s.layers));const l=await(await fetch(i.url+"/"+s.layers[0].id+"?f=json")).json();console.log(JSON.stringify(l.fields.map(x=>({name:x.name,alias:x.alias,type:x.type}))));const q=await(await fetch(i.url+"/"+s.layers[0].id+"/query?where=1%3D1&outFields=*&returnGeometry=false&resultRecordCount=2&f=json")).json();console.log(JSON.stringify(q.features));'
       - run: node backend/acquire-road-plss.mjs
       - name: Commit verified derived snapshot to review branch
         run: |
