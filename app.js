@@ -1,3 +1,4 @@
+import {compressPhoto} from "./photo-evidence.mjs";
 import {buildPayload,sendObservation} from "./contribution.mjs";
 "use strict";
 const $=id=>document.getElementById(id);
@@ -145,4 +146,9 @@ $("submit-observation").addEventListener("click",async()=>{
  submitting=true;updateSubmit();$("submission-status").textContent="Sending for review…";
  try{await sendObservation(cfg,p);resetReview();$("description").value="";$("submission-status").textContent="Received for moderator review. Not yet public."; }catch(e){$("submission-status").textContent=e.message||"Receipt not confirmed. Review before retrying.";challenge="";if(widget!==null)window.turnstile.reset(widget);}finally{submitting=false;updateSubmit();}
 });
+let evidenceUrl=null,evidenceRevision=0;
+function removeEvidence(){evidenceRevision++;if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);evidenceUrl=null;$("evidence-preview").removeAttribute("src");$("evidence-preview").hidden=true;$("remove-evidence").hidden=true;$("evidence-photo").value="";$("evidence-status").textContent="";}
+$("remove-evidence").addEventListener("click",removeEvidence);
+$("evidence-photo").addEventListener("change",async()=>{const file=$("evidence-photo").files?.[0];removeEvidence();if(!file)return;const revision=evidenceRevision;$("evidence-status").textContent="Preparing local preview…";try{const compressed=await compressPhoto(file);if(revision!==evidenceRevision)return;evidenceUrl=URL.createObjectURL(compressed);$("evidence-preview").src=evidenceUrl;$("evidence-preview").hidden=false;$("remove-evidence").hidden=false;$("evidence-status").textContent="Local JPEG preview: "+Math.ceil(compressed.size/1024)+" KiB. Not uploaded.";}catch(e){if(revision===evidenceRevision)$("evidence-status").textContent=e.message;}});
+window.addEventListener("pagehide",removeEvidence);
 loadRecords();loadRoads();
