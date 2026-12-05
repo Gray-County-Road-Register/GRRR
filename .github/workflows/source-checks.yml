@@ -25,3 +25,4 @@ jobs:
           node --check contribution.mjs
           node backend/contribution.test.mjs
           node backend/moderator-application.test.mjs
+          node --check photo-evidence.mjs
