@@ -199,7 +199,7 @@ const cfg=window.GRRR_CONFIG;
 let reviewed=null,widget=null,challenge="",submitting=false,revision=0;
 const intakeReady=cfg.intakeEnabled===true&&Boolean(cfg.turnstileSiteKey&&cfg.gatewayUrl);
 if(intakeReady)$("intake-notice").textContent="Anonymous observations are reviewed before publication. No account is needed.";
-function updateSubmit(){$("submit-observation").disabled=!intakeReady||!reviewed||!challenge||!$("attested").checked||submitting||evidenceBusy;}
+function updateSubmit(){const disabled=!intakeReady||!reviewed||!challenge||!$("attested").checked||submitting||evidenceBusy;$("submit-observation").disabled=disabled;$("submit-and-county").disabled=disabled;}
 function resetReview(){revision++;reviewed=null;$("county-draft-actions").hidden=true;$("county-draft-email").removeAttribute("href");challenge="";$("attested").checked=false;$("submission-confirm").hidden=true;$("report-preview").hidden=true;if(widget!==null&&window.turnstile)window.turnstile.reset(widget);updateSubmit();}
 async function prepareChallenge(){if(!intakeReady)return;const current=revision;await loadTurnstile();if(current!==revision||!reviewed)return;if(widget!==null)window.turnstile.remove(widget);widget=window.turnstile.render("#turnstile-widget",{sitekey:cfg.turnstileSiteKey,action:"grrr_observation",callback:t=>{if(current!==revision||!reviewed)return;challenge=t;updateSubmit();},"expired-callback":()=>{challenge="";updateSubmit();},"error-callback":()=>{challenge="";updateSubmit();$("submission-status").textContent="Human verification unavailable. Review again to retry.";}});}
 function readDraft(){
@@ -218,13 +218,22 @@ $("report").addEventListener("submit",event=>{
 });
 $("attested").addEventListener("change",updateSubmit);
 $("report").addEventListener("input",e=>{if(!["attested","cf-turnstile-response"].includes(e.target.id)&&e.target.name!=="cf-turnstile-response")resetReview();});
-$("submit-observation").addEventListener("click",async()=>{
+async function submitReviewed(sendToCounty=false){
  if(!intakeReady||submitting||evidenceBusy||!reviewed||!challenge||!$("attested").checked)return;
  if(JSON.stringify(readDraft())!==JSON.stringify(reviewed)){resetReview();$("submission-status").textContent="Observation changed. Review it again.";return;}
  let p;try{p=buildPayload({...reviewed,attested:true,challenge});}catch(e){$("submission-status").textContent=e.message;return;}
- const submittedRevision=revision,submittedBlob=evidenceBlob;submitting=true;updateSubmit();$("submission-status").textContent="Sending for review…";
- try{if(cfg.photoEnabled===true&&submittedBlob){const bytes=new Uint8Array(await submittedBlob.arrayBuffer());let raw="";for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));p.photo=btoa(raw);}const receipt=await sendObservation(cfg,p);if(revision===submittedRevision){const email=$("county-draft-email").getAttribute("href");removeEvidence();resetReview();$("description").value="";if(email){$("county-draft-email").href=email;$("county-draft-actions").hidden=false;}}$("submission-status").textContent=receipt==="received_text_only_photo_failed"?"Text received for review, but photo upload was not confirmed. Do not resubmit the same observation.":"Received for moderator review. Not yet public."; }catch(e){$("submission-status").textContent=e.message||"Receipt not confirmed. Review before retrying.";challenge="";if(widget!==null)window.turnstile.reset(widget);}finally{submitting=false;updateSubmit();}
-});
+ const submittedRevision=revision,submittedBlob=evidenceBlob,countyDraftUrl=$("county-draft-email").getAttribute("href");submitting=true;updateSubmit();$("submission-status").textContent="Sending for review…";
+ try{if(cfg.photoEnabled===true&&submittedBlob){const bytes=new Uint8Array(await submittedBlob.arrayBuffer());let raw="";for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));p.photo=btoa(raw);}const receipt=await sendObservation(cfg,p);if(revision===submittedRevision){removeEvidence();resetReview();$("description").value="";if(countyDraftUrl){$("county-draft-email").href=countyDraftUrl;$("county-draft-actions").hidden=false;}}
+ $("submission-status").textContent=receipt==="received_text_only_photo_failed"?"Text received for review, but photo upload was not confirmed. Do not resubmit the same observation.":"Received for moderator review. Not yet public.";
+ if(sendToCounty&&countyDraftUrl){
+  $("submission-status").textContent+=" Opening your email draft; review it and press Send in your email app. If it does not open, use the Contact the county link.";
+  // Never open the email composer before the registry confirms receipt. The explicit link remains as a fallback.
+  try{window.location.href=countyDraftUrl;}catch{if(revision===submittedRevision){$("county-draft-email").href=countyDraftUrl;$("county-draft-actions").hidden=false;}}
+ }
+ }catch(e){$("submission-status").textContent=e.message||"Receipt not confirmed. Review before retrying.";challenge="";if(widget!==null)window.turnstile.reset(widget);}finally{submitting=false;updateSubmit();}
+}
+$("submit-observation").addEventListener("click",()=>submitReviewed(false));
+$("submit-and-county").addEventListener("click",()=>submitReviewed(true));
 let evidenceUrl=null,evidenceBlob=null,evidenceRevision=0,evidenceBusy=false,queuedPhotoGPS=null;
 function removeEvidence(){const rev=evidenceRevision,owned=state.reportPoint?.photoRev===rev||state.reportCandidate?.point?.photoRev===rev;const oldRequest=queuedPhotoGPS?.request;evidenceRevision++;evidenceBusy=false;queuedPhotoGPS=null;if(oldRequest===state.locationRequest)state.locationRequest++;if(owned){resetReportLocation();clearLocation();}if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);evidenceUrl=null;evidenceBlob=null;resetReview();$("evidence-preview").removeAttribute("src");$("evidence-preview").hidden=true;$("remove-evidence").hidden=true;$("evidence-photo").value="";$("evidence-status").textContent="";}
 function applyEvidenceGPS(gps,rev,request){if(rev!==evidenceRevision||request!==state.locationRequest)return;if(!state.roadReady){queuedPhotoGPS={gps,revision:rev,request};return;}showLocation(gps.latitude,gps.longitude,null,"Photo GPS",true,null,rev);}
