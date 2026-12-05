@@ -26,3 +26,5 @@ jobs:
           node backend/contribution.test.mjs
           node backend/moderator-application.test.mjs
           node --check photo-evidence.mjs
+          node --experimental-strip-types --check backend/intake.ts
+          node --experimental-strip-types --check backend/photo-access.ts

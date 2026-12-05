@@ -22,7 +22,7 @@ export async function sendObservation(config,payload,fetcher=fetch){
  if(config.intakeEnabled!==true||!config.turnstileSiteKey||!config.anonJwt)throw Error("Public intake is not open.");
  const r=await fetcher(config.url+"/functions/v1/grrr-intake",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+config.anonJwt,apikey:config.publishableKey},body:JSON.stringify(payload),cache:"no-store",signal:AbortSignal.timeout(25000)});
  let d;try{d=await r.json()}catch{throw Error("Submission response unavailable; receipt not confirmed. Review before retrying.");}
- if(r.status===202&&d.status==="received_pending_review")return d.status;
+ if(r.status===202&&["received_pending_review","received_text_only_photo_failed"].includes(d.status))return d.status;
  const messages={possible_duplicate:"A similar observation was already received. Do not resubmit unnecessarily.",unknown_road:"This road is not yet eligible for contributions.",invalid_date:"Check the observation date.",capacity_reached:"Today's submission capacity has been reached.",human_verification_failed:"Human verification expired or failed. Try again.",intake_closed:"Public intake is closed."};
  throw Error(messages[d.status]||"Receipt not confirmed. Please review before retrying.");
 }
