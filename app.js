@@ -251,7 +251,7 @@ $("date").value=localDay;$("date").max=localDay;
 const cfg=window.GRRR_CONFIG;
 let reviewed=null,widget=null,challenge="",submitting=false,revision=0;
 const intakeReady=cfg.intakeEnabled===true&&Boolean(cfg.turnstileSiteKey&&cfg.gatewayUrl);
-if(intakeReady)$("intake-notice").textContent="Anonymous observations are reviewed before publication. No account is needed.";
+if(intakeReady)$("intake-notice").textContent="Submit anonymously — no account, name or contact information required. Observations are reviewed before publication.";
 function updateSubmit(){const disabled=!intakeReady||!reviewed||!challenge||!$("attested").checked||submitting||evidenceBusy;$("submit-observation").disabled=disabled;$("submit-and-county").disabled=disabled;}
 function resetReview(){revision++;reviewed=null;$("county-draft-actions").hidden=true;$("county-draft-email").removeAttribute("href");challenge="";$("attested").checked=false;$("submission-confirm").hidden=true;$("report-preview").hidden=true;if(widget!==null&&window.turnstile)window.turnstile.reset(widget);updateSubmit();}
 async function prepareChallenge(){if(!intakeReady)return;const current=revision;await loadTurnstile();if(current!==revision||!reviewed)return;if(widget!==null)window.turnstile.remove(widget);widget=window.turnstile.render("#turnstile-widget",{sitekey:cfg.turnstileSiteKey,action:"grrr_observation",callback:t=>{if(current!==revision||!reviewed)return;challenge=t;updateSubmit();},"expired-callback":()=>{challenge="";updateSubmit();},"error-callback":()=>{challenge="";updateSubmit();$("submission-status").textContent="Human verification unavailable. Review again to retry.";}});}
