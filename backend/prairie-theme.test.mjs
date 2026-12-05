@@ -7,7 +7,7 @@ assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
 assert(theme.includes("radial-gradient")&&theme.includes("--orange:")&&theme.includes("--grass:")&&theme.includes("--yellow:"));
 for(const category of ["surface","drainage","traffic","maintenance","improvement","safety"])assert(theme.includes("[data-category="+category+"]"));
 assert(app.includes("item.dataset.category=r.category"));
-assert(html.includes("style.css?v=20261205aa")&&html.includes('src="grrr-logo.jpg"'));
+assert(html.includes("style.css?v=20261205ab")&&html.includes('src="grrr-hero-corrected.jpg?v=20261205ab"'));
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
 const lum=h=>rgb(h).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
@@ -16,10 +16,10 @@ console.log("PASS: lightweight CSS-only theme, semantic accents, cache version, 
 
 
 const layout=css.slice(css.indexOf("/* Photoreal landscape"));
-const files=["grrr-hero.jpg","grrr-grass.jpg","grrr-aggregate.jpg"];
+const files=["grrr-hero-corrected.jpg","grrr-grass.jpg","grrr-aggregate.jpg"];
 let assetBytes=0;for(const name of files){const b=fs.readFileSync(name);assetBytes+=b.length;assert.equal(b[0],255);assert.equal(b[1],216);assert.equal(b[b.length-2],255);assert.equal(b[b.length-1],217);assert(b.length>4000);}
 assert(assetBytes<220000,"New photo assets exceed 220 KB");
-assert(html.includes('srcset="grrr-hero.jpg"')&&layout.includes('url("grrr-grass.jpg")')&&layout.includes('url("grrr-aggregate.jpg")'));
+assert(html.includes('src="grrr-hero-corrected.jpg?v=20261205ab"')&&layout.includes('url("grrr-grass.jpg")')&&layout.includes('url("grrr-aggregate.jpg")'));
 assert(layout.includes("header.landscape-header::after{content:none}")&&layout.includes("margin-top:-10px"));
 for(const id of ["stat-roads","stat-observations","stat-photos","nav-map","nav-observations","find-road"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 assert(!/@import|@font-face|animation:|backdrop-filter:/.test(layout));
@@ -120,3 +120,5 @@ assert(html.includes("Separate emails to the county or moderators may reveal you
 assert(html.includes("Human verification and network-based abuse prevention apply."));
 assert(app.includes("Submit anonymously — no account, name or contact information required."));
 console.log("PASS: prominent anonymous submission notice and accurate privacy limitations");
+
+const {createHash}=await import("node:crypto");assert.equal(createHash("sha256").update(fs.readFileSync("grrr-hero-corrected.jpg")).digest("hex"),"bd63b0940bda580d4ffe5adc02d81ca9f280a1b714d3bafd373392fdc8cff298","Upload the approved corrected roller image before merging");assert(html.includes('class="hero-brand-text"'));console.log("PASS: exact approved corrected roller asset verified");
