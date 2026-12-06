@@ -1,0 +1,35 @@
+#queue article + article {
+  border-top: 1px solid #dce4df;
+  margin-top: 1.25rem;
+  padding-top: .75rem;
+}
+
+.moderator-review-check {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  padding: .4rem 0;
+}
+
+.moderator-review-check input {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+}
+
+.moderator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.moderator-actions button {
+  margin: 0;
+}
+
+@media (max-width: 540px) {
+  .moderator-actions button {
+    flex: 1 1 auto;
+  }
+}

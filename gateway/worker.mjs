@@ -1,7 +1,8 @@
 import {MAX_BODY,origin,networkKey,sign,sha256,envelope,readBounded} from "../backend/gateway-protocol.mjs";
+import {notifyModerator} from "./moderator-notification.mjs";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Cache-Control":"no-store","Vary":"Origin","Content-Type":"application/json"};
 const reply=(status,code)=>new Response(JSON.stringify({status:code}),{status,headers:cors});
-export default {async fetch(req,env){
+export default {async fetch(req,env,ctx){
  const url=new URL(req.url);if(url.pathname!=="/submit")return reply(404,"not_found");
  if(req.headers.get("Origin")!==origin)return reply(403,"origin_not_allowed");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -25,6 +26,9 @@ export default {async fetch(req,env){
   const r=await fetch("https://loocovbqmvypvsjzdflu.supabase.co/functions/v1/grrr-intake",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json",apikey:env.GRRR_PUBLISHABLE_KEY,Authorization:"Bearer "+env.GRRR_ANON_JWT,"x-grrr-ts":ts,"x-grrr-nonce":nonce,"x-grrr-network":network,"x-grrr-digest":digest,"x-grrr-signature":signature},body:bytes.buffer,redirect:"manual",signal:controller.signal});
   let d;try{d=await r.json();}catch{return reply(503,"gateway_upstream_http_"+r.status);}
   if(typeof d?.status!=="string")return reply(503,"gateway_upstream_http_"+r.status);
+  if(r.status===202&&["received_pending_review","received_text_only_photo_failed"].includes(d.status)){
+   ctx.waitUntil(notifyModerator(env));
+  }
   return reply(r.status,d.status);
   }finally{clearTimeout(timeout);}
  }catch(e){const kind=e?.name==="AbortError"?"timeout":e?.name==="TypeError"?"transport":"error";console.warn("GRRR gateway stage failed:",stage,kind);return reply(503,"gateway_"+stage+"_"+kind);}

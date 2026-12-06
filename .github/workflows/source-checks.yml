@@ -40,6 +40,7 @@ jobs:
           node --experimental-strip-types --check backend/photo-retention.ts
           node --check gateway/worker.mjs
           node backend/gateway-protocol.test.mjs
+          node --test backend/moderator-notification.test.mjs
           node backend/county-contact.test.mjs
           node backend/branding.test.mjs
           node backend/prairie-theme.test.mjs

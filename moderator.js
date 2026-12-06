@@ -13,12 +13,31 @@ function clear(){clearPhotos();token=null;$("password").value="";$("queue").repl
 async function run(work){if(busy)return;busy=true;try{await work();}catch(e){if(/Authentication expired|not authorized/.test(e.message))clear();status(e.message||"Request failed.");}finally{busy=false;}}
 function render(records){const q=$("queue");q.replaceChildren();if(!records.length){q.append(el("p","No pending submissions."));return;}
  for(const r of records){const card=el("article");card.className="panel";card.append(el("h3",r.segment_id+" · "+r.observed_on),el("p",r.category+" · "+r.condition+" · "+r.activity+" · "+r.severity),el("p","Review flags: "+(r.flags||[]).join(", ")));
- const form=el("form"),position=el("input"),description=el("textarea"),reason=el("textarea"),approve=el("button","Publish reviewed record"),reject=el("button","Reject");
- position.value=r.position;position.maxLength=180;position.required=true;description.value=r.description;description.maxLength=1500;reason.maxLength=300;reason.required=true;
+ const form=el("form"),position=el("input"),description=el("textarea"),reason=el("textarea"),reviewed=el("input"),approve=el("button","Publish reviewed record"),reject=el("button","Reject");
+ position.value=r.position;position.maxLength=180;position.required=true;description.value=r.description;description.maxLength=1500;description.rows=4;reason.maxLength=300;
  function field(name,input){const l=el("label",name);l.append(input);return l;}
  approve.type=reject.type="button";
- async function decide(decision){if(!reason.value.trim()){status("A decision reason is required.");return;}if(decision==="published"&&!position.value.trim()){status("Reviewed position is required.");return;}if(!confirm(decision==="published"?"Publish this reviewed record publicly?":"Reject this record?"))return;await run(async()=>{await request("/functions/v1/grrr-moderator",{action:"decide",id:r.id,decision,reason:reason.value,...(decision==="published"?{position:position.value,description:description.value}:{})},token);await refresh();});}
- approve.addEventListener("click",()=>decide("published"));reject.addEventListener("click",()=>decide("rejected"));form.addEventListener("submit",e=>e.preventDefault());form.append(field("Reviewed position",position),field("Reviewed description",description),field("Internal decision reason",reason),approve,reject);card.append(form);q.append(card);
+ reviewed.type="checkbox";
+ const reviewLabel=el("label");reviewLabel.className="moderator-review-check";
+ reviewLabel.append(reviewed," I reviewed the position and description for public release.");
+ const updateApproval=()=>{approve.disabled=!reviewed.checked||!position.value.trim();};
+ reviewed.addEventListener("change",updateApproval);
+ for(const input of [position,description])input.addEventListener("input",()=>{reviewed.checked=false;updateApproval();});
+ updateApproval();
+ async function decide(decision){
+  const publish=decision==="published";
+  if(publish&&(!reviewed.checked||!position.value.trim()))return;
+  const note=reason.value.trim();
+  if(!publish&&!note){reason.focus();status("Enter a reason before rejecting this record.");return;}
+  if(!publish&&!confirm("Reject this record?"))return;
+  await run(async()=>{
+   await request("/functions/v1/grrr-moderator",{action:"decide",id:r.id,decision,reason:note||"Reviewed by moderator for public release.",...(publish?{position:position.value,description:description.value}:{})},token);
+   await refresh();
+  });
+ }
+ const actions=el("div");actions.className="moderator-actions";actions.append(approve,reject);
+ approve.addEventListener("click",()=>decide("published"));reject.addEventListener("click",()=>decide("rejected"));form.addEventListener("submit",e=>e.preventDefault());
+ form.append(field("Reviewed position",position),field("Reviewed description",description),field("Internal note (required for rejection)",reason),reviewLabel,actions);card.append(form);q.append(card);
  }}
 async function refresh(){if(!token)return;const data=await request("/functions/v1/grrr-moderator",{action:"queue"},token);if(!Array.isArray(data.records))throw Error("Invalid queue response.");render(data.records);status("Loaded "+data.records.length+" pending records (up to 50).");await refreshPhotos();}
 $("login").addEventListener("submit",e=>{e.preventDefault();run(async()=>{const password=$("password").value;$("password").value="";const data=await request("/auth/v1/token?grant_type=password",{email:$("email").value.trim(),password});if(typeof data.access_token!=="string")throw Error("Authentication failed.");token=data.access_token;try{await refresh();$("login").hidden=true;$("console").hidden=false;}catch(e){clear();throw e;}});});
