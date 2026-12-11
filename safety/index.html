@@ -862,7 +862,7 @@ details p{margin:9px 0}
   <details><summary>Sources and limitations</summary>
     <p id="quality"></p>
     <p><a href="https://www.arcgis.com/home/item.html?id=b79862ee9eaa46fa87d8afb8191b3834">KDOT Crashes in Kansas</a> includes reports with estimated locations. Reporting can lag. Positions are rounded to 0.001°. Proximity alone cannot establish crash cause.</p>
-    <p>Each crash is listed for its nearest road section within 100 m of the rounded point. This snapshot includes no published observations at retrieval. See the registry for current observations.</p>
+    <p>Each crash is listed for its nearest road section within 100 m of the rounded point. See the road registry for current published observations.</p>
     <p>GRRR’s public Kansas NG911 snapshot supplies roads and shared endpoints. Grade, control and jurisdiction are unverified. The heatmap shows relative concentration at the current zoom, without traffic exposure.</p>
     <p>KDOT does not guarantee accuracy. See the source notice on 23 USC 407 and limits on use in legal proceedings. <a href="https://www.ksdot.gov/about/publications-and-reports/kdot-website-terms-of-use">KDOT terms</a></p>
   </details>
@@ -1068,7 +1068,8 @@ function createSafetyMap(data) {
   const partial = year => year === Number(data.asOf.slice(0, 4)) ? " (partial)" : "";
   const yearSelect = byId("year");
   for (const year of years) yearSelect.add(new Option(year + partial(year), year));
-  byId("subtitle").textContent = "Gray County, KS · " + years[0] + "–" + last + partial(last);
+  byId("subtitle").textContent = "Gray County, KS · " + years[0] + "–" + last + partial(last) +
+    " · KDOT last checked " + (data.checkedAt || data.asOf).slice(0,16).replace("T"," ") + " UTC";
   byId("junction-total").textContent = fmt(data.junctions.length);
   byId("quality").textContent = "Retrieved " + data.asOf + " UTC. " + fmt(data.total) +
     " records tagged Gray County. Held out " + data.outside + " outside the road area and " +

@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
+import {validate} from "./refresh.mjs";
 const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
 const source = JSON.parse(read("release.json"));
 const page = read("../safety/index.html");
@@ -9,7 +10,9 @@ const data = JSON.parse(page.split('id="snapshot">')[1].split("</script>")[0]);
 test("published records contain only approved display fields and derived matches", () => {
   assert.deepEqual(data.observations, []);
   assert.equal(data.asOf, source.asOf);
-  assert.equal(data.crashes.length, 1007);
+  validate(source,source,source.asOf);
+  assert.equal(data.crashes.length, source.crashes.length);
+  for (const key of ["total","outside","missing"]) assert.equal(data[key], source[key]);
   assert.equal(data.junctions.length, 955);
   assert.equal(data.total, data.crashes.length + data.missing + data.outside);
   assert.deepEqual(data.crashes.map(({road,segment,distance,...row}) => {
@@ -31,5 +34,9 @@ test("registry and safety map agree by public segment ID", () => {
     const key = "ng911:" + roads[segment].properties.NGSEGID.trim();
     (expected[key] ??= []).push([year,severity,distance]);
   }
-  assert.deepEqual(JSON.parse(read("../safety/by-road.json")), expected);
+  const {coverage,asOf,...records} = JSON.parse(read("../safety/by-road.json"));
+  assert.equal(asOf,source.asOf);
+  const years = data.crashes.map(c=>c.year);
+  assert.ok(coverage.startsWith(Math.min(...years)+"–"+Math.max(...years)));
+  assert.deepEqual(records, expected);
 });

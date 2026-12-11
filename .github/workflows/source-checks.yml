@@ -15,7 +15,7 @@ jobs:
           node-version: "22"
       - run: |
           node --check app.js
-          node --test safety-preview/data.test.mjs safety-preview/release.test.mjs
+          node --test safety-preview/data.test.mjs safety-preview/release.test.mjs safety-preview/refresh.test.mjs
           node --check config.js
           node --check moderator.js
           node --check backend/prepare-road-candidates.mjs

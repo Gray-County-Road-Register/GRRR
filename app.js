@@ -134,12 +134,13 @@ async function showNearbyCrashes(road) {
    if(!response.ok)throw Error("Crash snapshot unavailable");
    return response.json();
   });
-  const records=(await crashIndex)[seg(road)] || [];
+  const index=await crashIndex;
+  const records=index[seg(road)] || [];
   if(state.selected!==road)return;
   const title=document.createElement("h3");
   title.textContent="Nearby crashes ("+records.length+")";
   const note=document.createElement("p");
-  note.textContent="KDOT · 2016–2026 (partial). Nearest road within 100 m of each rounded location.";
+  note.textContent="KDOT · "+(index.coverage || "All mapped years")+". Nearest road within 100 m of each rounded location.";
   box.replaceChildren(title,note);
   const list=document.createElement("ul");
   list.style.cssText="max-height:12rem;overflow:auto;padding-left:1.2rem";

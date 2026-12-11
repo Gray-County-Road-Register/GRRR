@@ -44,7 +44,7 @@ const data = release ? JSON.parse(await read("release.json")) : await loadCrashe
 for (const point of data.crashes) Object.assign(point, nearestRoad(roads, point));
 let template = await read("index.html");
 if (release) {
-  // Only the reviewed public snapshot is eligible for GitHub Pages.
+  // Release builds only use sanitized KDOT data and local public roads.
   data.observations = [];
   const byRoad = Object.create(null);
   for (const point of data.crashes) {
@@ -52,13 +52,17 @@ if (release) {
     const key = "ng911:" + collection.features[point.segment].properties.NGSEGID.trim();
     (byRoad[key] ??= []).push([point.year, point.severity, point.distance]);
   }
-  await writeFile(resolve(dir, "../safety/by-road.json"), JSON.stringify(byRoad));
+  const years = data.crashes.map(c=>c.year);
+  const latest = Math.max(...years);
+  const coverage = Math.min(...years) + "–" + latest +
+    (latest === Number(data.asOf.slice(0,4)) ? " (partial)" : "");
+  await writeFile(resolve(dir, "../safety/by-road.json"), JSON.stringify({...byRoad, coverage, asOf:data.asOf}));
   template = template.replace("Road network ·", "Road safety ·")
     .replace(/<main id="registry">[\s\S]*?<main id="safety-view" hidden>/, '<main id="safety-view">')
     .replace('href="#roads-view" hidden', 'href="../#explore"')
     .replace('<span class="preview">Local preview</span>', "")
     .replace("Published GRRR observations match by segment ID and include all dates.",
-      "This snapshot includes no published observations at retrieval. See the registry for current observations.");
+      "See the road registry for current published observations.");
 } else {
   const context = {window: {}};
   runInNewContext(await read("../config.js"), context);

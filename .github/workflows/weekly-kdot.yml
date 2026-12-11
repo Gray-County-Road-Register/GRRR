@@ -1,0 +1,65 @@
+name: Weekly KDOT map
+on:
+  schedule:
+    - cron: "23 13 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: weekly-kdot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check baseline, fetch public KDOT reports and validate both maps
+        run: |
+          set -euo pipefail
+          npm ci --prefix safety-preview --ignore-scripts --no-audit
+          node --test safety-preview/*.test.mjs
+          node safety-preview/refresh.mjs
+          node safety-preview/build.mjs --release
+          node --test safety-preview/release.test.mjs
+          node --check safety-preview/map.js
+      - name: Publish only validated files and verify Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- safety-preview/release.json safety/index.html safety/by-road.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh public Gray County KDOT map'
+            gh auth setup-git
+            git push origin HEAD:main
+          fi
+          sha=$(git rev-parse HEAD)
+          api="repos/$GITHUB_REPOSITORY/pages/builds"
+          # Pushes made with GITHUB_TOKEN do not automatically build branch-based Pages.
+          if [[ "$(gh api "$api/latest" --jq '.commit + ":" + .status')" != "$sha:built" ]]; then
+            gh api --method POST "$api"
+          fi
+          for attempt in {1..30}; do
+            if [[ "$(gh api "$api/latest" --jq '.commit + ":" + .status')" == "$sha:built" ]]; then
+              base="https://gray-county-road-register.github.io/GRRR/safety"
+              if curl -fsS --max-time 15 "$base/?rev=$sha" | cmp - safety/index.html &&
+                 curl -fsS --max-time 15 "$base/by-road.json?rev=$sha" | cmp - safety/by-road.json; then
+                echo "Verified both public files at $sha" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "::error::Could not confirm the public Pages release at $sha"
+          exit 1

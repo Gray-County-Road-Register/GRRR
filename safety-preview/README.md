@@ -2,6 +2,14 @@
 
 This standalone Leaflet map uses the GRRR road snapshot and shared junction derivation. The offline preview runs locally. The [public safety page](../safety/) uses the reviewed snapshot in `release.json`. Run `node safety-preview/build.mjs --release` after installing dependencies to regenerate the static page and registry segment index. The public build makes no network requests and includes zero observations as of this snapshot. The main registry continues to show current published observations. The build reads public KDOT data once. The resulting file embeds the map libraries and display data and works offline.
 
+## Weekly public refresh
+
+Weekly KDOT map runs Sundays at 13:23 UTC on main. Use Actions → Weekly KDOT map → Run workflow on main to retry. It queries only the public all-severity KDOT layer. Every successful check updates the UTC retrieval time even when records stay the same. A retrieval time does not indicate when KDOT last processed reports.
+
+The workflow checks source inventories and the previous release, rebuilds locally, and tests both outputs before committing three public files together. It explicitly requests a branch Pages build and compares both live files with the validated build. A concurrent main update prevents a stale push. Failed retrievals and validation leave the previous files intact. A failed Pages build leaves the prior deployment serving. If verification fails, inspect the run and Pages status before retrying. To undo a bad published snapshot, revert its three-file commit and review the source before enabling further runs.
+
+Review is required for a missing retained year, over 5% overall loss after rolling expiry, over 25% growth, a yearly loss exceeding both two reports and 10%, or over ten additional unmapped records. The rolling comparison allows years older than ten years before the current year to expire. Public observation queries are excluded from the scheduled job.
+
 ## Run locally
 
 From the repository root with Node 22 and npm, choose a new output path outside the checkout.
