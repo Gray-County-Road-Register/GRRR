@@ -8,7 +8,8 @@ function createSafetyMap(data) {
   const partial = year => year === Number(data.asOf.slice(0, 4)) ? " (partial)" : "";
   const yearSelect = byId("year");
   for (const year of years) yearSelect.add(new Option(year + partial(year), year));
-  byId("subtitle").textContent = "Gray County, KS · " + years[0] + "–" + last + partial(last);
+  byId("subtitle").textContent = "Gray County, KS · " + years[0] + "–" + last + partial(last) +
+    " · KDOT last checked " + (data.checkedAt || data.asOf).slice(0,16).replace("T"," ") + " UTC";
   byId("junction-total").textContent = fmt(data.junctions.length);
   byId("quality").textContent = "Retrieved " + data.asOf + " UTC. " + fmt(data.total) +
     " records tagged Gray County. Held out " + data.outside + " outside the road area and " +
