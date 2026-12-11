@@ -73,11 +73,13 @@ export function deriveIntersections(roads){
   const nodes=new Map();
   for(const f of roads.features){
     const p=f.properties,lines=parts(f.geometry);
-    lines.forEach((line,part)=>{
+    lines.forEach((raw,part)=>{
+      // Collapse repeated vertices so a duplicated end vertex does not hide a real endpoint; skip zero-length parts.
+      const line=[];
+      for(const c of raw){const xy=c.slice(0,2).map(x=>Number(x.toFixed(7)));if(!line.length||xy.some((x,i)=>x!==line.at(-1)[i]))line.push(xy);}
+      if(line.length<2) return;
       for(const [end,index] of [["start",0],["end",line.length-1]]){
-        const xy=line[index].slice(0,2).map(x=>Number(x.toFixed(7)));
-        const key=xy.join(","), adjacent=line[end==="start"?1:line.length-2];
-        if(xy.every((x,i)=>x===Number(adjacent[i].toFixed(7)))) continue;
+        const xy=line[index], key=xy.join(",");
         const node=nodes.get(key)??{xy,legs:[]};
         const elevation=lines.length===1?(end==="start"?p.ELEV_F:p.ELEV_T):null;
         node.legs.push({segment:p.NGSEGID,part,end,label:p.LABEL||p.RD||null,elevation:Number.isInteger(elevation)?elevation:null});
@@ -128,5 +130,9 @@ export async function collect(env,{get=getJSON,now=new Date(),runId=crypto.rando
 }
 export default {
   fetch(){return new Response("Not found",{status:404});},
-  async scheduled(_controller,env,ctx){ctx.waitUntil(collect(env).then(m=>console.log(JSON.stringify({runId:m.runId,counts:m.counts,crashYears:m.crashYears}))).catch(e=>{console.error("Safety acquisition failed",e.message);throw e;}));}
+  // Awaited (not waitUntil) so a failed acquisition is recorded as a failed cron invocation.
+  async scheduled(_controller,env){
+    try{const m=await collect(env);console.log(JSON.stringify({runId:m.runId,counts:m.counts,crashYears:m.crashYears}));}
+    catch(e){console.error("Safety acquisition failed",e.message);throw e;}
+  }
 };

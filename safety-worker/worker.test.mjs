@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {acquire,deriveIntersections,collect,ROAD_LAYER,ROAD_ITEM,CRASH_LAYER} from "./worker.mjs";
+import worker,{acquire,deriveIntersections,collect,getJSON,ROAD_LAYER,ROAD_ITEM,CRASH_LAYER} from "./worker.mjs";
 const p=[-100.4,37.8];
 const feature=(id,properties,geometry)=>({type:"Feature",properties:{OBJECTID:id,...properties},geometry});
 const road=(id,xy,extra={})=>feature(id,{NGSEGID:"r"+id,COUNTY_L:"GRAY",COUNTY_R:"GRAY",...extra},{type:"LineString",coordinates:[p,xy]});
 const roads=[road(1,[-100.41,37.8]),road(2,[-100.39,37.8]),road(3,[-100.4,37.81])];
 const crashes=Array.from({length:38},(_,i)=>feature(i+1,{ACCIDENT_KEY:"crash"+i,ACC_COUNTY:"GRAY",ACC_YEAR:String(2016+i%5),ACC_SEVERITY:"INJURY",MOST_SERIOUS_INJURY:"D",STATE_SYSTEM_IND:"N"},i<34?{type:"Point",coordinates:p}:null));
-const mock=({duplicate=false,changed=false,badCounty=false}={})=>{
+const mock=({duplicate=false,changed=false,badCounty=false,itemUrl=ROAD_LAYER,dropYear=null}={})=>{
  let reads=0;
  return async (url,q)=>{
-  if(url.includes("/sharing/"))return {id:ROAD_ITEM,access:"public",url:ROAD_LAYER};
-  const r=url.startsWith(ROAD_LAYER), rows=r?roads:crashes;
+  if(url.includes("/sharing/"))return {id:ROAD_ITEM,access:"public",url:itemUrl};
+  const r=url.startsWith(ROAD_LAYER), rows=r?roads:(dropYear?crashes.map(f=>f.properties.ACC_YEAR===dropYear?{...f,properties:{...f.properties,ACC_YEAR:"2021"}}:f):crashes);
   if(!url.endsWith("/query"))return {geometryType:r?"esriGeometryPolyline":"esriGeometryPoint",objectIdField:"OBJECTID",maxRecordCount:2,fields:Object.keys(rows[0].properties).map(name=>({name}))};
   if(q.returnCountOnly)return {count:rows.length};
   if(q.returnIdsOnly){const ids=rows.map(f=>f.properties.OBJECTID);if(!r&&changed&&++reads>1)ids[0]=999;return {objectIds:ids};}
@@ -58,4 +58,34 @@ test("failed acquisition leaves previous accepted pointer unchanged",async()=>{
  await assert.rejects(collect({SAFETY_ARCHIVE:b},{get:mock({badCounty:true})}));
  assert.equal(b.data.get("latest.json"),before);
  assert.equal(b.data.size,1);
+});
+test("duplicated end vertex does not hide an endpoint leg",()=>{
+ const dup=feature(3,{NGSEGID:"r3",COUNTY_L:"GRAY",COUNTY_R:"GRAY"},{type:"LineString",coordinates:[p,[...p],[-100.4,37.81]]});
+ const x=deriveIntersections({features:[roads[0],roads[1],dup]});
+ assert.equal(x.features.length,1);
+ assert.equal(x.features[0].properties.leg_count,3);
+ const zero=feature(4,{NGSEGID:"r4",COUNTY_L:"GRAY",COUNTY_R:"GRAY"},{type:"LineString",coordinates:[p,[...p]]});
+ assert.equal(deriveIntersections({features:[roads[0],roads[1],zero]}).features.length,0);
+});
+test("road acquisition verifies public item identity",async()=>{
+ assert.equal((await acquire("roads",mock())).data.features.length,3);
+ await assert.rejects(acquire("roads",mock({itemUrl:"https://services6.arcgis.com/x/arcgis/rest/services/Other/FeatureServer"})),/identity/);
+});
+test("source host allow-list rejects other hosts and credentials",async()=>{
+ const never=async()=>assert.fail("must not fetch");
+ await assert.rejects(getJSON("https://example.com/query",{},never),/host/);
+ await assert.rejects(getJSON("http://services1.arcgis.com/x",{},never),/host/);
+ await assert.rejects(getJSON("https://u:p@services1.arcgis.com/x",{},never),/host/);
+});
+test("count and historical coverage regressions do not advance latest.json",async()=>{
+ const b=bucket(); b.data.set("latest.json",JSON.stringify({counts:{roads:40,crashes:38,crashesGeoreferenced:34}}));
+ const before=b.data.get("latest.json");
+ await assert.rejects(collect({SAFETY_ARCHIVE:b},{get:mock()}),/regression/);
+ const c=bucket();
+ await assert.rejects(collect({SAFETY_ARCHIVE:c},{get:mock({dropYear:"2018"})}),/coverage/);
+ assert.equal(b.data.get("latest.json"),before); assert.equal(b.data.size,1); assert.equal(c.data.size,1);
+});
+test("scheduled handler surfaces acquisition failure and exposes no HTTP data",async()=>{
+ await assert.rejects(worker.scheduled({}, {}),/binding missing/);
+ assert.equal(worker.fetch().status,404);
 });
