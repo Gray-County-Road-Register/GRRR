@@ -1,0 +1,71 @@
+*{box-sizing:border-box}
+:root{font:15px/1.45 "Segoe UI",Arial,sans-serif;color:#233b33;background:#fdfcf7;--pine:#174e41;--edge:#d8ded5}
+body,h1,h2,p{margin:0}
+header,.brand,.row,.summary,.switch,.caption,label{display:flex;align-items:center}
+header,.row,.caption{justify-content:space-between}
+header{height:64px;padding:0 26px;background:#153d34;color:#fffdf3}
+.brand{gap:18px;font-size:15px;font-weight:500}
+.brand b{font-size:25px;letter-spacing:-1px;color:#ffdb70;font-weight:900}
+.preview{font-size:13px;color:#ffe5a0;border:1px solid #8c9167;padding:4px 11px;border-radius:5px}
+main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 64px)}
+aside{overflow-y:auto;padding:22px 24px;background:#fffef9;border-right:1px solid var(--edge)}
+h1{font-size:30px;letter-spacing:-1px;line-height:1.13}
+#subtitle,.summary span,details p{font-size:13px;color:#506358}
+#subtitle{margin-top:5px}
+.summary{margin-top:18px;gap:14px}
+.summary div{flex:1;display:grid}
+.summary div+div{border-left:1px solid var(--edge);padding-left:15px}
+.summary strong{font-size:29px;line-height:1.15;color:var(--pine);font-variant-numeric:tabular-nums}
+section,details{border-top:1px solid var(--edge);padding-top:14px;margin-top:16px}
+.row label,h2,summary{font-size:15px;font-weight:700}
+button,select{font:inherit;cursor:pointer;color:var(--pine)}
+button{background:transparent;border:0;padding:0;font-size:13px;font-weight:600}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #b66a00;outline-offset:2px}
+.row button:hover{text-decoration:underline}
+select{color:#21372c;width:100%;margin:9px 0 0;padding:7px 10px;background:white;border:1px solid #adbaaf;border-radius:5px}
+#years{display:flex;margin-top:7px;gap:3px}
+#years button{min-width:0;height:61px;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;font-size:11px;color:#41584f}
+#years span{display:block;border-radius:2px 2px 0 0;width:85%;background:#87aa94;margin-bottom:3px}
+#years button[aria-pressed=true] span,#years button:hover span{background:#174e41}
+#classes{margin:6px 0 10px}
+#classes label,.layers label{font-size:14px;gap:9px;min-height:33px;cursor:pointer}
+#classes span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+label i{height:11px;width:11px;display:block;border-radius:50%}
+input{width:17px;height:17px;accent-color:var(--pine);margin:0}
+.junction{background:#2456aa}
+.road{background:#72897a;height:3px;border-radius:0}
+.switch{background:#e7ede6;padding:3px;border-radius:7px}
+.switch button{flex:1;padding:7px;border-radius:5px}
+.switch [aria-pressed=true]{background:var(--pine);color:white}
+summary{cursor:pointer;font-size:14px}
+details p{margin:9px 0}
+.stage{position:relative;display:flex;min-height:0;flex-direction:column}
+#map{flex:1;background-color:#eef1e7;background-image:linear-gradient(#dfe7dc80 1px,transparent 1px),linear-gradient(90deg,#dfe7dc80 1px,transparent 1px);background-size:52px 52px;font-family:inherit}
+#home{position:absolute;z-index:500;right:15px;top:15px;padding:10px 14px;border:1px solid #b4c1b4;border-radius:6px;background:#fffef9;box-shadow:0 2px 7px #153d3420}
+.caption{padding:12px 18px;background:#fffef9;gap:8px;font-size:13px;border-top:1px solid var(--edge)}
+#status{font-weight:700}
+#tip{color:#53655a}
+.cluster,.point{display:grid;place-items:center}
+.cluster{background:#163f36;border:2px solid #fffdf7;box-shadow:0 1px 4px #173c3540;border-radius:50%;color:white;font-size:13px;font-weight:700}
+.cluster:hover{background:#286855}
+.point i{display:block;width:15px;height:15px;border-radius:50%;border:2px solid white;box-shadow:0 1px 3px #132c2c70}
+.town{pointer-events:none;text-align:center;font-size:13px;font-weight:700;color:#3d483e;text-shadow:0 0 3px white,0 0 4px white,0 0 5px white}
+.fact{font-size:14px;color:#25392e}
+.fact strong{font-size:16px}
+.leaflet-popup-content .fact p{margin:7px 0}
+.fact p:last-child{font-size:12px;color:#53655a}
+.leaflet-control-attribution{font-size:10px}
+@media(max-width:760px){
+  header{padding:0 14px;height:48px}
+  .brand{gap:10px;font-size:12px}.brand b{font-size:19px}.preview{font-size:11px;padding:3px 6px}
+  main{display:flex;flex-direction:column;height:auto}
+  .stage{order:-1;position:sticky;top:0;height:48dvh;min-height:265px;z-index:2}
+  .caption{font-size:11px;padding:7px 10px}
+  aside{padding:16px;overflow:visible}
+  h1{font-size:24px}.summary{margin-top:12px}.summary strong{font-size:24px}
+  #classes label,.layers label{min-height:42px}
+  .row button{min-height:32px}.switch button{padding:11px}
+  .leaflet-popup-content{max-width:225px}.fact{font-size:13px}
+  .town{font-size:11px}
+}
+@media(max-width:370px){.brand span{max-width:140px}.caption{font-size:10px}}

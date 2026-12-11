@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>Road safety · Gray County Road Registry</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<header><div class="brand"><b>GRRR</b><span>Gray County Road Registry</span></div><span class="preview">Local preview</span></header>
+<main>
+<aside>
+  <div class="title"><h1>Road safety</h1><p id="subtitle"></p></div>
+  <div class="summary"><div><strong id="total"></strong><span>Mapped crashes</span></div><div><strong id="junction-total"></strong><span>Candidate junctions</span></div></div>
+  <section>
+    <div class="row"><label for="year">Crash year</label><button id="reset">Reset filters</button></div>
+    <select id="year"><option value="">All years</option></select>
+    <div id="years" aria-label="Mapped crashes by year"></div>
+  </section>
+  <section>
+    <div class="row"><h2>Crash severity</h2><button id="toggle">Clear all</button></div>
+    <div id="classes"></div>
+    <div class="switch" role="group" aria-label="Crash display">
+      <button id="points" aria-pressed="true">Markers</button>
+      <button id="heat" aria-pressed="false">Heatmap</button>
+    </div>
+  </section>
+  <section class="layers">
+    <label><input type="checkbox" id="junctions"><i class="junction"></i>Candidate intersections</label>
+    <label><input type="checkbox" id="roads" checked><i class="road"></i>Road centerlines</label>
+  </section>
+  <details><summary>Sources and limitations</summary>
+    <p id="quality"></p>
+    <p>KDOT Crashes in Kansas includes reports with estimated locations. Reporting can lag. Positions are rounded to 0.001°. Proximity alone cannot establish crash cause.</p>
+    <p>GRRR’s public Kansas NG911 snapshot supplies roads and shared endpoints. Grade, control and jurisdiction are unverified. The heatmap shows relative concentration at the current zoom, without traffic exposure.</p>
+  </details>
+</aside>
+<div class="stage">
+  <div id="map" aria-label="Interactive Gray County road safety map" tabindex="0"></div>
+  <button id="home" title="Fit Gray County roads">County view</button>
+  <div class="caption"><span id="status" role="status"></span><span id="tip"></span></div>
+</div>
+</main>
+<script type="application/json" id="snapshot">SNAPSHOT</script>
+<script>/* SCRIPTS */</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# GRRR road safety preview
+
+This standalone Leaflet map uses the GRRR road snapshot and shared junction derivation. It runs locally, outside the live site. The build reads public KDOT data once. The resulting file embeds the map libraries and display data and works offline.
+
+## Run locally
+
+From the repository root with Node 22 and npm, choose a new output path outside the checkout.
+
+```sh
+npm ci --prefix safety-preview --ignore-scripts
+npm test --prefix safety-preview
+node safety-preview/build.mjs ../GRRR-Road-Safety-Preview.html
+```
+
+Open the HTML file in a browser. Select a cluster to zoom, then select a point for its year, severity, approximate location and nearest road and junction. Use the year bars or selector and severity checkboxes to filter both markers and heatmap. Enable **Candidate intersections** to see road names, approaches and the count of filtered crashes within 250 m. The count is proximity to a rounded point and can include a crash near more than one junction. Heat intensity varies by zoom and does not account for traffic volume.
+
+## Gray County source check · December 11, 2026 UTC
+
+The public [KDOT Crashes in Kansas item](https://www.arcgis.com/home/item.html?id=b79862ee9eaa46fa87d8afb8191b3834) points to [Transportation/Accidents, layer 0](https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer/0). The [service description](https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer) describes a rolling ten years plus the current year. KDOT maps reports with estimated locations. Reporting thresholds, late reports and missing locations limit completeness.
+
+- The live county query returned 1,012 distinct keys, 641 state-system and 371 non-state. All had geometry. Five property-damage-only points in 2023–24 fell far west near 101.54° W. A buffered road extent excludes them pending source review. A county polygon and jurisdiction review are still needed for boundary cases.
+- Of the 1,007 mapped records, 24 were fatal, 65 suspected serious injury, 152 other injury and 766 property damage only. The 37 records for 2026 represent a partial year. Counts can change on rebuild.
+- A separate key comparison against the public [2016–20 high-severity layer](https://services1.arcgis.com/q2CglofYX6ACNEeu/ArcGIS/rest/services/Highest_Severity_by_Crash/FeatureServer/1) matched 35 of its 38 records, including one previously unlocated crash. All 35 comparable fatal or suspected-serious records in the newer layer matched. Combining the two totals would double-count events. The preview uses only the newer layer.
+- GRRR's 1,985 public NG911 centerlines yield 955 shared-endpoint candidates. Grade separation, controls, ownership and actual intersection involvement require independent review. Town labels use [Census TIGERweb incorporated places](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4).
+
+## Review boundary
+
+The builder checks count and ID inventories before and after paging and rejects duplicate keys and unknown severity pairs. Only rounded coordinates, year, severity and a derived nearest road enter each crash popup record. Rounding to 0.001° reduces precision but does not establish anonymity. Keep the generated file local. No R2 credentials, archive access, production write or publication step is required.
+
+Before any public release, review KDOT terms and the source item's 23 USC 407 notice, location precision, corrections and small-count disclosure. For complete totals including unlocated records, request a Gray County extract and codebook through [KDOT Safety Data](https://www.ksdot.gov/about/our-organization/divisions/transportation-safety/safety-data). Ask for stable crash identifiers, location quality, year, severity and road system, plus the reporting cutoff and permitted redistribution terms.
