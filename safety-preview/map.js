@@ -113,8 +113,9 @@ function createSafetyMap(data) {
     marker.bindPopup(() => crashDetails(c));
     return [c, marker];
   }));
-  const heat = L.heatLayer([], {radius: 19, blur: 14, maxZoom: 14, minOpacity: 0.09,
-    gradient: {0.15: "#278889", 0.42: "#d4b435", 0.68: "#ee7b23", 1: "#a61c36"}});
+  const heatOptions = {radius: 19, blur: 14, maxZoom: 14, minOpacity: 0.09,
+    gradient: {0.15: "#278889", 0.42: "#d4b435", 0.68: "#ee7b23", 1: "#a61c36"}};
+  let heat;
   const inputs = new Map();
   for (const [key, [name, color]] of Object.entries(classes)) {
     const label = document.createElement("label");
@@ -162,9 +163,16 @@ function createSafetyMap(data) {
     }
     if (map.hasLayer(roads)) roads.bringToBack();
     map.removeLayer(clusters);
-    map.removeLayer(heat);
+    // Leaflet.heat cannot redraw a detached canvas. Supply points at construction
+    // so even rapid filter changes never queue a redraw on a removed layer.
+    if (heat) {
+      map.removeLayer(heat);
+      heat = null;
+    }
     clusters.clearLayers();
-    if (filtered.length && density) heat.setLatLngs(filtered.map(c => [c.lat, c.lng])).addTo(map);
+    if (filtered.length && density) {
+      heat = L.heatLayer(filtered.map(c => [c.lat, c.lng]), heatOptions).addTo(map);
+    }
     if (filtered.length && !density) clusters.addLayers(filtered.map(c => markers.get(c))).addTo(map);
     byId("points").setAttribute("aria-pressed", String(!density));
     byId("heat").setAttribute("aria-pressed", String(density));
