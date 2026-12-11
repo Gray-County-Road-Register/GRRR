@@ -1,0 +1,23 @@
+# Road safety acquisition — draft, not deployed
+
+A separate scheduled Cloudflare Worker, independent of the intake gateway. No public HTTP API, no changes to the existing road registry, and no production database writes. Use a private R2 bucket for versioned research snapshots until a reviewed PostGIS import is authorized.
+
+## Sources and initial evidence
+- NG911 public release: https://www.arcgis.com/home/item.html?id=a922f0fa907845a19c4e664055347c61
+- Road source pinned to the same feature layer as data/gray-roads-manifest.json (1,985 candidate features, 2026-12-05).
+- KDOT fatal and suspected serious injury crashes: https://services1.arcgis.com/q2CglofYX6ACNEeu/ArcGIS/rest/services/Highest_Severity_by_Crash/FeatureServer/1 (2016–2020 source; user-provided export contains 38 unique records, 34 georeferenced; live count not confirmed).
+- Comparison source: https://services1.arcgis.com/q2CglofYX6ACNEeu/ArcGIS/rest/services/Intersections_2023/FeatureServer (state highway and some connecting routes, not full county network).
+- Investigate RuralIntersectionPoints and SHSP_Crash_summary_2023 in the KDOT public services directory; layer schemas and countywide coverage not yet verified. Do not mix overlapping datasets without crosswalk and deduplication. Request all-severity 2016–2025 KDOT records and available later updates.
+- Check source terms and 23 USC 407 applicability with counsel before external publication or legal use. KDOT dashboard data is not a substitute for engineering investigation.
+
+## Intersection candidates
+Exact shared endpoint after rounding coordinates to 7 decimal places in WGS84, at least three legs and two distinct segment IDs. Baseline analysis of the repository snapshot yielded 954 candidates (463 three-leg, 478 four-leg, 13 five-leg). This is not a surveyed inventory. NG911 topology can include grade-separated crossings; proximity is not proof of an intersection or crash causation. Interior crossings, imperfectly snapped endpoints, missing roads, actual traffic control and ownership require separate verification. Do not treat the reported crash city as a municipal boundary; use authoritative municipal polygons and jurisdiction records before rural classification.
+
+## Acceptance and deployment
+1. Run `node --test safety-worker/worker.test.mjs` with Node 22. Confirm live source identity, schema, counts, all returned IDs, historical coverage, null coordinates and the known upload. Review privacy/data terms and candidate limitations.
+2. Provision private R2 bucket `grrr-road-safety-private` within the GRRR Cloudflare account. Keep R2 public access disabled, no public route. Do not reuse the intake gateway's credentials.
+3. Deploy using `npx wrangler deploy --config safety-worker/wrangler.toml` from repository root after review. Cron: Sunday 11:00 UTC. No production deployment by this PR.
+4. Verify an actual scheduled collection succeeds; inspect private manifest and checksums. The worker writes immutable run-keyed snapshots and advances latest.json only after all writes complete. It rejects missing historical years, counts below 38 crashes/34 located crashes or a road count more than 10% below the previous snapshot (initial baseline 1,985); these are provisional guardrails, not proofs of coverage. Review legitimate corrections manually; preserve previous snapshots. Do not run concurrent manual acquisitions.
+5. Plan controlled PostGIS ingestion with stable source keys, immutable source history, road crosswalk and candidate review; compare road ownership, municipal boundaries, intersection control, and crash points. Do not publish raw records, report links or personal attributes; expose only reviewed fields/aggregates. A public map and all-severity crash analysis are separate follow-up work.
+
+The worker retrieves direct ArcGIS REST JSON/GeoJSON rather than scraping the dashboard. It checks ID inventory before and after paging, county filters, source identity and geometry; it retains null crash geometry. It does not certify source completeness, classify municipal vs rural crashes, import to production Supabase, or calculate safety risk. The source coverage is historical and may never update; a new current source must be validated before adding it.
