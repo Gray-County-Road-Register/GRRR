@@ -152,7 +152,7 @@ assert.equal(pickRoadAtPoint([p3],{x:209,y:20},projectPick,10),p3);
 assert.equal(pickRoadAtPoint([p1],{x:107,y:0},projectPick,10),p1);
 assert.equal(pickRoadAtPoint([p1],{x:120,y:0},projectPick,10),null);
 assert(app.includes("pickRoadAtPoint(state.roads,pt,")&&app.includes("weight:2.5")&&app.includes('showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r)'));
-assert(html.includes("app.js?v=20261205ah"));assert(app.includes("road-pick.mjs?v=20261205ag"));
+assert(html.includes("app.js?v=20261211a"));assert(app.includes("road-pick.mjs?v=20261205ag"));
 console.log("PASS: enlarged mouse/touch target, nearest centerline preference, multiline and endpoint handling, unchanged unselected width");
 
 assert.equal(pickRoadAtPoint([p1],{x:50,y:40},projectPick,roadPickRadius("mouse")),p1);

@@ -123,7 +123,40 @@ function recordCard(r,includeRoad){const item=document.createElement("article");
 function renderList(){const box=$("record-list"),count=$("record-count");box.replaceChildren();$("record-more").hidden=true;if(state.recordError){count.textContent="Published records could not be loaded.";return;}if(!state.recordsLoaded){count.textContent="Loading published records…";return;}const records=visibleRecords(state.records,{query:val("record-search"),category:$("record-category").value,photos:$("record-photos").checked,sort:$("record-sort").value,roadName});count.textContent=records.length+" matching published observation"+(records.length===1?"":"s");for(const r of records.slice(0,listLimit))box.append(recordCard(r,true));$("record-more").hidden=records.length<=listLimit;}
 $("nav-map").addEventListener("click",()=>setView(false));$("nav-observations").addEventListener("click",()=>setView(true));$("find-road").addEventListener("click",()=>{$("search").focus();});
 $("map-view").addEventListener("click",()=>setView(false));$("list-view").addEventListener("click",()=>setView(true));for(const id of ["record-search","record-sort","record-category","record-photos"])$(id).addEventListener(id==="record-search"?"input":"change",()=>{listLimit=30;renderList();});$("record-more").addEventListener("click",()=>{listLimit+=30;renderList();});
+let crashIndex;
+async function showNearbyCrashes(road) {
+ const box=$("nearby-crashes");
+ if(!box)return;
+ box.replaceChildren();
+ if(!road || !seg(road) || state.roads.filter(r=>seg(r)===seg(road)).length!==1)return;
+ try {
+  crashIndex ??= fetch("safety/by-road.json").then(response=>{
+   if(!response.ok)throw Error("Crash snapshot unavailable");
+   return response.json();
+  });
+  const records=(await crashIndex)[seg(road)] || [];
+  if(state.selected!==road)return;
+  const title=document.createElement("h3");
+  title.textContent="Nearby crashes ("+records.length+")";
+  const note=document.createElement("p");
+  note.textContent="KDOT · 2016–2026 (partial). Nearest road within 100 m of each rounded location.";
+  box.replaceChildren(title,note);
+  const list=document.createElement("ul");
+  list.style.cssText="max-height:12rem;overflow:auto;padding-left:1.2rem";
+  const labels={fatal:"Fatal",serious:"Suspected serious injury",other:"Other injury",damage:"Property damage only"};
+  for(const [year,severity,distance] of records){
+   const row=document.createElement("li");
+   row.textContent=year+" · "+labels[severity]+" · ≈ "+distance+" m";
+   list.append(row);
+  }
+  if(records.length)box.append(list);
+ } catch {
+  crashIndex=null;
+  if(state.selected===road)box.textContent="Nearby crash data unavailable.";
+ }
+}
 function history(){
+ showNearbyCrashes(state.selected);
  const box=$("history");box.replaceChildren();
  if(state.recordError){box.textContent="Live public records could not be loaded. Try again later.";return;}
  if(!state.recordsLoaded){box.textContent="Loading published records…";return;}
