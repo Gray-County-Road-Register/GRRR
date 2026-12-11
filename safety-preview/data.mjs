@@ -81,13 +81,48 @@ export function mapRoads(collection) {
 }
 
 export function nearestRoad(roads, point) {
-  let best = Infinity, name;
-  for (const road of roads) {
+  let best = Infinity, nearest;
+  for (const [index, road] of roads.entries()) {
     const distance = distanceToRoad(road, point.lat, point.lng);
     if (distance < best) {
       best = distance;
-      name = road.properties.name;
+      nearest = index;
     }
   }
-  return name;
+  return {road: roads[nearest].properties.name, segment: best <= 100 ? nearest : null, distance: Math.round(best)};
+}
+
+export async function publishedObservations(collection, config, fetcher = fetch) {
+  const segments = new Map();
+  for (const [index, feature] of collection.features.entries()) {
+    const id = feature.properties.NGSEGID?.trim();
+    if (!id || segments.has("ng911:" + id)) throw Error("Ambiguous road segment");
+    segments.set("ng911:" + id, index);
+  }
+  const observations = [];
+  const seen = new Set();
+  const url = new URL("/rest/v1/grrr_published", config.url);
+  url.search = new URLSearchParams({
+    select: "id,segment_id,observed_on,category,condition,description",
+    order: "id.asc", limit: "500"
+  });
+  for (;;) {
+    const response = await fetcher(url, {
+      headers: {apikey: config.publishableKey}, redirect: "error", signal: AbortSignal.timeout(20000)
+    });
+    if (!response.ok) throw Error("Public observations unavailable");
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw Error("Invalid public observation page");
+    if (!rows.length) break;
+    for (const row of rows) {
+      if (!row.id || seen.has(row.id)) throw Error("Invalid observation ID");
+      seen.add(row.id);
+      const segment = segments.get(row.segment_id);
+      if (segment === undefined) continue;
+      observations.push({segment, date: row.observed_on, category: row.category,
+        condition: row.condition, description: row.description});
+    }
+    url.searchParams.set("id", "gt." + rows.at(-1).id);
+  }
+  return observations.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }

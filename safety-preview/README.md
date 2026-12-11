@@ -16,6 +16,10 @@ Open the HTML file in a browser. The initial road network view previews GRRR's r
 
 Select a cluster to zoom, then select a point for its year, severity, approximate location and nearest road and junction. Use the year bars or selector and severity checkboxes to filter both markers and heatmap. Enable **Candidate intersections** to see road names, approaches and the count of filtered crashes within 250 m. The count is proximity to a rounded point and can include a crash near more than one junction. Heat intensity varies by zoom and does not account for traffic volume.
 
+Select a road line or use either section selector to open the lists below the map. Each rounded crash point is matched to its nearest GRRR segment within 100 m. This estimate can be ambiguous near intersections. More distant points still appear on the map. The safety map list follows the active crash filters. The road network list covers all mapped years.
+
+The builder reads the same public GRRR observation view as the website using the published client configuration. Only exact NG911 segment matches are included. Observation dates, categories, conditions and descriptions are captured at build time and are independent of crash filters. An unavailable feed stops the build to avoid reporting a false zero. The offline file contains no client credentials.
+
 ## Gray County source check · December 11, 2026 UTC
 
 The public [KDOT Crashes in Kansas item](https://www.arcgis.com/home/item.html?id=b79862ee9eaa46fa87d8afb8191b3834) points to [Transportation/Accidents, layer 0](https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer/0). The [service description](https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer) describes a rolling ten years plus the current year. KDOT maps reports with estimated locations. Reporting thresholds, late reports and missing locations limit completeness.

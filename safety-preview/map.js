@@ -1,12 +1,7 @@
 function createSafetyMap(data) {
   "use strict";
   const byId = id => document.getElementById(id);
-  const classes = {
-    fatal: ["Fatal", "#aa263d"],
-    serious: ["Suspected serious injury", "#d75d13"],
-    other: ["Other injury", "#8554a1"],
-    damage: ["Property damage only", "#087571"]
-  };
+  const classes = severityClasses;
   const fmt = count => count.toLocaleString("en-US");
   const years = [...new Set(data.crashes.map(c => c.year))].sort((a, b) => a - b);
   const last = years.at(-1);
@@ -27,10 +22,36 @@ function createSafetyMap(data) {
     },
     onEachFeature(feature, line) {
       const label = document.createElement("span");
-      label.textContent = feature.properties.name;
+      label.textContent = feature.properties.display;
       line.bindTooltip(label, {sticky: true});
     }
   }).addTo(map);
+  const roadSelect = byId("safety-road");
+  const sections = roads.getLayers().sort((a, b) =>
+    a.feature.properties.display.localeCompare(b.feature.properties.display, "en", {numeric: true}));
+  sections.forEach((line, index) => roadSelect.add(new Option(line.feature.properties.display, index)));
+  const panel = segmentPanel(map, roads, data, line => {
+    roadSelect.value = line ? String(sections.indexOf(line)) : "";
+  });
+  function showFilters(open) {
+    byId("filters").classList.toggle("open", open);
+    byId("open-filters").setAttribute("aria-expanded", String(open));
+    if (open) byId("close-filters").focus();
+    else if (byId("open-filters").offsetWidth) byId("open-filters").focus({preventScroll: true});
+  }
+  byId("open-filters").onclick = () => showFilters(true);
+  byId("close-filters").onclick = () => showFilters(false);
+  byId("filters").onkeydown = event => {
+    if (event.key === "Escape") showFilters(false);
+  };
+  roadSelect.onchange = () => {
+    if (!byId("roads").checked) {
+      byId("roads").checked = true;
+      render();
+    }
+    panel.select(sections[roadSelect.value]);
+    showFilters(false);
+  };
   const home = () => map.fitBounds(roads.getBounds(), {padding: [24, 24], animate: false});
   home();
   byId("home").onclick = home;
@@ -137,6 +158,7 @@ function createSafetyMap(data) {
     const selected = data.crashes.filter(c => !yearSelect.value || c.year === Number(yearSelect.value));
     const active = data.crashes.filter(c => inputs.get(c.severity).input.checked);
     filtered = selected.filter(c => inputs.get(c.severity).input.checked);
+    panel.filter(filtered);
     for (const [key, {count}] of inputs) count.textContent = fmt(selected.filter(c => c.severity === key).length);
     byId("toggle").textContent = [...inputs.values()].some(({input}) => input.checked) ? "Clear all" : "Select all";
     byId("total").textContent = fmt(filtered.length);
@@ -188,13 +210,18 @@ function createSafetyMap(data) {
   };
   byId("points").onclick = () => { density = false; render(); };
   byId("heat").onclick = () => { density = true; render(); };
-  for (const control of [yearSelect, byId("roads"), byId("junctions")]) control.onchange = render;
+  for (const control of [yearSelect, byId("junctions")]) control.onchange = render;
+  byId("roads").onchange = () => {
+    if (!byId("roads").checked) panel.select(null);
+    render();
+  };
   byId("reset").onclick = () => {
     yearSelect.value = "";
     for (const {input} of inputs.values()) input.checked = true;
     byId("roads").checked = true;
     byId("junctions").checked = false;
     density = false;
+    panel.select(null);
     render();
     home();
   };

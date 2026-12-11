@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {loadCrashes, mapRoads, nearestRoad} from "./data.mjs";
+import {loadCrashes, mapRoads, nearestRoad, publishedObservations} from "./data.mjs";
 
 function crash(id) {
   return {
@@ -75,5 +75,26 @@ test("uses GRRR road geometry and endpoint derivation without carrying source id
   assert.deepEqual(Object.keys(roads[0].properties), ["name"]);
   assert.deepEqual(Object.keys(junctions[0]), ["lat", "lng", "legs", "name"]);
   const [lng, lat] = roads[0].geometry.coordinates[0];
-  assert.equal(nearestRoad([roads[0]], {lat, lng}), roads[0].properties.name);
+  assert.equal(nearestRoad([roads[0]], {lat, lng}).road, roads[0].properties.name);
+});
+
+test("same-name sections stay separate and distant crashes stay unassigned", () => {
+  const roads = [0, 1].map(i => ({properties: {name: "Main"},
+    geometry: {type: "LineString", coordinates: [[-100, 37+i], [-100.1, 37+i]]}}));
+  assert.deepEqual(nearestRoad(roads, {lat: 38.0005, lng: -100.05}),
+    {road: "Main", segment: 1, distance: 56});
+  assert.equal(nearestRoad(roads, {lat: 37.002, lng: -100.05}).segment, null);
+});
+
+test("pages public observations, matches exact segments and drops unrelated fields", async () => {
+  const features = ["a","b"].map(NGSEGID => ({properties: {NGSEGID}}));
+  const config = {url: "https://example.org", publishableKey: "public"};
+  const pages = [[{id:"1",segment_id:"ng911:b",observed_on:"2025-05-03",category:"surface",
+    condition:"fair",description:"Ruts",unrelated:"omit"}], [{id:"2",segment_id:"ng911:other"}], []];
+  const results = await publishedObservations({features}, config, async url => {
+    assert.equal(url.pathname, "/rest/v1/grrr_published");
+    return Response.json(pages.shift());
+  });
+  assert.deepEqual(results, [{segment:1,date:"2025-05-03",category:"surface",condition:"fair",description:"Ruts"}]);
+  await assert.rejects(publishedObservations({features}, config, async () => new Response("", {status:503})), /unavailable/);
 });

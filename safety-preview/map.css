@@ -8,6 +8,26 @@ header{height:64px;padding:0 26px;background:#153d34;color:#fffdf3}
 .brand b{font-size:25px;letter-spacing:-1px;color:#ffdb70;font-weight:900}
 .preview{font-size:13px;color:#ffe5a0;border:1px solid #8c9167;padding:4px 11px;border-radius:5px}
 main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 64px)}
+#safety-view{grid-template-columns:310px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);position:relative}
+.overview{grid-column:1/-1;display:grid;grid-template-columns:auto auto minmax(175px,210px) minmax(200px,1fr);align-items:center;gap:clamp(16px,3vw,48px);padding:14px 24px;border-bottom:1px solid var(--edge)}
+.overview .summary,.overview #years{margin:0}
+.overview .summary div{flex:auto;white-space:nowrap}
+#open-filters,#close-filters{display:none}
+#filters{min-width:0;padding:20px}
+#filters>.row h2{font-size:20px}
+#filters label[for=safety-road]{font-weight:700}
+#safety-road{max-width:100%;text-overflow:ellipsis}
+.leaflet-heatmap-layer{pointer-events:none}
+.segment-panel{flex:none;max-height:min(31dvh,280px);overflow:auto;border-top:1px solid var(--edge);background:#fffef9;padding:12px 20px 16px}
+.segment-panel .row{gap:10px}
+.segment-panel h2{font-size:16px;overflow-wrap:anywhere}
+.segment-panel button{white-space:nowrap;padding:6px}
+.records{display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:13px}
+.records h3{margin:6px 0;font-size:14px;color:var(--pine)}
+.records ul{list-style:none;padding:0;margin:0;overflow-wrap:anywhere}
+.segment-panel .row{position:sticky;top:-12px;background:#fffef9}
+.records li{border-top:1px solid var(--edge);padding:6px 0}
+.records i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
 aside{overflow-y:auto;padding:22px 24px;background:#fffef9;border-right:1px solid var(--edge)}
 h1{font-size:30px;letter-spacing:-1px;line-height:1.13}
 #subtitle,.summary span,details p{font-size:13px;color:#506358}
@@ -75,7 +95,34 @@ details p{margin:9px 0}
 .leaflet-popup-content .fact p{margin:7px 0}
 .fact p:last-child{font-size:12px;color:#53655a}
 .leaflet-control-attribution{font-size:10px}
+@media(max-width:1050px){
+  .overview{grid-template-columns:1fr 1fr;gap:7px 22px}
+  .overview .summary{justify-content:flex-end}
+  .overview .summary div{flex:0}
+}
 @media(max-width:760px){
+  #safety-view{display:flex;height:auto;min-height:calc(100dvh - 48px)}
+  .overview{order:-2;padding:10px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 12px}
+  .overview h1{font-size:19px}
+  #subtitle,.overview .summary span{font-size:11px}
+  .overview .summary div{white-space:normal;flex:1}
+  .overview .summary{gap:7px}
+  .overview .summary div+div{padding-left:7px}
+  .overview .summary strong{font-size:20px}
+  .year-picker .row label,.year-picker button{font-size:12px}
+  .year-picker select{margin-top:0;font-size:13px}
+  #safety-view .stage{position:relative;height:auto;flex:1}
+  #safety-view #map{flex:1 0 max(320px,48dvh)}
+  #filters{display:none;position:fixed;inset:0 auto 0 0;z-index:1500;width:min(320px,92vw);box-shadow:6px 0 32px #123b3544}
+  #filters.open,#open-filters,#close-filters{display:block}
+  #open-filters{right:128px}
+  #close-filters{padding:10px}
+  .segment-panel{max-height:none;padding:10px 14px}
+  .records{grid-template-columns:1fr;gap:6px}
+  .records ul{max-height:155px;overflow:auto}
+  .segment-panel .row{position:static}
+  #registry .stage:has(.segment-panel:not([hidden])){height:auto}
+  #registry #network{min-height:40dvh}
   #registry aside{display:flex;flex-direction:column;border:0}
   #registry .stage{position:relative}
   #safety-link{order:-1;display:grid;grid-template-columns:32% 1fr;margin-bottom:18px}

@@ -1,7 +1,8 @@
 import {readFile, writeFile, realpath} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {dirname, resolve, basename, relative, sep} from "node:path";
-import {loadCrashes, mapRoads, nearestRoad} from "./data.mjs";
+import {runInNewContext} from "node:vm";
+import {loadCrashes, mapRoads, nearestRoad, publishedObservations} from "./data.mjs";
 import {buildRoadLabels} from "../road-labels.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,7 @@ for (const [name, script, license] of libraries) {
   const code = await vendor(name + "/dist/" + script);
   scripts.push("/*! " + copyright + " */\n" + code.replace(/^\/\/# sourceMappingURL=.*$/gm, ""));
 }
-scripts.push(await read("map.js"), await read("registry.js"));
+scripts.push(await read("segments.js"), await read("map.js"), await read("registry.js"));
 const styles = [
   await vendor("leaflet/dist/leaflet.css"),
   await vendor("leaflet.markercluster/dist/MarkerCluster.css"),
@@ -39,7 +40,10 @@ for (const [i, feature] of collection.features.entries()) {
   roads[i].properties.display = label?.display || roads[i].properties.name;
 }
 const data = await loadCrashes();
-for (const point of data.crashes) point.road = nearestRoad(roads, point);
+for (const point of data.crashes) Object.assign(point, nearestRoad(roads, point));
+const context = {window: {}};
+runInNewContext(await read("../config.js"), context);
+data.observations = await publishedObservations(collection, context.window.GRRR_CONFIG);
 const snapshot = JSON.stringify({...data, roads, junctions, asOf: new Date().toISOString().slice(0, 10)})
   .replaceAll("<", "\\u003c");
 const html = (await read("index.html"))

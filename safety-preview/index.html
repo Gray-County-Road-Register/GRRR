@@ -35,14 +35,17 @@
   </aside>
 </main>
 <main id="safety-view" hidden>
-<aside>
+<div class="overview">
   <div class="title"><h1>Road safety</h1><p id="subtitle"></p></div>
   <div class="summary"><div><strong id="total"></strong><span>Mapped crashes</span></div><div><strong id="junction-total"></strong><span>Candidate junctions</span></div></div>
-  <section>
+  <div class="year-picker">
     <div class="row"><label for="year">Crash year</label><button id="reset">Reset filters</button></div>
     <select id="year"><option value="">All years</option></select>
-    <div id="years" aria-label="Mapped crashes by year"></div>
-  </section>
+  </div>
+  <div id="years" aria-label="Mapped crashes by year"></div>
+</div>
+<aside id="filters">
+  <div class="row"><h2>Map filters</h2><button id="close-filters">Done</button></div>
   <section>
     <div class="row"><h2>Crash severity</h2><button id="toggle">Clear all</button></div>
     <div id="classes"></div>
@@ -55,18 +58,33 @@
     <label><input type="checkbox" id="junctions"><i class="junction"></i>Candidate intersections</label>
     <label><input type="checkbox" id="roads" checked><i class="road"></i>Road centerlines</label>
   </section>
+  <section>
+    <label for="safety-road">Road section</label>
+    <select id="safety-road"><option value="">Choose a section</option></select>
+  </section>
   <details><summary>Sources and limitations</summary>
     <p id="quality"></p>
     <p>KDOT Crashes in Kansas includes reports with estimated locations. Reporting can lag. Positions are rounded to 0.001°. Proximity alone cannot establish crash cause.</p>
+    <p>Each crash is listed for its nearest road section within 100 m of the rounded point. Published GRRR observations match by segment ID and include all dates.</p>
     <p>GRRR’s public Kansas NG911 snapshot supplies roads and shared endpoints. Grade, control and jurisdiction are unverified. The heatmap shows relative concentration at the current zoom, without traffic exposure.</p>
   </details>
 </aside>
 <div class="stage">
   <div id="map" aria-label="Interactive Gray County road safety map" tabindex="0"></div>
+  <button id="open-filters" class="fit" aria-controls="filters" aria-expanded="false">Filters</button>
   <button id="home" class="fit" title="Fit Gray County roads">County view</button>
   <div class="caption"><span id="status" role="status"></span><span id="tip"></span></div>
 </div>
 </main>
+<template id="segment-panel">
+  <div class="segment-panel" hidden>
+    <div class="row"><h2></h2><button type="button" aria-label="Clear selected road">Close ×</button></div>
+    <div class="records">
+      <div><h3 class="crash-heading"></h3><ul class="crash-list"></ul></div>
+      <div><h3 class="observation-heading"></h3><ul class="observation-list"></ul></div>
+    </div>
+  </div>
+</template>
 <script type="application/json" id="snapshot">SNAPSHOT</script>
 <script>/* SCRIPTS */</script>
 </body>

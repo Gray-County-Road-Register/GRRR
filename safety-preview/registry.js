@@ -57,13 +57,6 @@ function createRegistryMap(data) {
       const label = document.createElement("span");
       label.textContent = feature.properties.display;
       line.bindTooltip(label, {sticky: true});
-      line.on("click", () => {
-        if (search.value) {
-          search.value = "";
-          filter();
-        }
-        select(line);
-      });
     }
   }).addTo(map);
   addTownLabels(map);
@@ -76,15 +69,19 @@ function createRegistryMap(data) {
   const name = line => line.feature.properties.display;
   const lines = roads.getLayers().sort((a, b) => collator.compare(name(a), name(b)));
   document.getElementById("road-count").textContent = lines.length.toLocaleString("en-US") + " road sections";
-  let selected;
-  function select(line) {
-    if (selected) roads.resetStyle(selected);
-    selected = line;
-    line.setStyle({color: "#c4510b", weight: 6}).bringToFront();
+  const panel = segmentPanel(map, roads, data, line => {
+    if (!line) {
+      list.selectedIndex = -1;
+      selection.textContent = list.disabled ? "No matching road sections." : "Select a section to zoom in.";
+      return;
+    }
+    if (search.value && !name(line).toLowerCase().includes(search.value.trim().toLowerCase())) {
+      search.value = "";
+      filter();
+    }
     list.value = String(lines.indexOf(line));
     selection.textContent = name(line);
-    map.fitBounds(line.getBounds(), {padding: [38, 38], maxZoom: 16, animate: false});
-  }
+  });
   function filter() {
     const query = search.value.trim().toLowerCase();
     const options = [];
@@ -93,13 +90,14 @@ function createRegistryMap(data) {
     });
     list.replaceChildren(...options);
     list.disabled = !options.length;
-    if (selected) roads.resetStyle(selected);
-    selected = null;
     list.selectedIndex = -1;
     selection.textContent = options.length ? "Select a section to zoom in." : "No matching road sections.";
   }
-  search.oninput = filter;
-  list.onchange = () => select(lines[Number(list.value)]);
+  search.oninput = () => {
+    panel.select(null);
+    filter();
+  };
+  list.onchange = () => panel.select(lines[Number(list.value)]);
   filter();
   return map;
 }
