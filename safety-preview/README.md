@@ -1,6 +1,6 @@
 # GRRR road safety preview
 
-This standalone Leaflet map uses the GRRR road snapshot and shared junction derivation. It runs locally, outside the live site. The build reads public KDOT data once. The resulting file embeds the map libraries and display data and works offline.
+This standalone Leaflet map uses the GRRR road snapshot and shared junction derivation. The offline preview runs locally. The [public safety page](../safety/) uses the reviewed snapshot in `release.json`. Run `node safety-preview/build.mjs --release` after installing dependencies to regenerate the static page and registry segment index. The public build makes no network requests and includes zero observations as of this snapshot. The main registry continues to show current published observations. The build reads public KDOT data once. The resulting file embeds the map libraries and display data and works offline.
 
 ## Run locally
 
@@ -31,6 +31,6 @@ The public [KDOT Crashes in Kansas item](https://www.arcgis.com/home/item.html?i
 
 ## Review boundary
 
-The builder checks count and ID inventories before and after paging and rejects duplicate keys and unknown severity pairs. Only rounded coordinates, year, severity and a derived nearest road enter each crash popup record. Rounding to 0.001° reduces precision but does not establish anonymity. Keep the generated file local. No R2 credentials, archive access, production write or publication step is required.
+The builder checks count and ID inventories before and after paging and rejects duplicate keys and unknown severity pairs. Only rounded coordinates, year, severity and a derived nearest road enter each crash popup record. Rounding to 0.001° reduces precision but does not establish anonymity. Keep new previews local until their data has been reviewed for release. No R2 credentials, archive access, production write or publication step is required.
 
-Before any public release, review KDOT terms and the source item's 23 USC 407 notice, location precision, corrections and small-count disclosure. For complete totals including unlocated records, request a Gray County extract and codebook through [KDOT Safety Data](https://www.ksdot.gov/about/our-organization/divisions/transportation-safety/safety-data). Ask for stable crash identifiers, location quality, year, severity and road system, plus the reporting cutoff and permitted redistribution terms.
+Before refreshing the public snapshot, review KDOT terms and the source item's 23 USC 407 notice, location precision, corrections and small-count disclosure. For complete totals including unlocated records, request a Gray County extract and codebook through [KDOT Safety Data](https://www.ksdot.gov/about/our-organization/divisions/transportation-safety/safety-data). Ask for stable crash identifiers, location quality, year, severity and road system, plus the reporting cutoff and permitted redistribution terms.

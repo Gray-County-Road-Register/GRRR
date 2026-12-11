@@ -1,0 +1,6050 @@
+{
+ "asOf": "2026-12-11",
+ "total": 1012,
+ "missing": 0,
+ "outside": 5,
+ "crashes": [
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.222
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.788,
+   "lng": -100.333
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 38.001,
+   "lng": -100.355
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.504,
+   "lng": -100.229
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.372
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.345
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.799,
+   "lng": -100.286
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.348
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.734,
+   "lng": -100.288
+  },
+  {
+   "year": 2020,
+   "severity": "other",
+   "lat": 37.878,
+   "lng": -100.661
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.87,
+   "lng": -100.603
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.589
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.806,
+   "lng": -100.337
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.378
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.795,
+   "lng": -100.243
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.576
+  },
+  {
+   "year": 2020,
+   "severity": "fatal",
+   "lat": 37.809,
+   "lng": -100.348
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.285
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.655,
+   "lng": -100.231
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.585,
+   "lng": -100.634
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.454
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.346
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.502
+  },
+  {
+   "year": 2025,
+   "severity": "fatal",
+   "lat": 37.621,
+   "lng": -100.543
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.344
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.943,
+   "lng": -100.379
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.637,
+   "lng": -100.307
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.611,
+   "lng": -100.343
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.452
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.65,
+   "lng": -100.452
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.808,
+   "lng": -100.356
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.355
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.995,
+   "lng": -100.446
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.797,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.876,
+   "lng": -100.645
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.356
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.651,
+   "lng": -100.241
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.542,
+   "lng": -100.634
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.548,
+   "lng": -100.342
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.246
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.837,
+   "lng": -100.456
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.797,
+   "lng": -100.264
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.858,
+   "lng": -100.521
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.607,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "fatal",
+   "lat": 37.625,
+   "lng": -100.351
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.686,
+   "lng": -100.343
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.347
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.562,
+   "lng": -100.634
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.549,
+   "lng": -100.634
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.993,
+   "lng": -100.446
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.939,
+   "lng": -100.355
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.359
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.811,
+   "lng": -100.4
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.755,
+   "lng": -100.47
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.874,
+   "lng": -100.63
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.868,
+   "lng": -100.585
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.339
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.781,
+   "lng": -100.243
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.624,
+   "lng": -100.354
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.877,
+   "lng": -100.447
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.443
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.518
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.6,
+   "lng": -100.44
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.867,
+   "lng": -100.447
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.378
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.359
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.438
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.327
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.526,
+   "lng": -100.452
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2021,
+   "severity": "fatal",
+   "lat": 37.871,
+   "lng": -100.611
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.715,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.959,
+   "lng": -100.634
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.537,
+   "lng": -100.652
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.574,
+   "lng": -100.53
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.633
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.859,
+   "lng": -100.529
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.8,
+   "lng": -100.288
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.836,
+   "lng": -100.455
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.591,
+   "lng": -100.443
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.801,
+   "lng": -100.297
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.871,
+   "lng": -100.61
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.347
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.761,
+   "lng": -100.342
+  },
+  {
+   "year": 2023,
+   "severity": "fatal",
+   "lat": 37.959,
+   "lng": -100.66
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.595,
+   "lng": -100.438
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.801,
+   "lng": -100.302
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.63,
+   "lng": -100.335
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.708,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.617,
+   "lng": -100.381
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.803,
+   "lng": -100.342
+  },
+  {
+   "year": 2023,
+   "severity": "serious",
+   "lat": 37.798,
+   "lng": -100.275
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.568,
+   "lng": -100.548
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.819,
+   "lng": -100.345
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.813,
+   "lng": -100.348
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.548,
+   "lng": -100.609
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.33
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.492
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.533,
+   "lng": -100.471
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.556
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.856,
+   "lng": -100.483
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.254
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.318
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.914,
+   "lng": -100.322
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.871,
+   "lng": -100.61
+  },
+  {
+   "year": 2019,
+   "severity": "fatal",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.792,
+   "lng": -100.214
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.811,
+   "lng": -100.349
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.827,
+   "lng": -100.348
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.592
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.443
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.8,
+   "lng": -100.349
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.795,
+   "lng": -100.342
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.879,
+   "lng": -100.661
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.587,
+   "lng": -100.634
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.872,
+   "lng": -100.447
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.816,
+   "lng": -100.423
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.326
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.869,
+   "lng": -100.597
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.736,
+   "lng": -100.342
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.504,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "serious",
+   "lat": 37.871,
+   "lng": -100.611
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.349
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.875,
+   "lng": -100.638
+  },
+  {
+   "year": 2021,
+   "severity": "other",
+   "lat": 37.562,
+   "lng": -100.634
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.821,
+   "lng": -100.435
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.489,
+   "lng": -100.343
+  },
+  {
+   "year": 2019,
+   "severity": "serious",
+   "lat": 37.808,
+   "lng": -100.356
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.866,
+   "lng": -100.574
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.838,
+   "lng": -100.457
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.479
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.555,
+   "lng": -100.234
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.355
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.501
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.878,
+   "lng": -100.447
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.998,
+   "lng": -100.446
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.632,
+   "lng": -100.324
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.993,
+   "lng": -100.446
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.814,
+   "lng": -100.414
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.856,
+   "lng": -100.483
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.617,
+   "lng": -100.379
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.591,
+   "lng": -100.471
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 38.002,
+   "lng": -100.591
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.574,
+   "lng": -100.531
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.811,
+   "lng": -100.396
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.593,
+   "lng": -100.467
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.857,
+   "lng": -100.516
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.613,
+   "lng": -100.393
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.489,
+   "lng": -100.396
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.828,
+   "lng": -100.438
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.255
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.322
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.73,
+   "lng": -100.452
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.8,
+   "lng": -100.288
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.801,
+   "lng": -100.297
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.86,
+   "lng": -100.529
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.537,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.583,
+   "lng": -100.502
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.788,
+   "lng": -100.345
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 38.002,
+   "lng": -100.591
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.446
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.548,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.629,
+   "lng": -100.338
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.577,
+   "lng": -100.234
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.351
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.632,
+   "lng": -100.326
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.973,
+   "lng": -100.61
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.827,
+   "lng": -100.242
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.958,
+   "lng": -100.53
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.777,
+   "lng": -100.47
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.651
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.743,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "serious",
+   "lat": 37.797,
+   "lng": -100.263
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.36
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.81,
+   "lng": -100.469
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.823,
+   "lng": -100.348
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.348
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.797,
+   "lng": -100.35
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.505
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.795,
+   "lng": -100.35
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.828,
+   "lng": -100.349
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.737,
+   "lng": -100.233
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.379
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.861,
+   "lng": -100.539
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.339
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.843,
+   "lng": -100.464
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.289
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.708,
+   "lng": -100.342
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.598,
+   "lng": -100.448
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.874,
+   "lng": -100.629
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.243
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.995,
+   "lng": -100.446
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.694,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.943,
+   "lng": -100.373
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.643,
+   "lng": -100.634
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.868,
+   "lng": -100.59
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.653,
+   "lng": -100.229
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.843,
+   "lng": -100.464
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.668,
+   "lng": -100.343
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.799,
+   "lng": -100.281
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.648,
+   "lng": -100.252
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.817,
+   "lng": -100.35
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.496
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.781,
+   "lng": -100.405
+  },
+  {
+   "year": 2021,
+   "severity": "fatal",
+   "lat": 37.847,
+   "lng": -100.4
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.929,
+   "lng": -100.355
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.556
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.584,
+   "lng": -100.343
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.633,
+   "lng": -100.323
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.604,
+   "lng": -100.425
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.871,
+   "lng": -100.608
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.358
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.529,
+   "lng": -100.342
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.577,
+   "lng": -100.52
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.348
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.359
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.913,
+   "lng": -100.447
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.951,
+   "lng": -100.501
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.598
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.347
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.69,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.819,
+   "lng": -100.345
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.958,
+   "lng": -100.477
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.455
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.496
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.576,
+   "lng": -100.525
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.875,
+   "lng": -100.447
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.584,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 38.001,
+   "lng": -100.349
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.593,
+   "lng": -100.465
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.958,
+   "lng": -100.577
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.878,
+   "lng": -100.66
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.555,
+   "lng": -100.342
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.794,
+   "lng": -100.234
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.245
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.656,
+   "lng": -100.226
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.975,
+   "lng": -100.446
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.452
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.871,
+   "lng": -100.609
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.452
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.442
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.617,
+   "lng": -100.379
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.547,
+   "lng": -100.615
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.66,
+   "lng": -100.217
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.569,
+   "lng": -100.544
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.349
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.845,
+   "lng": -100.467
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.442
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.555,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.552
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.654,
+   "lng": -100.232
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.776,
+   "lng": -100.47
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.314
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.812,
+   "lng": -100.348
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.605,
+   "lng": -100.398
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.721,
+   "lng": -100.342
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.752,
+   "lng": -100.285
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.254
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.245
+  },
+  {
+   "year": 2018,
+   "severity": "fatal",
+   "lat": 37.553,
+   "lng": -100.634
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.531,
+   "lng": -100.634
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.343
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.95,
+   "lng": -100.446
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.335
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.347
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.789,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.595,
+   "lng": -100.456
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.646,
+   "lng": -100.263
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.504,
+   "lng": -100.222
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.799,
+   "lng": -100.284
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.822,
+   "lng": -100.46
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.874,
+   "lng": -100.629
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.865,
+   "lng": -100.564
+  },
+  {
+   "year": 2026,
+   "severity": "serious",
+   "lat": 37.828,
+   "lng": -100.425
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.347
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.848,
+   "lng": -100.471
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.594,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "serious",
+   "lat": 37.858,
+   "lng": -100.52
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.349
+  },
+  {
+   "year": 2017,
+   "severity": "fatal",
+   "lat": 37.64,
+   "lng": -100.292
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.549,
+   "lng": -100.607
+  },
+  {
+   "year": 2023,
+   "severity": "serious",
+   "lat": 37.835,
+   "lng": -100.447
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.335
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.379
+  },
+  {
+   "year": 2017,
+   "severity": "fatal",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.537,
+   "lng": -100.652
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.816,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.489,
+   "lng": -100.343
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.811,
+   "lng": -100.34
+  },
+  {
+   "year": 2020,
+   "severity": "other",
+   "lat": 37.633,
+   "lng": -100.322
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.564,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.752,
+   "lng": -100.388
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.879,
+   "lng": -100.665
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.958,
+   "lng": -100.478
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.866,
+   "lng": -100.573
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.598,
+   "lng": -100.443
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.668,
+   "lng": -100.634
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.594,
+   "lng": -100.45
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.645,
+   "lng": -100.27
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.341
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.856,
+   "lng": -100.366
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.599,
+   "lng": -100.443
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.341
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.552,
+   "lng": -100.598
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.865,
+   "lng": -100.568
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2019,
+   "severity": "serious",
+   "lat": 37.602,
+   "lng": -100.434
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.787,
+   "lng": -100.344
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.793,
+   "lng": -100.22
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.828,
+   "lng": -100.433
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.551,
+   "lng": -100.342
+  },
+  {
+   "year": 2023,
+   "severity": "serious",
+   "lat": 37.625,
+   "lng": -100.351
+  },
+  {
+   "year": 2025,
+   "severity": "fatal",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.563,
+   "lng": -100.561
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.875,
+   "lng": -100.637
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.254
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.442
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.914,
+   "lng": -100.403
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.878,
+   "lng": -100.658
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.544,
+   "lng": -100.634
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.914,
+   "lng": -100.337
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.701,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.828,
+   "lng": -100.455
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.752,
+   "lng": -100.47
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.641,
+   "lng": -100.288
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.811,
+   "lng": -100.396
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.873,
+   "lng": -100.625
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.806,
+   "lng": -100.335
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.64,
+   "lng": -100.29
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.733,
+   "lng": -100.342
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.708,
+   "lng": -100.342
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.872,
+   "lng": -100.615
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.344
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.872,
+   "lng": -100.618
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.781,
+   "lng": -100.361
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.819,
+   "lng": -100.431
+  },
+  {
+   "year": 2024,
+   "severity": "fatal",
+   "lat": 37.636,
+   "lng": -100.312
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.602,
+   "lng": -100.434
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.724,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.351
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.823,
+   "lng": -100.348
+  },
+  {
+   "year": 2021,
+   "severity": "other",
+   "lat": 37.752,
+   "lng": -100.359
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.758,
+   "lng": -100.342
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.552
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.8,
+   "lng": -100.293
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.648,
+   "lng": -100.252
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.533,
+   "lng": -100.342
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.651,
+   "lng": -100.23
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.856,
+   "lng": -100.355
+  },
+  {
+   "year": 2021,
+   "severity": "other",
+   "lat": 37.801,
+   "lng": -100.302
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.579
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.537
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.727,
+   "lng": -100.342
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.636,
+   "lng": -100.311
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.83,
+   "lng": -100.352
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.861,
+   "lng": -100.539
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.836,
+   "lng": -100.355
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.632,
+   "lng": -100.326
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.877,
+   "lng": -100.652
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.334
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.443
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.348
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.606,
+   "lng": -100.343
+  },
+  {
+   "year": 2021,
+   "severity": "serious",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2020,
+   "severity": "other",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.811,
+   "lng": -100.34
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.348
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.807,
+   "lng": -100.355
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.252
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.794,
+   "lng": -100.234
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.989,
+   "lng": -100.355
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.649,
+   "lng": -100.598
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.792,
+   "lng": -100.21
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.475,
+   "lng": -100.343
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.861,
+   "lng": -100.539
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.62,
+   "lng": -100.47
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.594,
+   "lng": -100.46
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.636,
+   "lng": -100.311
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.801,
+   "lng": -100.305
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.737,
+   "lng": -100.253
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.617,
+   "lng": -100.379
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.626,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.539,
+   "lng": -100.434
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2022,
+   "severity": "serious",
+   "lat": 37.612,
+   "lng": -100.397
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.344
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.515,
+   "lng": -100.598
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.247
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.612,
+   "lng": -100.397
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.615,
+   "lng": -100.388
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.626,
+   "lng": -100.347
+  },
+  {
+   "year": 2020,
+   "severity": "other",
+   "lat": 37.809,
+   "lng": -100.47
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.379
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.814,
+   "lng": -100.415
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.832,
+   "lng": -100.45
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.859,
+   "lng": -100.525
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.594
+  },
+  {
+   "year": 2021,
+   "severity": "serious",
+   "lat": 37.858,
+   "lng": -100.52
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.79,
+   "lng": -100.347
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.632,
+   "lng": -100.325
+  },
+  {
+   "year": 2016,
+   "severity": "serious",
+   "lat": 37.839,
+   "lng": -100.478
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.501
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.94,
+   "lng": -100.355
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.819,
+   "lng": -100.431
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.809,
+   "lng": -100.379
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2021,
+   "severity": "serious",
+   "lat": 37.858,
+   "lng": -100.52
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.715,
+   "lng": -100.47
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.647,
+   "lng": -100.26
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.335
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.799,
+   "lng": -100.286
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.349
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.32
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.75,
+   "lng": -100.47
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.873,
+   "lng": -100.621
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.837,
+   "lng": -100.456
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.8,
+   "lng": -100.288
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.842,
+   "lng": -100.355
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.644,
+   "lng": -100.27
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.622,
+   "lng": -100.361
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.867,
+   "lng": -100.581
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 38.002,
+   "lng": -100.609
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.606,
+   "lng": -100.598
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.475,
+   "lng": -100.475
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.632,
+   "lng": -100.324
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.799,
+   "lng": -100.281
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.653,
+   "lng": -100.232
+  },
+  {
+   "year": 2020,
+   "severity": "other",
+   "lat": 37.781,
+   "lng": -100.473
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.814,
+   "lng": -100.413
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.801,
+   "lng": -100.297
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.82,
+   "lng": -100.346
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.356
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.723,
+   "lng": -100.342
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.798,
+   "lng": -100.266
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.646,
+   "lng": -100.343
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.827,
+   "lng": -100.342
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.828,
+   "lng": -100.455
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.533,
+   "lng": -100.452
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.878,
+   "lng": -100.658
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.546,
+   "lng": -100.619
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.801,
+   "lng": -100.297
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.867,
+   "lng": -100.583
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.958,
+   "lng": -100.355
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.715,
+   "lng": -100.452
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.913,
+   "lng": -100.319
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.443
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.546,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.887,
+   "lng": -100.61
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.801,
+   "lng": -100.305
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.959,
+   "lng": -100.659
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.349
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.611,
+   "lng": -100.401
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.601,
+   "lng": -100.634
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.997,
+   "lng": -100.446
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.825,
+   "lng": -100.44
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.388
+  },
+  {
+   "year": 2023,
+   "severity": "serious",
+   "lat": 37.914,
+   "lng": -100.428
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.752,
+   "lng": -100.311
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.635,
+   "lng": -100.315
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.959,
+   "lng": -100.592
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.536,
+   "lng": -100.342
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.965,
+   "lng": -100.555
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.831,
+   "lng": -100.455
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.797,
+   "lng": -100.261
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.802,
+   "lng": -100.349
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.915,
+   "lng": -100.61
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.928,
+   "lng": -100.446
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.622,
+   "lng": -100.361
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.809,
+   "lng": -100.349
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.793,
+   "lng": -100.216
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.598,
+   "lng": -100.444
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.511
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.653,
+   "lng": -100.232
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.449
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.548,
+   "lng": -100.598
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.965,
+   "lng": -100.446
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.442
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.834,
+   "lng": -100.264
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.446
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.347
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.349
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.325
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.836,
+   "lng": -100.355
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.598,
+   "lng": -100.343
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.852,
+   "lng": -100.476
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.606,
+   "lng": -100.452
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.884,
+   "lng": -100.3
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.874,
+   "lng": -100.632
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.858,
+   "lng": -100.522
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.347
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.871,
+   "lng": -100.612
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.827,
+   "lng": -100.348
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.337
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.356
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.647,
+   "lng": -100.261
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.594,
+   "lng": -100.45
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.705,
+   "lng": -100.342
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.562,
+   "lng": -100.634
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.348
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.801,
+   "lng": -100.302
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.88,
+   "lng": -100.667
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.781,
+   "lng": -100.349
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.817,
+   "lng": -100.348
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.86,
+   "lng": -100.536
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.995,
+   "lng": -100.446
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.868,
+   "lng": -100.586
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.797,
+   "lng": -100.263
+  },
+  {
+   "year": 2022,
+   "severity": "serious",
+   "lat": 37.616,
+   "lng": -100.384
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.337
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.593,
+   "lng": -100.464
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.651,
+   "lng": -100.24
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.794,
+   "lng": -100.234
+  },
+  {
+   "year": 2019,
+   "severity": "serious",
+   "lat": 37.858,
+   "lng": -100.521
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.62,
+   "lng": -100.368
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.658,
+   "lng": -100.222
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.813,
+   "lng": -100.411
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.972,
+   "lng": -100.355
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.8,
+   "lng": -100.29
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.505
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.691,
+   "lng": -100.233
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.597
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.356
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.794,
+   "lng": -100.234
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 38.001,
+   "lng": -100.446
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.798,
+   "lng": -100.272
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.715,
+   "lng": -100.233
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.567,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.504,
+   "lng": -100.225
+  },
+  {
+   "year": 2022,
+   "severity": "serious",
+   "lat": 37.827,
+   "lng": -100.348
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.368
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.821,
+   "lng": -100.434
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.871,
+   "lng": -100.609
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.588,
+   "lng": -100.484
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.795,
+   "lng": -100.237
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.358
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.547,
+   "lng": -100.616
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.998,
+   "lng": -100.446
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.646,
+   "lng": -100.265
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.348
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.566,
+   "lng": -100.553
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.861,
+   "lng": -100.539
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.442
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.597,
+   "lng": -100.452
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.798,
+   "lng": -100.27
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.345
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.981,
+   "lng": -100.355
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.449
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.349
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.873,
+   "lng": -100.625
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.292
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.647,
+   "lng": -100.261
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.612,
+   "lng": -100.397
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.443
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.811,
+   "lng": -100.397
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.591,
+   "lng": -100.484
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.607,
+   "lng": -100.416
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.708,
+   "lng": -100.342
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.591,
+   "lng": -100.525
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.818,
+   "lng": -100.429
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.808,
+   "lng": -100.342
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.625,
+   "lng": -100.352
+  },
+  {
+   "year": 2023,
+   "severity": "fatal",
+   "lat": 37.577,
+   "lng": -100.398
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.804,
+   "lng": -100.319
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.449
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.871,
+   "lng": -100.607
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.611,
+   "lng": -100.4
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.958,
+   "lng": -100.39
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.868,
+   "lng": -100.556
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.753,
+   "lng": -100.351
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.346
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.822,
+   "lng": -100.56
+  },
+  {
+   "year": 2022,
+   "severity": "fatal",
+   "lat": 37.859,
+   "lng": -100.525
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.452
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.814,
+   "lng": -100.348
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.485,
+   "lng": -100.343
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.832,
+   "lng": -100.354
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.828,
+   "lng": -100.455
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.353
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.781,
+   "lng": -100.543
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.921,
+   "lng": -100.446
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.827,
+   "lng": -100.279
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.64
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.958,
+   "lng": -100.569
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.602,
+   "lng": -100.434
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.571,
+   "lng": -100.538
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.475,
+   "lng": -100.645
+  },
+  {
+   "year": 2026,
+   "severity": "serious",
+   "lat": 37.752,
+   "lng": -100.47
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.868,
+   "lng": -100.59
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.817,
+   "lng": -100.347
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.348
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.541,
+   "lng": -100.634
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.972,
+   "lng": -100.355
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.349
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.781,
+   "lng": -100.448
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.552,
+   "lng": -100.598
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.962,
+   "lng": -100.446
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.65,
+   "lng": -100.243
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.766,
+   "lng": -100.379
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.352
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.793,
+   "lng": -100.219
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.813,
+   "lng": -100.413
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.557
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.219
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.475,
+   "lng": -100.652
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.806,
+   "lng": -100.339
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.852,
+   "lng": -100.476
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.628,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "serious",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.819,
+   "lng": -100.462
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.586,
+   "lng": -100.489
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.542,
+   "lng": -100.632
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.959,
+   "lng": -100.66
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.22
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 38.001,
+   "lng": -100.355
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.377
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.759,
+   "lng": -100.47
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.812,
+   "lng": -100.408
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.324
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.339
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.878,
+   "lng": -100.655
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.806,
+   "lng": -100.322
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.349
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.56,
+   "lng": -100.57
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.577,
+   "lng": -100.454
+  },
+  {
+   "year": 2021,
+   "severity": "serious",
+   "lat": 37.693,
+   "lng": -100.614
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.815,
+   "lng": -100.35
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.35
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.822,
+   "lng": -100.46
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.943,
+   "lng": -100.446
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.875,
+   "lng": -100.634
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.446
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.835,
+   "lng": -100.47
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.81,
+   "lng": -100.393
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.881,
+   "lng": -100.665
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.54,
+   "lng": -100.628
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.379
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.607,
+   "lng": -100.415
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.958,
+   "lng": -100.457
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "other",
+   "lat": 37.541,
+   "lng": -100.634
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.876,
+   "lng": -100.647
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.444
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.526,
+   "lng": -100.634
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.599
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.39
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.756,
+   "lng": -100.47
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.443
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.349
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.569,
+   "lng": -100.543
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.824,
+   "lng": -100.56
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.833,
+   "lng": -100.451
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.557
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.857,
+   "lng": -100.501
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.801,
+   "lng": -100.305
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.828,
+   "lng": -100.444
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.651,
+   "lng": -100.233
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.868,
+   "lng": -100.59
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.519,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.612,
+   "lng": -100.397
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.898,
+   "lng": -100.355
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.353
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.819,
+   "lng": -100.431
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.906,
+   "lng": -100.355
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.636,
+   "lng": -100.311
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.547,
+   "lng": -100.616
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.533,
+   "lng": -100.461
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.836,
+   "lng": -100.455
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.81,
+   "lng": -100.47
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.588,
+   "lng": -100.484
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.557
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.341
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.353
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.865,
+   "lng": -100.564
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.607,
+   "lng": -100.452
+  },
+  {
+   "year": 2016,
+   "severity": "serious",
+   "lat": 37.552,
+   "lng": -100.598
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.594,
+   "lng": -100.445
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.879,
+   "lng": -100.665
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.38
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.59
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.626,
+   "lng": -100.346
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.243
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.324
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.576,
+   "lng": -100.524
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.818,
+   "lng": -100.43
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.837,
+   "lng": -100.456
+  },
+  {
+   "year": 2016,
+   "severity": "fatal",
+   "lat": 37.791,
+   "lng": -100.351
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.66,
+   "lng": -100.217
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.649,
+   "lng": -100.247
+  },
+  {
+   "year": 2016,
+   "severity": "fatal",
+   "lat": 37.812,
+   "lng": -100.404
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.802,
+   "lng": -100.309
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.852,
+   "lng": -100.476
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.797,
+   "lng": -100.261
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.678,
+   "lng": -100.634
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.852,
+   "lng": -100.476
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.866,
+   "lng": -100.574
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.341
+  },
+  {
+   "year": 2023,
+   "severity": "fatal",
+   "lat": 37.549,
+   "lng": -100.607
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.785,
+   "lng": -100.343
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.865,
+   "lng": -100.569
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.827,
+   "lng": -100.348
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.377
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.812,
+   "lng": -100.468
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.542,
+   "lng": -100.63
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.612,
+   "lng": -100.399
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.566,
+   "lng": -100.553
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.348
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.806,
+   "lng": -100.335
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.598,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.958,
+   "lng": -100.355
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.869,
+   "lng": -100.592
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.781,
+   "lng": -100.233
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.478,
+   "lng": -100.598
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.54,
+   "lng": -100.325
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.798,
+   "lng": -100.35
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.349
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.35
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.944,
+   "lng": -100.61
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.578,
+   "lng": -100.518
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.876,
+   "lng": -100.645
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.861,
+   "lng": -100.538
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.858,
+   "lng": -100.521
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.566,
+   "lng": -100.452
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.612,
+   "lng": -100.397
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.353
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.339
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2016,
+   "severity": "fatal",
+   "lat": 37.794,
+   "lng": -100.234
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.747,
+   "lng": -100.47
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.374
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.647,
+   "lng": -100.257
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.577,
+   "lng": -100.47
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.595,
+   "lng": -100.444
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.822,
+   "lng": -100.436
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.533,
+   "lng": -100.434
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.584,
+   "lng": -100.634
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.813,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.536,
+   "lng": -100.342
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.765,
+   "lng": -100.47
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.752,
+   "lng": -100.273
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.816,
+   "lng": -100.465
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.611,
+   "lng": -100.401
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.51
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.866,
+   "lng": -100.573
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.958,
+   "lng": -100.448
+  },
+  {
+   "year": 2023,
+   "severity": "serious",
+   "lat": 37.694,
+   "lng": -100.288
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.353
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.999,
+   "lng": -100.446
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.686,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.489,
+   "lng": -100.343
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.591,
+   "lng": -100.474
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.635,
+   "lng": -100.416
+  },
+  {
+   "year": 2021,
+   "severity": "other",
+   "lat": 37.828,
+   "lng": -100.349
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.346
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.93,
+   "lng": -100.645
+  },
+  {
+   "year": 2024,
+   "severity": "fatal",
+   "lat": 37.944,
+   "lng": -100.319
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.914,
+   "lng": -100.355
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.577,
+   "lng": -100.452
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.814,
+   "lng": -100.413
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.548,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.533,
+   "lng": -100.598
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.635,
+   "lng": -100.452
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.586,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.848,
+   "lng": -100.355
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.752,
+   "lng": -100.238
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.733,
+   "lng": -100.342
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.966,
+   "lng": -100.446
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.737,
+   "lng": -100.217
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.734,
+   "lng": -100.361
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2023,
+   "severity": "fatal",
+   "lat": 37.852,
+   "lng": -100.476
+  },
+  {
+   "year": 2018,
+   "severity": "serious",
+   "lat": 37.74,
+   "lng": -100.561
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.806,
+   "lng": -100.342
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.544,
+   "lng": -100.627
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.228
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.872,
+   "lng": -100.615
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.828,
+   "lng": -100.444
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.858,
+   "lng": -100.52
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.548,
+   "lng": -100.342
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.621,
+   "lng": -100.452
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2026,
+   "severity": "serious",
+   "lat": 38.001,
+   "lng": -100.446
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.348
+  },
+  {
+   "year": 2024,
+   "severity": "fatal",
+   "lat": 37.533,
+   "lng": -100.489
+  },
+  {
+   "year": 2025,
+   "severity": "serious",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.866,
+   "lng": -100.574
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.334
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.801,
+   "lng": -100.305
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.379
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.577,
+   "lng": -100.522
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.349
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.838,
+   "lng": -100.457
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.86,
+   "lng": -100.534
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.796,
+   "lng": -100.248
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.634
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.596,
+   "lng": -100.452
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.815,
+   "lng": -100.344
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.856,
+   "lng": -100.484
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.353
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.349
+  },
+  {
+   "year": 2021,
+   "severity": "serious",
+   "lat": 37.597,
+   "lng": -100.45
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.866,
+   "lng": -100.574
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.542,
+   "lng": -100.63
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.827,
+   "lng": -100.268
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.973,
+   "lng": -100.446
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.87,
+   "lng": -100.604
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.868,
+   "lng": -100.588
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.597,
+   "lng": -100.439
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.348
+  },
+  {
+   "year": 2016,
+   "severity": "serious",
+   "lat": 37.857,
+   "lng": -100.492
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.503
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.802,
+   "lng": -100.312
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.343
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.299
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2021,
+   "severity": "other",
+   "lat": 37.737,
+   "lng": -100.38
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.237
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.914,
+   "lng": -100.446
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.874,
+   "lng": -100.63
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.505
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.347
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.439
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.872,
+   "lng": -100.616
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.345
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.348
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.861,
+   "lng": -100.319
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.828,
+   "lng": -100.444
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.929,
+   "lng": -100.446
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.628,
+   "lng": -100.47
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.632,
+   "lng": -100.234
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.541,
+   "lng": -100.634
+  },
+  {
+   "year": 2024,
+   "severity": "other",
+   "lat": 37.998,
+   "lng": -100.446
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.801,
+   "lng": -100.298
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.829,
+   "lng": -100.454
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.651
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.842,
+   "lng": -100.447
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.612,
+   "lng": -100.398
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.596
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.661,
+   "lng": -100.215
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.806,
+   "lng": -100.339
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.347
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.832,
+   "lng": -100.449
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.863,
+   "lng": -100.555
+  },
+  {
+   "year": 2026,
+   "severity": "other",
+   "lat": 37.857,
+   "lng": -100.492
+  },
+  {
+   "year": 2022,
+   "severity": "fatal",
+   "lat": 37.875,
+   "lng": -100.635
+  },
+  {
+   "year": 2016,
+   "severity": "serious",
+   "lat": 37.914,
+   "lng": -100.355
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.548,
+   "lng": -100.228
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.805,
+   "lng": -100.345
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.33
+  },
+  {
+   "year": 2019,
+   "severity": "other",
+   "lat": 37.537,
+   "lng": -100.652
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.627,
+   "lng": -100.343
+  },
+  {
+   "year": 2020,
+   "severity": "other",
+   "lat": 37.766,
+   "lng": -100.353
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.663,
+   "lng": -100.343
+  },
+  {
+   "year": 2022,
+   "severity": "other",
+   "lat": 37.617,
+   "lng": -100.379
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.611,
+   "lng": -100.402
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.819,
+   "lng": -100.431
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.563,
+   "lng": -100.561
+  },
+  {
+   "year": 2022,
+   "severity": "serious",
+   "lat": 37.554,
+   "lng": -100.589
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.799,
+   "lng": -100.277
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.577,
+   "lng": -100.521
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.635,
+   "lng": -100.452
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.567,
+   "lng": -100.551
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2018,
+   "severity": "other",
+   "lat": 37.801,
+   "lng": -100.297
+  },
+  {
+   "year": 2025,
+   "severity": "other",
+   "lat": 37.857,
+   "lng": -100.509
+  },
+  {
+   "year": 2024,
+   "severity": "serious",
+   "lat": 37.958,
+   "lng": -100.529
+  },
+  {
+   "year": 2023,
+   "severity": "fatal",
+   "lat": 37.562,
+   "lng": -100.565
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.737,
+   "lng": -100.233
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.752,
+   "lng": -100.47
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.347
+  },
+  {
+   "year": 2024,
+   "severity": "damage",
+   "lat": 37.798,
+   "lng": -100.27
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.497,
+   "lng": -100.343
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.81,
+   "lng": -100.342
+  },
+  {
+   "year": 2020,
+   "severity": "serious",
+   "lat": 37.637,
+   "lng": -100.305
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.354
+  },
+  {
+   "year": 2017,
+   "severity": "other",
+   "lat": 37.796,
+   "lng": -100.252
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.827,
+   "lng": -100.454
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.348
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.856,
+   "lng": -100.483
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.512
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.602,
+   "lng": -100.434
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.633,
+   "lng": -100.32
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.816,
+   "lng": -100.346
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.82,
+   "lng": -100.346
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.842,
+   "lng": -100.463
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.833,
+   "lng": -100.448
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.794,
+   "lng": -100.233
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.75,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.503,
+   "lng": -100.343
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.818,
+   "lng": -100.43
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.65,
+   "lng": -100.233
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.551,
+   "lng": -100.634
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.804,
+   "lng": -100.343
+  },
+  {
+   "year": 2017,
+   "severity": "damage",
+   "lat": 37.795,
+   "lng": -100.579
+  },
+  {
+   "year": 2021,
+   "severity": "damage",
+   "lat": 37.807,
+   "lng": -100.349
+  },
+  {
+   "year": 2026,
+   "severity": "damage",
+   "lat": 37.877,
+   "lng": -100.651
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.809,
+   "lng": -100.348
+  },
+  {
+   "year": 2023,
+   "severity": "other",
+   "lat": 37.807,
+   "lng": -100.349
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.8,
+   "lng": -100.288
+  },
+  {
+   "year": 2021,
+   "severity": "other",
+   "lat": 37.591,
+   "lng": -100.472
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.788,
+   "lng": -100.342
+  },
+  {
+   "year": 2016,
+   "severity": "damage",
+   "lat": 37.875,
+   "lng": -100.638
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.795,
+   "lng": -100.243
+  },
+  {
+   "year": 2023,
+   "severity": "damage",
+   "lat": 37.794,
+   "lng": -100.232
+  },
+  {
+   "year": 2016,
+   "severity": "other",
+   "lat": 37.533,
+   "lng": -100.47
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.577,
+   "lng": -100.489
+  },
+  {
+   "year": 2018,
+   "severity": "damage",
+   "lat": 37.808,
+   "lng": -100.345
+  },
+  {
+   "year": 2017,
+   "severity": "fatal",
+   "lat": 37.827,
+   "lng": -100.34
+  },
+  {
+   "year": 2019,
+   "severity": "damage",
+   "lat": 37.766,
+   "lng": -100.342
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.871,
+   "lng": -100.611
+  },
+  {
+   "year": 2020,
+   "severity": "damage",
+   "lat": 37.834,
+   "lng": -100.452
+  },
+  {
+   "year": 2025,
+   "severity": "damage",
+   "lat": 37.857,
+   "lng": -100.518
+  },
+  {
+   "year": 2022,
+   "severity": "damage",
+   "lat": 37.562,
+   "lng": -100.613
+  },
+  {
+   "year": 2017,
+   "severity": "serious",
+   "lat": 37.788,
+   "lng": -100.342
+  }
+ ]
+}

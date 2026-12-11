@@ -6,12 +6,13 @@ import {loadCrashes, mapRoads, nearestRoad, publishedObservations} from "./data.
 import {buildRoadLabels} from "../road-labels.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
-const output = process.argv[2];
+const release = process.argv[2] === "--release";
+const output = release ? resolve(dir, "../safety/index.html") : process.argv[2];
 if (!output?.endsWith(".html")) throw Error("Supply an output .html path outside the repository");
 const parent = await realpath(dirname(resolve(output)));
 const path = resolve(parent, basename(output));
 const rel = relative(resolve(dir, ".."), path);
-if (!rel.startsWith(".." + sep)) throw Error("Keep generated maps outside the repository");
+if (!release && !rel.startsWith(".." + sep)) throw Error("Keep generated maps outside the repository");
 
 const read = file => readFile(resolve(dir, file), "utf8");
 const vendor = file => read("node_modules/" + file);
@@ -26,7 +27,7 @@ for (const [name, script, license] of libraries) {
   const code = await vendor(name + "/dist/" + script);
   scripts.push("/*! " + copyright + " */\n" + code.replace(/^\/\/# sourceMappingURL=.*$/gm, ""));
 }
-scripts.push(await read("segments.js"), await read("map.js"), await read("registry.js"));
+scripts.push(await read("segments.js"), await read("map.js"), release ? (await read("registry.js")).split("function drawThumbnail")[0] + "\ncreateSafetyMap(JSON.parse(document.getElementById('snapshot').textContent));" : await read("registry.js"));
 const styles = [
   await vendor("leaflet/dist/leaflet.css"),
   await vendor("leaflet.markercluster/dist/MarkerCluster.css"),
@@ -39,16 +40,35 @@ for (const [i, feature] of collection.features.entries()) {
   const label = labels.get("ng911:" + feature.properties.NGSEGID.trim());
   roads[i].properties.display = label?.display || roads[i].properties.name;
 }
-const data = await loadCrashes();
+const data = release ? JSON.parse(await read("release.json")) : await loadCrashes();
 for (const point of data.crashes) Object.assign(point, nearestRoad(roads, point));
-const context = {window: {}};
-runInNewContext(await read("../config.js"), context);
-data.observations = await publishedObservations(collection, context.window.GRRR_CONFIG);
-const snapshot = JSON.stringify({...data, roads, junctions, asOf: new Date().toISOString().slice(0, 10)})
+let template = await read("index.html");
+if (release) {
+  // Only the reviewed public snapshot is eligible for GitHub Pages.
+  data.observations = [];
+  const byRoad = Object.create(null);
+  for (const point of data.crashes) {
+    if (point.segment == null) continue;
+    const key = "ng911:" + collection.features[point.segment].properties.NGSEGID.trim();
+    (byRoad[key] ??= []).push([point.year, point.severity, point.distance]);
+  }
+  await writeFile(resolve(dir, "../safety/by-road.json"), JSON.stringify(byRoad));
+  template = template.replace("Road network ·", "Road safety ·")
+    .replace(/<main id="registry">[\s\S]*?<main id="safety-view" hidden>/, '<main id="safety-view">')
+    .replace('href="#roads-view" hidden', 'href="../#explore"')
+    .replace('<span class="preview">Local preview</span>', "")
+    .replace("Published GRRR observations match by segment ID and include all dates.",
+      "This snapshot includes no published observations at retrieval. See the registry for current observations.");
+} else {
+  const context = {window: {}};
+  runInNewContext(await read("../config.js"), context);
+  data.observations = await publishedObservations(collection, context.window.GRRR_CONFIG);
+}
+const snapshot = JSON.stringify({roads, junctions, asOf: new Date().toISOString().slice(0, 10), ...data})
   .replaceAll("<", "\\u003c");
-const html = (await read("index.html"))
+const html = template
   .replace("/* STYLES */", () => styles.join("\n"))
   .replace("SNAPSHOT", () => snapshot)
   .replace("/* SCRIPTS */", () => scripts.join("\n;\n"));
-await writeFile(path, html, {flag: "wx"});
+await writeFile(path, html, {flag: release ? "w" : "wx"});
 console.log("Created", path, data.crashes.length, "mapped crashes and", junctions.length, "candidates");
