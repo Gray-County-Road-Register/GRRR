@@ -95,6 +95,27 @@ export function deriveIntersections(roads){
   }));
 }
 async function digest(s){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function verifyCrashHistory(bucket, manifest, features) {
+  const file = manifest?.files?.["crashes.geojson"];
+  if (!textID(file?.key) || !textID(file.sha256)) fail("Previous crash snapshot reference missing");
+  const object = await bucket.get(file.key);
+  if (!object) fail("Previous crash snapshot missing");
+  const body = await object.text();
+  if (await digest(body) !== file.sha256) fail("Previous crash snapshot checksum mismatch");
+  const prior = JSON.parse(body);
+  if (prior.type !== "FeatureCollection" || !Array.isArray(prior.features) ||
+      prior.features.length !== manifest.counts.crashes) fail("Previous crash snapshot invalid");
+
+  // ArcGIS can renumber OBJECTIDs. Compare locations by stable crash key.
+  const current = new Map(features.map(f => [f.properties.ACCIDENT_KEY, f.geometry]));
+  for (const crash of prior.features) {
+    const key = crash.properties.ACCIDENT_KEY;
+    if (!current.has(key)) fail("Historical crash key missing; manual review required");
+    if (crash.geometry !== null && current.get(key) === null) {
+      fail("Historical crash location missing; manual review required");
+    }
+  }
+}
 export async function collect(env,{get=getJSON,now=new Date(),runId=crypto.randomUUID()}={}){
   if(!env.SAFETY_ARCHIVE)fail("Private SAFETY_ARCHIVE R2 binding missing");
   const bucket=env.SAFETY_ARCHIVE;
@@ -112,6 +133,7 @@ export async function collect(env,{get=getJSON,now=new Date(),runId=crypto.rando
   if(counts.crashesGeoreferenced<Math.max(34,prev?.counts?.crashesGeoreferenced??0))fail("Georeferenced crash count regression");
   const years=[...new Set(crashes.data.features.map(f=>String(f.properties.ACC_YEAR)))].sort();
   if(!["2016","2017","2018","2019","2020"].every(y=>years.includes(y)))fail("Historical crash coverage regression");
+  if (previous) await verifyCrashHistory(bucket, prev, crashes.data.features);
   const prefix="runs/"+now.toISOString()+"/"+runId+"/";
   const payloads=[["roads.geojson",roads.data],["crashes.geojson",crashes.data],["intersection-candidates.geojson",intersections]];
   const files={};
@@ -125,7 +147,13 @@ export async function collect(env,{get=getJSON,now=new Date(),runId=crypto.rando
     limitations:["Private candidate snapshots only","2016–2020 source covers fatal and suspected serious injury crashes only; not all crashes","Non-state system includes municipal streets","Derived nodes are unverified; grade, jurisdiction, control and completeness need review","No causal or engineering determination from proximity alone"]};
   const body=JSON.stringify(manifest);
   await bucket.put(prefix+"manifest.json",body,{httpMetadata:{contentType:"application/json"}});
-  await bucket.put("latest.json",body,{httpMetadata:{contentType:"application/json"}});
+  // Publish only against the exact history checked above, including an empty archive.
+  const onlyIf = previous ? {etagMatches: previous.etag} : new Headers({"If-None-Match": "*"});
+  const published = await bucket.put("latest.json", body, {
+    onlyIf,
+    httpMetadata: {contentType: "application/json"}
+  });
+  if (published === null) fail("Latest snapshot changed during acquisition; retry from the new baseline");
   return manifest;
 }
 export default {
