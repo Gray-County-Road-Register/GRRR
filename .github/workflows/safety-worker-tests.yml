@@ -1,0 +1,19 @@
+name: Road safety worker tests
+on:
+  pull_request:
+    paths: ['safety-worker/**', '.github/workflows/safety-worker-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test safety-worker/worker.test.mjs
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund wrangler@4.173.1 miniflare@5.20261208.1
+      - run: node --test safety-worker/runtime.test.mjs
