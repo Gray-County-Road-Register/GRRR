@@ -1,7 +1,6 @@
-(() => {
+function createSafetyMap(data) {
   "use strict";
   const byId = id => document.getElementById(id);
-  const data = JSON.parse(byId("snapshot").textContent);
   const classes = {
     fatal: ["Fatal", "#aa263d"],
     serious: ["Suspected serious injury", "#d75d13"],
@@ -37,16 +36,7 @@
   byId("home").onclick = home;
   L.control.scale({metric: false}).addTo(map);
   L.control.attribution({prefix: "Leaflet"}).addAttribution("KDOT · Kansas NG911").addTo(map);
-  const towns = [
-    ["Cimarron", 37.81394, -100.34691], ["Montezuma", 37.59249, -100.45076],
-    ["Ingalls", 37.82858, -100.45332], ["Copeland", 37.54024, -100.62861],
-    ["Ensign", 37.65312, -100.23282]
-  ];
-  const townLabels = towns.map(([name, lat, lng]) =>
-    L.marker([lat, lng], {interactive: false, keyboard: false, zIndexOffset: -1000,
-      icon: L.divIcon({className: "town", html: name, iconSize: [100, 18], iconAnchor: [50, 36]})
-    }).addTo(map)
-  );
+  const townLabels = addTownLabels(map);
   // Avoid partially obscured labels as clusters split and regroup.
   function placeLabels() {
     const occupied = [...map.getContainer().querySelectorAll(".cluster,.point")]
@@ -201,4 +191,5 @@
     home();
   };
   render();
-})();
+  return map;
+}

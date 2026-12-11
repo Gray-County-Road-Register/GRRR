@@ -2,6 +2,7 @@ import {readFile, writeFile, realpath} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {dirname, resolve, basename, relative, sep} from "node:path";
 import {loadCrashes, mapRoads, nearestRoad} from "./data.mjs";
+import {buildRoadLabels} from "../road-labels.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const output = process.argv[2];
@@ -24,13 +25,19 @@ for (const [name, script, license] of libraries) {
   const code = await vendor(name + "/dist/" + script);
   scripts.push("/*! " + copyright + " */\n" + code.replace(/^\/\/# sourceMappingURL=.*$/gm, ""));
 }
-scripts.push(await read("map.js"));
+scripts.push(await read("map.js"), await read("registry.js"));
 const styles = [
   await vendor("leaflet/dist/leaflet.css"),
   await vendor("leaflet.markercluster/dist/MarkerCluster.css"),
   await read("map.css")
 ];
-const {roads, junctions} = mapRoads(JSON.parse(await read("../data/gray-roads.geojson")));
+const collection = JSON.parse(await read("../data/gray-roads.geojson"));
+const {roads, junctions} = mapRoads(collection);
+const labels = buildRoadLabels(collection.features);
+for (const [i, feature] of collection.features.entries()) {
+  const label = labels.get("ng911:" + feature.properties.NGSEGID.trim());
+  roads[i].properties.display = label?.display || roads[i].properties.name;
+}
 const data = await loadCrashes();
 for (const point of data.crashes) point.road = nearestRoad(roads, point);
 const snapshot = JSON.stringify({...data, roads, junctions, asOf: new Date().toISOString().slice(0, 10)})

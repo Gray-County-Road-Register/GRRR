@@ -4,12 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
-<title>Road safety · Gray County Road Registry</title>
+<title>Road network · Gray County Road Registry</title>
 <style>/* STYLES */</style>
 </head>
 <body>
-<header><div class="brand"><b>GRRR</b><span>Gray County Road Registry</span></div><span class="preview">Local preview</span></header>
-<main>
+<header><div class="brand"><b>GRRR</b><span>Gray County Road Registry</span></div><a id="back" href="#roads-view" hidden>← Back to roads</a><span class="preview">Local preview</span></header>
+<main id="registry">
+  <div class="stage">
+    <div id="network" aria-label="Gray County road network" tabindex="0"></div>
+    <button id="fit-roads" class="fit" type="button">County view</button>
+    <div class="caption"><span id="road-count"></span><span>Choose a road to inspect it</span></div>
+  </div>
+  <aside>
+    <h1>Road network</h1>
+    <p class="county">Gray County, Kansas</p>
+    <div class="finder">
+      <label for="search">Find a road</label>
+      <input type="search" id="search" placeholder="Road or cross-street name">
+      <select size="5" id="sections" aria-label="Road sections"></select>
+      <p id="selection" role="status"></p>
+    </div>
+    <a id="safety-link" href="#safety">
+      <canvas width="660" height="282" aria-hidden="true"></canvas>
+      <div class="card-body">
+        <strong>Road safety map</strong>
+        <span id="card-caption"></span>
+        <span class="open-map">Open safety map <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+  </aside>
+</main>
+<main id="safety-view" hidden>
 <aside>
   <div class="title"><h1>Road safety</h1><p id="subtitle"></p></div>
   <div class="summary"><div><strong id="total"></strong><span>Mapped crashes</span></div><div><strong id="junction-total"></strong><span>Candidate junctions</span></div></div>
@@ -38,7 +63,7 @@
 </aside>
 <div class="stage">
   <div id="map" aria-label="Interactive Gray County road safety map" tabindex="0"></div>
-  <button id="home" title="Fit Gray County roads">County view</button>
+  <button id="home" class="fit" title="Fit Gray County roads">County view</button>
   <div class="caption"><span id="status" role="status"></span><span id="tip"></span></div>
 </div>
 </main>

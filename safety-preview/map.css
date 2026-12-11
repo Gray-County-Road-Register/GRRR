@@ -40,8 +40,28 @@ input{width:17px;height:17px;accent-color:var(--pine);margin:0}
 summary{cursor:pointer;font-size:14px}
 details p{margin:9px 0}
 .stage{position:relative;display:flex;min-height:0;flex-direction:column}
-#map{flex:1;background-color:#eef1e7;background-image:linear-gradient(#dfe7dc80 1px,transparent 1px),linear-gradient(90deg,#dfe7dc80 1px,transparent 1px);background-size:52px 52px;font-family:inherit}
-#home{position:absolute;z-index:500;right:15px;top:15px;padding:10px 14px;border:1px solid #b4c1b4;border-radius:6px;background:#fffef9;box-shadow:0 2px 7px #153d3420}
+#map,#network{flex:1;background-color:#eef1e7;background-image:linear-gradient(#dfe7dc80 1px,transparent 1px),linear-gradient(90deg,#dfe7dc80 1px,transparent 1px);background-size:52px 52px;font-family:inherit}
+.fit{position:absolute;z-index:500;right:15px;top:15px;padding:10px 14px;border:1px solid #b4c1b4;border-radius:6px;background:#fffef9;box-shadow:0 2px 7px #153d3420}
+[hidden]{display:none!important}
+#back{margin-left:auto;margin-right:22px;color:white;font-weight:600;text-underline-offset:4px}
+#registry{grid-template-columns:1fr 340px}
+#registry aside{border:0;border-left:1px solid var(--edge)}
+.county,#selection{color:#506358;font-size:14px;margin-top:6px}
+.finder{margin:20px 0;border-top:1px solid var(--edge);padding-top:16px}
+.finder label{font-weight:700}
+#search,#sections{width:100%;padding:9px;border:1px solid #a8b8ac;border-radius:6px;margin-top:8px;background:white;color:#233b33;font:inherit}
+#search{min-height:42px}
+#sections{padding:4px;font-size:14px;overflow-x:auto}
+#sections option{padding:6px}
+#selection{overflow-wrap:anywhere}
+#safety-link{display:block;overflow:hidden;color:var(--pine);border:1px solid #abbfae;border-radius:10px;text-decoration:none;background:#f6f8f0;box-shadow:0 2px 5px #153d340e}
+#safety-link:hover,#safety-link:focus-visible{outline:2px solid #34755b;outline-offset:2px}
+#safety-link canvas{display:block;width:100%;height:auto}
+.card-body{display:grid;gap:4px;padding:13px 16px 15px}
+.card-body strong{font-size:19px}
+#card-caption{font-size:13px;color:#4a6054;text-wrap:balance}
+.open-map{font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.open-map span{font-size:21px;line-height:1}
 .caption{padding:12px 18px;background:#fffef9;gap:8px;font-size:13px;border-top:1px solid var(--edge)}
 #status{font-weight:700}
 #tip{color:#53655a}
@@ -56,6 +76,13 @@ details p{margin:9px 0}
 .fact p:last-child{font-size:12px;color:#53655a}
 .leaflet-control-attribution{font-size:10px}
 @media(max-width:760px){
+  #registry aside{display:flex;flex-direction:column;border:0}
+  #registry .stage{position:relative}
+  #safety-link{order:-1;display:grid;grid-template-columns:32% 1fr;margin-bottom:18px}
+  #safety-link canvas{height:100%;object-fit:cover}
+  .card-body{padding:10px 12px}.card-body strong{font-size:17px}
+  #back{font-size:13px;margin-right:0}
+  header:has(#back:not([hidden])) .preview{display:none}
   header{padding:0 14px;height:48px}
   .brand{gap:10px;font-size:12px}.brand b{font-size:19px}.preview{font-size:11px;padding:3px 6px}
   main{display:flex;flex-direction:column;height:auto}

@@ -12,7 +12,9 @@ npm test --prefix safety-preview
 node safety-preview/build.mjs ../GRRR-Road-Safety-Preview.html
 ```
 
-Open the HTML file in a browser. Select a cluster to zoom, then select a point for its year, severity, approximate location and nearest road and junction. Use the year bars or selector and severity checkboxes to filter both markers and heatmap. Enable **Candidate intersections** to see road names, approaches and the count of filtered crashes within 250 m. The count is proximity to a rounded point and can include a crash near more than one junction. Heat intensity varies by zoom and does not account for traffic volume.
+Open the HTML file in a browser. The initial road network view previews GRRR's road search and section selector. Select the **Road safety map** thumbnail in the right pane (below the map on phones) to open the separate safety view. **Back to roads** restores your road selection. The two maps keep independent zoom and filter state while the file is open. Append `#safety` to jump directly to safety.
+
+Select a cluster to zoom, then select a point for its year, severity, approximate location and nearest road and junction. Use the year bars or selector and severity checkboxes to filter both markers and heatmap. Enable **Candidate intersections** to see road names, approaches and the count of filtered crashes within 250 m. The count is proximity to a rounded point and can include a crash near more than one junction. Heat intensity varies by zoom and does not account for traffic volume.
 
 ## Gray County source check · December 11, 2026 UTC
 
