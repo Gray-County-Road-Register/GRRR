@@ -1,7 +1,7 @@
 // Private, scheduled source acquisition. No public API or database mutation.
-export const ROAD_ITEM = "a922f0fa907845a19c4e664055347c61";
-export const ROAD_LAYER = "https://services6.arcgis.com/7XhimSpf8B7lHIMy/arcgis/rest/services/RoadCenterline_NG911_GCS/FeatureServer/0";
-export const CRASH_LAYER = "https://services1.arcgis.com/q2CglofYX6ACNEeu/ArcGIS/rest/services/Highest_Severity_by_Crash/FeatureServer/1";
+const ROAD_ITEM = "a922f0fa907845a19c4e664055347c61";
+const ROAD_LAYER = "https://services6.arcgis.com/7XhimSpf8B7lHIMy/arcgis/rest/services/RoadCenterline_NG911_GCS/FeatureServer/0";
+const CRASH_LAYER = "https://services1.arcgis.com/q2CglofYX6ACNEeu/ArcGIS/rest/services/Highest_Severity_by_Crash/FeatureServer/1";
 const ROAD_WHERE = "UPPER(COUNTY_L) IN ('GRAY','GRAY COUNTY') OR UPPER(COUNTY_R) IN ('GRAY','GRAY COUNTY')";
 const CRASH_WHERE = "UPPER(ACC_COUNTY) = 'GRAY'";
 const ROAD_FIELDS = ["NGSEGID","COUNTY_L","COUNTY_R","LABEL","RD","SURFACE","STATUS","RDCLASS","MUNI_L","MUNI_R","SPDLIMIT","TRAVEL","ELEV_F","ELEV_T","LRSKEY","L_UPDATE","NGKSSEGID"];

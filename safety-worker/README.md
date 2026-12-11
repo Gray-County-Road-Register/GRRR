@@ -13,6 +13,16 @@ A separate scheduled Cloudflare Worker, independent of the intake gateway. No pu
 ## Intersection candidates
 Exact shared endpoint after rounding coordinates to 7 decimal places in WGS84, at least three legs and two distinct segment IDs. Baseline analysis of the repository snapshot yielded 954 candidates (463 three-leg, 478 four-leg, 13 five-leg); after the duplicate-vertex fix (3 segments end in a repeated vertex) the live 2026-12-11 acquisition yields 955 (463 three-leg, 479 four-leg, 13 five-leg). This is not a surveyed inventory. NG911 topology can include grade-separated crossings; proximity is not proof of an intersection or crash causation. Interior crossings, imperfectly snapped endpoints, missing roads, actual traffic control and ownership require separate verification. Do not treat the reported crash city as a municipal boundary; use authoritative municipal polygons and jurisdiction records before rural classification.
 
+## Local runtime check
+
+Run these commands from the repository root with Node 22. The second suite loads the configured entry module in workerd, intercepts ArcGIS requests with synthetic features and checks the scheduled run's manifest in temporary local R2.
+
+```sh
+node --test safety-worker/worker.test.mjs
+npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund wrangler@4.173.1 miniflare@5.20261208.1
+node --test safety-worker/runtime.test.mjs
+```
+
 ## Acceptance and deployment
 1. Run `node --test safety-worker/worker.test.mjs` with Node 22. Confirm live source identity, schema, counts, all returned IDs, historical coverage, null coordinates and the known upload. Review privacy/data terms and candidate limitations.
 2. Provision private R2 bucket `grrr-road-safety-private` within the GRRR Cloudflare account. Keep R2 public access disabled, no public route. Do not reuse the intake gateway's credentials.
