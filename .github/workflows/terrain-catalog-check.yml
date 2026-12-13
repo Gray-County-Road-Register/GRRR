@@ -36,7 +36,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install bounded raster inspection dependencies
-        run: python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6
       - name: Run pilot fixtures
         run: python safety-preview/terrain-pilot-test.py
       - name: Acquire and validate a single public DEM pilot
