@@ -1,6 +1,6 @@
 // Screening-only straight-ray kernel. Distances and elevations are metres.
 // Caller must supply terrain/obstacle bounds sampled in a common projected CRS
-// and vertical datum, including endpoint samples and cell/feature intersections.
+// and vertical datum, with separately established endpoint elevations and cell/feature intersections.
 // No claim of surveyed clearance or design compliance is made.
 export function screenRay({lengthM, eyeZ, targetZ, samples, maxGapM, clearanceToleranceM = 0}) {
   const finite = Number.isFinite;
