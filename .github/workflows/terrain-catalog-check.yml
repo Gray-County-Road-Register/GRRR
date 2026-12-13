@@ -1,0 +1,29 @@
+name: Terrain catalog check
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/terrain-catalog.mjs'
+      - 'safety-preview/terrain-catalog.test.mjs'
+      - '.github/workflows/terrain-catalog-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test safety-preview/terrain-catalog.test.mjs
+      - name: Query public terrain product catalog (metadata only)
+        run: node safety-preview/terrain-catalog.mjs > "$RUNNER_TEMP/gray-terrain-candidates.json"
+      - name: Summarize candidate inventory
+        run: node -e 'const m=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/gray-terrain-candidates.json")); console.log("Catalog candidates:",m.total,"Coverage verified:",m.coverageVerified)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-terrain-candidates
+          path: ${{ runner.temp }}/gray-terrain-candidates.json
+          retention-days: 7
