@@ -4,6 +4,8 @@ on:
     paths:
       - 'safety-preview/terrain-catalog.mjs'
       - 'safety-preview/terrain-catalog.test.mjs'
+      - 'safety-preview/county-terrain-inventory.mjs'
+      - 'safety-preview/county-terrain-inventory.test.mjs'
       - '.github/workflows/terrain-catalog-check.yml'
   workflow_dispatch:
 permissions:
@@ -17,11 +19,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test safety-preview/terrain-catalog.test.mjs
+      - run: node --test safety-preview/terrain-catalog.test.mjs safety-preview/county-terrain-inventory.test.mjs
       - name: Query public terrain product catalog (metadata only)
-        run: node safety-preview/terrain-catalog.mjs > "$RUNNER_TEMP/gray-terrain-candidates.json"
+        run: node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/gray-terrain-candidates.json"
       - name: Summarize candidate inventory
-        run: node -e 'const m=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/gray-terrain-candidates.json")); console.log("Catalog candidates:",m.total,"Coverage verified:",m.coverageVerified)'
+        run: node -e 'const m=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/gray-terrain-candidates.json")); console.log("County bounds:",JSON.stringify(m.countyBoundary.bounds),"Boundary SHA256:",m.countyBoundary.sha256,"Catalog candidates:",m.total,"Rectangle screen:",JSON.stringify(m.coverageScreen),"Raster coverage verified:",m.coverageVerified); console.log("Metadata URLs:",m.products.filter(p=>p.metadataURL).length)'
       - uses: actions/upload-artifact@v4
         with:
           name: gray-terrain-candidates
