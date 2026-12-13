@@ -6,6 +6,8 @@ on:
       - 'safety-preview/terrain-catalog.test.mjs'
       - 'safety-preview/county-terrain-inventory.mjs'
       - 'safety-preview/county-terrain-inventory.test.mjs'
+      - 'safety-preview/terrain-pilot.py'
+      - 'safety-preview/terrain-pilot-test.py'
       - '.github/workflows/terrain-catalog-check.yml'
   workflow_dispatch:
 permissions:
@@ -13,7 +15,7 @@ permissions:
 jobs:
   catalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,4 +30,23 @@ jobs:
         with:
           name: gray-terrain-candidates
           path: ${{ runner.temp }}/gray-terrain-candidates.json
+          retention-days: 7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install bounded raster inspection dependencies
+        run: python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6
+      - name: Run pilot fixtures
+        run: python safety-preview/terrain-pilot-test.py
+      - name: Acquire and validate a single public DEM pilot
+        run: |
+          python safety-preview/terrain-pilot.py "$RUNNER_TEMP/gray-terrain-candidates.json" "$RUNNER_TEMP/gray-terrain-pilot" > "$RUNNER_TEMP/gray-terrain-pilot-report.json"
+          cat "$RUNNER_TEMP/gray-terrain-pilot-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-terrain-pilot-evidence
+          path: |
+            ${{ runner.temp }}/gray-terrain-pilot-report.json
+            ${{ runner.temp }}/gray-terrain-pilot/metadata.xml
           retention-days: 7
