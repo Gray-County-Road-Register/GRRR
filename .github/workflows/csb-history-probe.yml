@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'safety-preview/csb-history-probe.py'
+      - 'safety-preview/csb-county.py'
       - '.github/workflows/csb-history-probe.yml'
 permissions:
   contents: read
@@ -24,4 +25,52 @@ jobs:
         with:
           name: csb-history-probe
           path: ${{ runner.temp }}/csb-history-probe.json
+          retention-days: 7
+
+  historical-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [2015, 2017]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python safety-preview/csb-county.py --test
+      - name: Acquire historical county-attributed polygons
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          python safety-preview/csb-county.py "$RUNNER_TEMP/gray-csb-$EDITION" --edition "$EDITION" > "$RUNNER_TEMP/gray-csb-$EDITION-report.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-"+os.environ["EDITION"]+"-report.json")); r.pop("files"); print(json.dumps(r,indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-csb-${{ matrix.edition }}
+          path: |
+            ${{ runner.temp }}/gray-csb-${{ matrix.edition }}/
+            ${{ runner.temp }}/gray-csb-${{ matrix.edition }}-report.json
+          retention-days: 7
+  envelope-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Derive current county envelope and acquire candidate polygons
+        run: |
+          python safety-preview/csb-history-probe.py > "$RUNNER_TEMP/csb-envelope.json"
+          python -c 'import json,os,sys,subprocess; p=os.environ["RUNNER_TEMP"]; b=json.load(open(p+"/csb-envelope.json"))["acquisitionEnvelopeDegrees"]; subprocess.run([sys.executable,"safety-preview/csb-county.py",p+"/gray-csb-envelope","--envelope",*map(str,b)],check=True)' > "$RUNNER_TEMP/gray-csb-envelope-report.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-envelope-report.json")); r.pop("files"); print(json.dumps(r,indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-csb-envelope
+          path: |
+            ${{ runner.temp }}/csb-envelope.json
+            ${{ runner.temp }}/gray-csb-envelope/
+            ${{ runner.temp }}/gray-csb-envelope-report.json
           retention-days: 7
