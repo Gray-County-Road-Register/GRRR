@@ -25,11 +25,11 @@ BASE = ("https://data.nass.usda.gov/sites/default/files/Statistics_by_State/"
         "Kansas/Publications/Crop_Progress_and_Condition/")
 
 
-def fetch_evidence(pilot):
+def fetch_evidence(pilot, tables=TABLES):
     from pypdf import PdfReader
     evidence = pilot.load_evidence()
     rows = []
-    for week, label, expected in TABLES:
+    for week, label, expected in tables:
         end = date.fromisoformat(week)
         pub = end + timedelta(days=1)
         url = f"{BASE}{end.year}/KS-weekly{pub:%m%d}.pdf"

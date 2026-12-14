@@ -1,0 +1,185 @@
+"""Five-tile raw terrain and crop diagnostics. Never assign heights to real corners."""
+from collections import Counter
+from hashlib import sha256, file_digest
+import importlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import numpy as np
+
+from context import native_window, verified_tiles
+from corners import identify, paired, RADIUS
+from panel import get_inputs, operation, project
+from pilot import configure_grid
+from rotation import fraction, YEARS
+from stage import PINS, ROOT, extract
+
+CATALOG = {"artifact":16703359631,"run":49181879573,
+           "sha256":"a834e8c3b5c6073acc3853a5115bb2548b5f87b7bda0f4838ee4f04906f7361d"}
+CENTRAL = PINS["dem"]
+PROJECT = "KS_StatewideFordGray_2018_A18"
+CAP = 256*1024**2
+POSITIONS = {"north":(.5,.8),"east":(.8,.5),"south":(.5,.2),"west":(.2,.5)}
+KINDS = ("middleHigher","middleLower","other","unknown")
+
+
+def stage_catalog(folder):
+    data = subprocess.check_output(["gh","api",
+        f"repos/Gray-County-Road-Register/GRRR/actions/artifacts/{CATALOG['artifact']}/zip"],
+        timeout=60)
+    extract(data,CATALOG,folder)
+
+
+def choose(catalog):
+    """Pick by geography alone, inside the county bounding box and same project."""
+    if (catalog["countyFips"]!="20069" or catalog["total"]!=len(catalog["products"]) or
+            len(set(p["sourceId"] for p in catalog["products"]))!=catalog["total"]):
+        raise ValueError("Incomplete county inventory")
+    w,s,e,n = catalog["countyBoundary"]["bounds"]
+    if not -101<w<e<-99.9 or not 37.3<s<n<38.1:
+        raise ValueError("Unexpected county extent")
+    eligible = {}
+    for p in catalog["products"]:
+        url = p["downloadURL"]
+        if (not url.endswith(PROJECT+".tif") or "/Projects/"+PROJECT+"/" not in url or
+                type(p["sizeInBytes"])!=int or not 0<p["sizeInBytes"]<=CAP):
+            continue
+        a,b,c,d = p["bounds"]
+        u,v = ((a+c)/2-w)/(e-w), ((b+d)/2-s)/(n-s)
+        if 0<=u<=1 and 0<=v<=1:
+            eligible[p["sourceId"]] = (p,u,v)
+    central = eligible.pop(CENTRAL["sourceId"])[0]
+    if central["downloadURL"]!=CENTRAL["url"] or central["sizeInBytes"]!=CENTRAL["bytes"]:
+        raise ValueError("Reference tile mismatch")
+    picks = {"center":central}
+    for name,(tx,ty) in POSITIONS.items():
+        matches = sorted(((u-tx)**2+(v-ty)**2,k) for k,(_,u,v) in eligible.items())
+        if not matches or matches[0][0]>.25**2:
+            raise ValueError("No bounded same-project sample for "+name)
+        picks[name] = eligible.pop(matches[0][1])[0]
+    return picks
+
+
+def verified_path(folder, name, p, reader, pinned):
+    path = folder/(name+".tif")
+    if not path.exists():
+        reader.fetch_asset(p["downloadURL"],path,p["sizeInBytes"])
+    if not 0<path.stat().st_size==p["sizeInBytes"]<=CAP:
+        raise ValueError("Unexpected tile size")
+    with path.open("rb") as stream:
+        digest = file_digest(stream,"sha256").hexdigest()
+    descriptor = dict(sourceId=p["sourceId"],url=p["downloadURL"],bytes=p["sizeInBytes"],sha256=digest)
+    if ((name=="center" and digest!=CENTRAL["sha256"]) or
+            (pinned is not None and descriptor!=pinned[name]["source"])):
+        raise ValueError("Terrain digest or source changed")
+    return path,descriptor
+
+
+def select_nodes(xy, nodes, bounds, seen):
+    left,bottom,right,top = bounds
+    chosen = [i for i,(x,y) in enumerate(xy)
+              if left+300<=x<=right-300 and bottom+300<=y<=top-300
+              and nodes[i]["grade"]=="unverified" and len(nodes[i]["legs"]) in (3,4)]
+    if not 1<=len(chosen)<=100 or seen.intersection(chosen):
+        raise ValueError("Empty, oversized or duplicated terrain sample")
+    seen.update(chosen)
+    return chosen
+
+
+def sample(folder, inputs, picks, pinned):
+    import rasterio
+    reader = importlib.import_module("terrain-pilot")
+    profile = importlib.import_module("terrain-profile").pixel_profile
+    datum = importlib.import_module("spatial-reference")
+    tr,op = operation(CENTRAL["nativeEPSG"])
+    crop,crs = operation(5070)
+    xy = project(tr,[node["xy"] for node in inputs["nodes"]])
+    tiles,points,kinds,seen = {},[],[],set()
+    for name,p in picks.items():
+        path,src = verified_path(folder,name,p,reader,pinned)
+        print("Source",name,json.dumps(src),flush=True)
+        with rasterio.open(path) as ds:
+            if (ds.driver!="GTiff" or ds.crs.to_epsg()!=CENTRAL["nativeEPSG"] or
+                    ds.width*ds.height>reader.MAX_PIXELS or ds.count!=1 or
+                    ds.scales!=(1.0,) or ds.offsets!=(0.0,)):
+                raise ValueError("Unexpected terrain product")
+            _,gate = datum.evaluate_manifest(dict(nativeHorizontalEPSG=ds.crs.to_epsg(),
+                       documentedHorizontalEPSG=CENTRAL["reportedEPSG"],containsElevations=True),.25)
+            if gate["status"]!="blocked":
+                raise ValueError("Re-review reference before proceeding")
+            idx = select_nodes(xy,inputs["nodes"],ds.bounds,seen)
+            centers,types,audit = identify(inputs,idx,tr,crop,lambda a,b:profile(ds,a,b))
+            tiles[name] = {"source":src,"geometry":audit,"datum":gate,"patterns":dict(Counter(types)),
+                           "bounds":list(ds.bounds),"bandUnit":ds.units[0]}
+            points.extend(centers)
+            kinds.extend(types)
+    return tiles,points,kinds,op,crs
+
+
+def majority(kinds,windows,year):
+    """Corn only. Never transfer district timing to a different crop."""
+    result = {}
+    for k in KINDS:
+        cells = [windows[year,i] for i,v in enumerate(kinds) if v==k]
+        count = robust = missing = 0
+        for w in cells:
+            x = fraction(w,(1,))
+            if x is None:
+                missing+=1
+            elif x>=.5:
+                count+=1
+                if x-1/w["centers"]>=.5-1e-12:
+                    robust+=1
+        result[k] = {"atLeastHalfCorn":count,"afterOnePixel":robust,"missing":missing}
+    return result
+
+
+def run(folder,wp1):
+    sys.path.insert(0,str(wp1/"safety-preview"))
+    catalog = json.loads((folder/"gray-terrain-candidates.json").read_text())
+    picks = choose(catalog)
+    grid = configure_grid(folder)
+    ref = ROOT/"terrain-sample-reference.json"
+    frozen = json.loads(ref.read_text()) if ref.exists() else None
+    inputs = get_inputs()
+    tiles,points,kinds,op,crs = sample(folder,inputs,picks,frozen["tiles"] if frozen else None)
+    windows,sources = {},[]
+    for year in YEARS:
+        data,res,source = verified_tiles(folder,year)
+        if res!=(10 if year>=2024 else 30):
+            raise ValueError("Unexpected crop resolution")
+        sources.append(source["manifestSHA256"])
+        for i,p in enumerate(points):
+            windows[year,i] = native_window(data,p,res,RADIUS)
+        del data
+    original = json.loads((ROOT/"rotation-reference.json").read_text())["corners"]
+    count = sum(tiles["center"]["patterns"].values())
+    if (tiles["center"]["geometry"]!=original["geometry"] or
+            paired(kinds[:count],windows)!=original["byProfile"]):
+        raise ValueError("Failed to reproduce original tile")
+    metrics = {"byProfile":paired(kinds,windows),"onePixel":paired(kinds,windows,True),
+               "corn":{str(y):majority(kinds,windows,y) for y in (2024,2025)}}
+    report = {"catalog":CATALOG,"tiles":tiles,"metrics":metrics,
+              "roadsSHA256":inputs["source"]["roadsSHA256"],"rasterManifests":sources,
+              "grid":grid,"terrainCRS":op,"cropCRS":crs,"clearance":None,"crashJoin":False}
+    if frozen and any(report[k]!=frozen[k] for k in
+                      ("tiles","metrics","roadsSHA256","catalog","rasterManifests")):
+        raise ValueError("Terrain evidence changed")
+    for name,t in tiles.items():
+        print("Tile",name,json.dumps(t,allow_nan=False))
+    print("Patterns",json.dumps(metrics,allow_nan=False))
+    blob = json.dumps(report,indent=2,allow_nan=False)+"\n"
+    (folder/"terrain-sample.json").write_text(blob)
+    print("Terrain sample digest",sha256(blob.encode()).hexdigest())
+
+
+if __name__=="__main__":
+    folder = Path(sys.argv[1]).resolve()
+    if folder.is_relative_to(ROOT.parents[1]) or not folder.is_dir():
+        raise ValueError("Use temporary staging outside repository")
+    if sys.argv[2]=="--catalog":
+        stage_catalog(folder)
+    else:
+        run(folder,Path(sys.argv[2]))
