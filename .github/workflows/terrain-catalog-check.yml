@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        year: [2009, 2010, 2011, 2012, 2013, 2014, 2016]
+        year: [2017, 2018, 2019, 2020, 2021, 2022]
       max-parallel: 2
     steps:
       - uses: actions/checkout@v4
@@ -144,7 +144,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        year: [2009, 2010, 2011, 2012, 2013, 2014, 2016]
+        year: [2017, 2018, 2019, 2020, 2021, 2022]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
