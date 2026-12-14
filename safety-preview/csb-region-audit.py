@@ -15,7 +15,7 @@ from pathlib import Path
 
 from pyproj import CRS, network, datadir, __version__, proj_version_str
 from pyproj.transformer import TransformerGroup, AreaOfInterest
-from shapely import segmentize
+from shapely import segmentize, union_all, geos_version_string
 from shapely.geometry import shape, box, Polygon
 from shapely.ops import transform
 
@@ -99,7 +99,9 @@ def boundary_mask(doc, acquisition_bounds):
         "regionalBufferM": BUFFER_M, "engineeringValidated": False}
 
 
-def classify(rings, county, buffered):
+def classify(rings, county, buffered, coverage=None):
+    # Optional collection of positive-area clips for the regional union audit.
+    # No repaired geometry or source replacement is produced.
     try:
         g = topology.native_polygon(rings)
     except ValueError:
@@ -110,14 +112,53 @@ def classify(rings, county, buffered):
             raise ValueError("Cannot bound quarantined geometry")
         xs, ys = zip(*pts)
         bounds = box(min(xs), min(ys), max(xs), max(ys))
+        if coverage is not None:
+            for label, mask in (("county", county), ("buffer", buffered)):
+                clip = bounds.intersection(mask)
+                if clip.area > 0:
+                    coverage[label]["quarantine"].append(clip)
         return {"status": "quarantined", "mayIntersectCounty": bounds.intersects(county),
                 "mayIntersectBuffer": bounds.intersects(buffered)}
-    a = g.intersection(county).area
-    b = g.intersection(buffered).area
+    gc, gb = g.intersection(county), g.intersection(buffered)
+    a, b = gc.area, gb.area
+    if coverage is not None:
+        for label, clip in (("county", gc), ("buffer", gb)):
+            if clip.area > 0:
+                coverage[label]["valid"].append(clip)
     if not 0 <= a <= b + 1e-6 or b > g.area + 1e-6:
         raise ValueError("Inconsistent intersection areas")
     return {"status": "valid", "countyAreaM2": a, "bufferAreaM2": b,
             "touchesCounty": g.intersects(county), "touchesBuffer": g.intersects(buffered)}
+
+
+def coverage_metrics(mask, clips):
+    """Area accounting for model polygons, not physical crop coverage.
+
+    Sum-minus-union is excess multiplicity, not the footprint of overlaps.
+    Invalid envelopes are a potential omitted modeled area only; not a
+    positional uncertainty interval or bound on actual agricultural land.
+    """
+    total = math.fsum(g.area for g in clips["valid"])
+    valid = union_all(clips["valid"])
+    envelopes = union_all(clips["quarantine"])
+    extra = envelopes.difference(valid)
+    area, union, q, outside = mask.area, valid.area, envelopes.area, extra.area
+    tolerance = max(1e-6, area * 1e-9)
+    if not all(math.isfinite(v) and v >= 0 for v in (total, area, union, q, outside)):
+        raise ValueError("Nonfinite or negative coverage area")
+    if area <= 0 or union > min(total, area) + tolerance or q > area + tolerance or outside > min(q, area-union) + tolerance:
+        raise ValueError("Inconsistent model union accounting")
+    if not valid.is_valid or not envelopes.is_valid or not extra.is_valid:
+        raise ValueError("Invalid derived coverage geometry")
+    return {"maskAreaM2": area, "sumValidClipsM2": total,
+            "validModelUnionM2": union,
+            "excessMultiplicityAreaM2": max(0., total-union),
+            "notInValidModelUnionM2": max(0., area-union),
+            "quarantineEnvelopeUnionM2": q,
+            "quarantineEnvelopeOutsideValidUnionM2": outside,
+            "outsideBothModelUnionAndQuarantineEnvelopesM2": max(0., area-union-outside),
+            "validModelUnionFraction": min(1., union/area),
+            "actualCropCoverageVerified": False}
 
 
 def run(root, report, expected_boundary_hash, grid_dir):
@@ -143,12 +184,13 @@ def run(root, report, expected_boundary_hash, grid_dir):
                   outsideBuffer=0, additionalNonAttributedPositiveCounty=0,
                   quarantined=0, quarantineMayIntersectCounty=0, quarantineMayIntersectBuffer=0)
     areas_c, areas_b, quarantine_ids = [], [], []
+    coverage = {label: {"valid": [], "quarantine": []} for label in ("county", "buffer")}
     for entry in report["files"]:
         if not entry["file"].startswith("page-"):
             continue
         page = topology.verify_file(root,entry)
         for f in page["features"]:
-            r = classify(f["geometry"]["rings"],county,buffered)
+            r = classify(f["geometry"]["rings"],county,buffered,coverage)
             if r["status"] == "quarantined":
                 counts["quarantined"] += 1
                 counts["quarantineMayIntersectCounty"] += r["mayIntersectCounty"]
@@ -174,6 +216,12 @@ def run(root, report, expected_boundary_hash, grid_dir):
             "counts":counts,"sumClippedCountyAreaM2":math.fsum(areas_c),
             "sumClippedBufferAreaM2":math.fsum(areas_b),
             "areasAreSumsNotUnionOrCoverage":True,
+            "modelCoverageAccounting": {
+                "county": coverage_metrics(county, coverage["county"]),
+                "buffer": coverage_metrics(buffered, coverage["buffer"]),
+                "geosVersion": geos_version_string,
+                "interpretation": "CSB model union, not observed crop coverage; excess multiplicity is not overlap footprint; quarantine envelopes are not repaired geometry"
+            },
             "quarantine":quarantine_ids,"countyCoverageVerified":False,
             "engineeringValidated":False,"geometryRepaired":False,
             "status":"regional-mask-intersection-audit-only"}
@@ -217,6 +265,36 @@ class Tests(unittest.TestCase):
         self.assertEqual(r["status"],"quarantined")
         self.assertTrue(r["mayIntersectCounty"])
         self.assertNotIn("countyAreaM2",r)
+
+    def test_union_counts_overlap_only_once_and_quarantine_once(self):
+        clips = {"valid":[box(0,0,6,10),box(4,0,8,10)],
+                 "quarantine":[box(7,0,10,10),box(9,0,10,10)]}
+        r = coverage_metrics(self.county, clips)
+        self.assertEqual(r["sumValidClipsM2"],100)
+        self.assertEqual(r["validModelUnionM2"],80)
+        self.assertEqual(r["excessMultiplicityAreaM2"],20)
+        self.assertEqual(r["quarantineEnvelopeUnionM2"],30)
+        self.assertEqual(r["quarantineEnvelopeOutsideValidUnionM2"],20)
+        self.assertEqual(r["outsideBothModelUnionAndQuarantineEnvelopesM2"],0)
+        self.assertFalse(r["actualCropCoverageVerified"])
+
+    def test_coverage_empty_and_hole(self):
+        r = coverage_metrics(self.county, {"valid":[], "quarantine":[]})
+        self.assertEqual(r["notInValidModelUnionM2"],100)
+        self.assertEqual(r["outsideBothModelUnionAndQuarantineEnvelopesM2"],100)
+        clips = {label: {"valid":[], "quarantine":[]} for label in ("county","buffer")}
+        classify([self.ring(0,0,10,10),list(reversed(self.ring(2,2,8,8)))],
+                 self.county,self.buffer,clips)
+        r = coverage_metrics(self.county,clips["county"])
+        self.assertEqual(r["validModelUnionM2"],64)
+        self.assertEqual(r["notInValidModelUnionM2"],36)
+
+    def test_quarantine_envelope_clipped_not_repaired(self):
+        clips = {label: {"valid":[], "quarantine":[]} for label in ("county","buffer")}
+        classify([[[5,5],[15,15],[5,15],[15,5],[5,5]]],self.county,self.buffer,clips)
+        r = coverage_metrics(self.county,clips["county"])
+        self.assertEqual(r["validModelUnionM2"],0)
+        self.assertEqual(r["quarantineEnvelopeOutsideValidUnionM2"],25)
 
     def test_outside_invalid_envelope(self):
         r=classify([[[20,20],[30,30],[20,30],[30,20],[20,20]]],self.county,self.buffer)
