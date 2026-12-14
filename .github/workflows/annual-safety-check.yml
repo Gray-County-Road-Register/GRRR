@@ -5,6 +5,11 @@ on:
       - 'safety-preview/research/**'
       - '.github/workflows/annual-safety-check.yml'
   workflow_dispatch:
+    inputs:
+      verify_pilot:
+        type: boolean
+        description: Recheck pinned #61 artifacts while available
+        default: false
 
 permissions:
   contents: read
@@ -16,13 +21,13 @@ jobs:
     env:
       PROJ_NETWORK: 'OFF'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: |
@@ -33,3 +38,46 @@ jobs:
           python -m unittest discover -s safety-preview/research -v
       - name: Reconcile every mapped report with the candidate network
         run: python safety-preview/research/panel.py
+
+  pilot:
+    needs: checks
+    if: >-
+      inputs.verify_pilot ||
+      (github.event.pull_request.number == 62 &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PROJ_NETWORK: 'OFF'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: 32fd7262c1a1d1400126b34a7a6b36f67e89348c
+          path: wp1
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Reuse previously verified county windows outside the checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python safety-preview/research/stage.py "$RUNNER_TEMP/annual"
+      - name: Verify every tile and measure native-grid coverage on one DEM tile
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3
+          python safety-preview/research/pilot.py "$RUNNER_TEMP/annual" wp1
+      - uses: actions/upload-artifact@v5
+        with:
+          name: annual-coverage-summary
+          path: ${{ runner.temp }}/annual/pilot-summary.json
+          retention-days: 7
+          if-no-files-found: error
