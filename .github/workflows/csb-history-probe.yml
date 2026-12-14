@@ -5,6 +5,7 @@ on:
       - 'safety-preview/csb-history-probe.py'
       - 'safety-preview/csb-county.py'
       - 'safety-preview/csb-topology.py'
+      - 'safety-preview/csb-region-audit.py'
       - '.github/workflows/csb-history-probe.yml'
 permissions:
   contents: read
@@ -84,6 +85,13 @@ jobs:
         run: |
           python safety-preview/csb-topology.py "$RUNNER_TEMP/gray-csb-envelope" "$RUNNER_TEMP/gray-csb-envelope-report.json" > "$RUNNER_TEMP/gray-csb-envelope-topology.json"
           python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-envelope-topology.json")); r.pop("invalidFeatures"); print(json.dumps(r,indent=2))'
+      - name: Test and audit regional county intersections without repairing invalid rings
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          python safety-preview/csb-region-audit.py --test
+          python safety-preview/csb-region-audit.py "$RUNNER_TEMP/gray-csb-envelope" "$RUNNER_TEMP/gray-csb-envelope-report.json" "$RUNNER_TEMP/csb-envelope.json" > "$RUNNER_TEMP/gray-csb-region-audit.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-region-audit.json")); r.pop("quarantine"); print(json.dumps(r,indent=2))'
       - uses: actions/upload-artifact@v4
         with:
           name: gray-csb-envelope
@@ -92,4 +100,5 @@ jobs:
             ${{ runner.temp }}/gray-csb-envelope/
             ${{ runner.temp }}/gray-csb-envelope-report.json
             ${{ runner.temp }}/gray-csb-envelope-topology.json
+            ${{ runner.temp }}/gray-csb-region-audit.json
           retention-days: 7
