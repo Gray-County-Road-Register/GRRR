@@ -11,9 +11,9 @@ from pathlib import Path
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
 MAX_BYTES=2*1024*1024
-BASE="/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2025/"
+BASE="/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2025/"
 REPORTS=[
-    ("https://www.nass.usda.gov"+BASE+"KS-weekly0609.pdf","2025-06-08","2025-06-09",
+    ("https://data.nass.usda.gov"+BASE+"KS-weekly0609.pdf","2025-06-08","2025-06-09",
      {"Winter Wheat Coloring":[44,39,68,72,83,90,42,68,90,71],
       "Winter Wheat Mature":[1,0,0,2,3,46,0,12,22,13],
       "Corn Planted":[90,80,95,95,98,100,99,97,100,94],
@@ -78,7 +78,10 @@ def pilot(out):
     out.mkdir(parents=True,exist_ok=False)
     rows=[]; reports=[]
     for url,week,published,expected in REPORTS:
-        raw=download(url)
+        try:
+            raw=download(url)
+        except Exception as exc:
+            raise RuntimeError(f"Official PDF acquisition failed: {url}") from exc
         digest=hashlib.sha256(raw).hexdigest()
         pdf=PdfReader(io.BytesIO(raw),strict=True)
         if len(pdf.pages)!=2:

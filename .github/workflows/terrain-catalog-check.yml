@@ -22,10 +22,16 @@ on:
       - 'safety-preview/cdl-compare.py'
       - 'safety-preview/crop-progress-evidence.py'
       - 'safety-preview/crop-progress-pilot.py'
+      - 'safety-preview/crop-progress-inventory.py'
       - 'safety-preview/spatial-reference.py'
       - 'safety-preview/stage-nadcon.py'
       - '.github/workflows/terrain-catalog-check.yml'
   workflow_dispatch:
+    inputs:
+      reacquire_county:
+        description: 'Repeat last county CDL acquisition batch (historical evidence already recorded)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -38,7 +44,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
-          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2 shapely==2.1.2
       - name: Test bounded CDL candidate inspection independently of live sources
         run: |
           python safety-preview/cdl-candidate.py --test
@@ -47,6 +53,27 @@ jobs:
           python safety-preview/cdl-mirror-history.py --test
           python safety-preview/crop-progress-evidence.py
           python safety-preview/crop-progress-pilot.py --test
+          python safety-preview/crop-progress-inventory.py --test
+          python safety-preview/cdl-county-acquire.py --test
+          python safety-preview/cdl-county-verify.py --test
+  crop-progress-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inventory linked historical report PDFs (metadata only)
+        run: |
+          python safety-preview/crop-progress-inventory.py --inventory > "$RUNNER_TEMP/gray-crop-progress-index.json"
+          python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-crop-progress-index.json")); print([(r["yearInURL"],r["distinctLinkedPDFs"]) for r in d["years"]])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-crop-progress-index
+          path: ${{ runner.temp }}/gray-crop-progress-index.json
+          retention-days: 7
+          if-no-files-found: error
   crop-progress-pilot:
     runs-on: ubuntu-latest
     timeout-minutes: 4
@@ -131,6 +158,7 @@ jobs:
           path: ${{ runner.temp }}/gray-cdl-plan.json
           retention-days: 7
   cdl-county-acquire:
+    if: github.event_name == 'workflow_dispatch' && inputs.reacquire_county
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
