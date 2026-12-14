@@ -1,0 +1,27 @@
+name: CSB history and boundary probe
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/csb-history-probe.py'
+      - '.github/workflows/csb-history-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python safety-preview/csb-history-probe.py --test
+      - name: Compare current IDs and probe historical schemas
+        run: |
+          python safety-preview/csb-history-probe.py > "$RUNNER_TEMP/csb-history-probe.json"
+          cat "$RUNNER_TEMP/csb-history-probe.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csb-history-probe
+          path: ${{ runner.temp }}/csb-history-probe.json
+          retention-days: 7
