@@ -57,10 +57,12 @@ jobs:
           PROJ_NETWORK: 'OFF'
           PROJ_DATA: ${{ runner.temp }}/gray-nadcon
         run: |
+          python safety-preview/stage-nadcon.py --test
           python safety-preview/stage-nadcon.py "$PROJ_DATA" > "$RUNNER_TEMP/gray-nadcon-manifest.json"
           cat "$RUNNER_TEMP/gray-nadcon-manifest.json"
           python -c 'import os,sys,runpy; from pyproj import datadir; datadir.append_data_dir(os.environ["PROJ_DATA"]); sys.argv=["spatial-reference.py","--diagnostic"]; runpy.run_path("safety-preview/spatial-reference.py",run_name="__main__")' > "$RUNNER_TEMP/gray-spatial-reference-staged.json"
           cat "$RUNNER_TEMP/gray-spatial-reference-staged.json"
+          python -c 'import os,sys,runpy; from pyproj import datadir; datadir.append_data_dir(os.environ["PROJ_DATA"]); sys.argv=["spatial-reference.py","--test"]; runpy.run_path("safety-preview/spatial-reference.py",run_name="__main__")'
       - name: Acquire and validate a single public DEM pilot
         run: |
           python safety-preview/terrain-pilot.py "$RUNNER_TEMP/gray-terrain-candidates.json" "$RUNNER_TEMP/gray-terrain-pilot" > "$RUNNER_TEMP/gray-terrain-pilot-report.json"
