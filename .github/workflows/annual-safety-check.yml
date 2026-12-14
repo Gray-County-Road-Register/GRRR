@@ -25,7 +25,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2
       - name: Test approved inputs and bounds
         run: |
           node --test safety-preview/research/*.test.mjs safety-preview/*.test.mjs

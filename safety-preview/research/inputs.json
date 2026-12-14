@@ -1,0 +1,94 @@
+{
+  "wp1": "32fd7262c1a1d1400126b34a7a6b36f67e89348c",
+  "wp2": "0148f4aa97bde31fce1c7a6c599afbe8318d8c1a",
+  "dem": {
+    "sourceId": "63e73027d34efa0476ae83d9",
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.tif",
+    "sha256": "a0de67ad2e6962b15334032346c23a36f65a9b3b872f538048e49ce60fec13e9",
+    "bytes": 256981704,
+    "nativeEPSG": 26914,
+    "reportedEPSG": 3744
+  },
+  "archives": [
+    {
+      "run": 49330310302,
+      "head": "75dae203bcad011cf239d2c065e5f5c114fbbabb",
+      "plan": {
+        "artifact": 16775788236,
+        "sha256": "47e1814a93518d9cd9e419160c263c095b20a7a1b33dc46a7fa642daed8c57fa"
+      },
+      "years": {
+        "2023": {
+          "artifact": 16777726278,
+          "sha256": "94ee371feddf9e58de293118edf8553d8b37261917f0bfb76b46001537d9b955",
+          "manifest": "90bdc7780091e28776cee473d8a5debd1dedcee6dee7cb171c6b267c458ebc1c"
+        },
+        "2024": {
+          "artifact": 16775109529,
+          "sha256": "f987763b34097ccafffb1aa4756f32718df933ab693314393367c66906a69a41",
+          "manifest": "09473993322431b2b4660b4f090d3d1c360b2a4becb91fb9b51e705fffa32f27"
+        },
+        "2025": {
+          "artifact": 16777581724,
+          "sha256": "ad679fc55b19171b3a34399cf389086cd08c9b7b69591d75253bc7bda73ff90b",
+          "manifest": "fcc262aad3096c45ce7a061e4d6f73ed4f5f48e5a69bedbbd176c5d0dc9d6c3d"
+        }
+      }
+    },
+    {
+      "run": 49342664474,
+      "head": "576bc6b6f0c1218182884d9433a18c51f8ae2602",
+      "plan": {
+        "artifact": 16786305127,
+        "sha256": "fff19cb9ff1436ac8f872c5373d2f55dfedb7ee6ffc58049fd6d28f11dc43003"
+      },
+      "years": {
+        "2016": {
+          "artifact": 16785526052,
+          "sha256": "7c5777fe0ef55569cbed43bfeeb693ce7657c58e04b9f8c70298171a8e4f5e02",
+          "manifest": "7c5c6f77916b5b0b4d894b3b68ab33534a4969c51e3999b6e26bbc4106ca46cf"
+        }
+      }
+    },
+    {
+      "run": 49354003964,
+      "head": "e8a62f1b5f9fcb950978afeda3d6bc0b79b55995",
+      "plan": {
+        "artifact": 16791322947,
+        "sha256": "962875f92bc46fecca50639ba17d248e148106ab234061220589d84634d7254a"
+      },
+      "years": {
+        "2017": {
+          "artifact": 16792395063,
+          "sha256": "626f1600c2c26990c0368fc5ddae631169fda241d9e79a7cc5b8f9715a356e1f",
+          "manifest": "7db48a23fd6a221d9d16494830cb4ce2cad834298b3398490040774a60baf370"
+        },
+        "2018": {
+          "artifact": 16791122831,
+          "sha256": "ed4e8fe3d63c96a741dd49fef846556af9e7009523870d2b381045a4e779ad31",
+          "manifest": "a91ed00ae5c06fe03787cf9d54b169597c1a967309b16f037116fb9198099071"
+        },
+        "2019": {
+          "artifact": 16792291236,
+          "sha256": "f73481430fb76fdcb247ed9d096a415e3397e3f5ecd1e52cf959b58d4e2026a7",
+          "manifest": "a4e7a121ccb7f01c578a3aebeb4abf6306854aea41b1e20d5887f13cd1ecdc87"
+        },
+        "2020": {
+          "artifact": 16791392951,
+          "sha256": "e1a618fda3a5a816b87f859613123e6dfd1763dea59e1470403fbb5800535ba8",
+          "manifest": "4452a022bcc05c8fb5643788b47dcbc41cce8f028ff3847aa9839bf8a23f8edd"
+        },
+        "2021": {
+          "artifact": 16791238123,
+          "sha256": "a7c919f2ceb9d09dc7740dd58b75f8f0c6a4f95913bc3c39d06a333e627652c7",
+          "manifest": "7fb66913e966d1190aa80550e03b3e8d97c709bceb66d3d26fbd2149f8350a69"
+        },
+        "2022": {
+          "artifact": 16790584979,
+          "sha256": "d2fe9029cc095af52222b137aeb573499315b9f9e9fbd50f186dab1990323ad5",
+          "manifest": "a52e54ff9a03bae9425b8791e2d7351f5bd8f6179e7b9a2b0d9374e728314ee1"
+        }
+      }
+    }
+  ]
+}
