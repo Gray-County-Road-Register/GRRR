@@ -20,6 +20,7 @@ on:
       - 'safety-preview/csb-history-probe.py'
       - 'safety-preview/csb-topology.py'
       - 'safety-preview/cdl-compare.py'
+      - 'safety-preview/crop-progress-evidence.py'
       - 'safety-preview/spatial-reference.py'
       - 'safety-preview/stage-nadcon.py'
       - '.github/workflows/terrain-catalog-check.yml'
@@ -43,6 +44,7 @@ jobs:
           python safety-preview/cdl-mirror-pilot.py --test
           python safety-preview/cdl-compare.py --test
           python safety-preview/cdl-mirror-history.py --test
+          python safety-preview/crop-progress-evidence.py
   cdl-mirror-pilot:
     runs-on: ubuntu-latest
     timeout-minutes: 5
