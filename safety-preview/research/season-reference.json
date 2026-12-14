@@ -1,0 +1,432 @@
+{
+  "run": 49394856346,
+  "head": "7891591d5567b3062e6a53d72f348359635ab06a",
+  "sourceHead": "8f7fb64f61c626e8a60092463c09d2d853bd687c",
+  "summary": {
+    "source": "https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer/0",
+    "checkedAt": "2026-12-14T21:16:42.038397+00:00",
+    "sourceAggregateSHA256": "7538d02aed653923b35f67d4f1726e296f3e8ca6417ed5dac15dd00655094fd0",
+    "inventory": 1012,
+    "included": 975,
+    "excludedByYear": {
+      "2026": 37
+    },
+    "startYear": 2016,
+    "endYear": 2025,
+    "trafficExposure": null,
+    "cropOnCrashDate": null,
+    "terrainVisibility": null,
+    "windows": {
+      "jul-sep": {
+        "window": {
+          "days": 920,
+          "counts": {
+            "all": 244,
+            "intersection": 63,
+            "other": 181,
+            "localIntersection": null
+          },
+          "per100Days": {
+            "all": 26.522,
+            "intersection": 6.848,
+            "other": 19.674,
+            "localIntersection": null
+          }
+        },
+        "remainder": {
+          "days": 2733,
+          "counts": {
+            "all": 731,
+            "intersection": 157,
+            "other": 574,
+            "localIntersection": null
+          },
+          "per100Days": {
+            "all": 26.747,
+            "intersection": 5.745,
+            "other": 21.003,
+            "localIntersection": null
+          }
+        }
+      },
+      "aug-sep": {
+        "window": {
+          "days": 610,
+          "counts": {
+            "all": 168,
+            "intersection": 41,
+            "other": 127,
+            "localIntersection": null
+          },
+          "per100Days": {
+            "all": 27.541,
+            "intersection": 6.721,
+            "other": 20.82,
+            "localIntersection": null
+          }
+        },
+        "remainder": {
+          "days": 3043,
+          "counts": {
+            "all": 807,
+            "intersection": 179,
+            "other": 628,
+            "localIntersection": null
+          },
+          "per100Days": {
+            "all": 26.52,
+            "intersection": 5.882,
+            "other": 20.638,
+            "localIntersection": null
+          }
+        }
+      },
+      "jul-oct": {
+        "window": {
+          "days": 1230,
+          "counts": {
+            "all": 321,
+            "intersection": 85,
+            "other": 236,
+            "localIntersection": 11
+          },
+          "per100Days": {
+            "all": 26.098,
+            "intersection": 6.911,
+            "other": 19.187,
+            "localIntersection": 0.894
+          }
+        },
+        "remainder": {
+          "days": 2423,
+          "counts": {
+            "all": 654,
+            "intersection": 135,
+            "other": 519,
+            "localIntersection": 19
+          },
+          "per100Days": {
+            "all": 26.991,
+            "intersection": 5.572,
+            "other": 21.42,
+            "localIntersection": 0.784
+          }
+        }
+      },
+      "jun-aug": {
+        "window": {
+          "days": 920,
+          "counts": {
+            "all": 260,
+            "intersection": 68,
+            "other": 192,
+            "localIntersection": null
+          },
+          "per100Days": {
+            "all": 28.261,
+            "intersection": 7.391,
+            "other": 20.87,
+            "localIntersection": null
+          }
+        },
+        "remainder": {
+          "days": 2733,
+          "counts": {
+            "all": 715,
+            "intersection": 152,
+            "other": 563,
+            "localIntersection": null
+          },
+          "per100Days": {
+            "all": 26.162,
+            "intersection": 5.562,
+            "other": 20.6,
+            "localIntersection": null
+          }
+        }
+      }
+    },
+    "contrasts": {
+      "jul-sep": {
+        "all": {
+          "reportRatio": 0.9916,
+          "approxPoisson95": [
+            0.8578,
+            1.1462
+          ],
+          "higherYears": 3,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            0.9509,
+            1.0188
+          ]
+        },
+        "intersection": {
+          "reportRatio": 1.192,
+          "approxPoisson95": [
+            0.8899,
+            1.5968
+          ],
+          "higherYears": 6,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            1.0931,
+            1.2544
+          ]
+        },
+        "other": {
+          "reportRatio": 0.9367,
+          "approxPoisson95": [
+            0.7926,
+            1.1071
+          ],
+          "higherYears": 4,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            0.8863,
+            0.9782
+          ]
+        }
+      },
+      "aug-sep": {
+        "all": {
+          "reportRatio": 1.0385,
+          "approxPoisson95": [
+            0.8795,
+            1.2263
+          ],
+          "higherYears": 6,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            0.9728,
+            1.0892
+          ]
+        },
+        "intersection": {
+          "reportRatio": 1.1426,
+          "approxPoisson95": [
+            0.8138,
+            1.6043
+          ],
+          "higherYears": 6,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            1.0713,
+            1.2391
+          ]
+        },
+        "other": {
+          "reportRatio": 1.0088,
+          "approxPoisson95": [
+            0.8337,
+            1.2208
+          ],
+          "higherYears": 5,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            0.9164,
+            1.0693
+          ]
+        }
+      },
+      "jul-oct": {
+        "all": {
+          "reportRatio": 0.9669,
+          "approxPoisson95": [
+            0.846,
+            1.1051
+          ],
+          "higherYears": 5,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            0.9199,
+            0.9968
+          ]
+        },
+        "intersection": {
+          "reportRatio": 1.2403,
+          "approxPoisson95": [
+            0.9455,
+            1.627
+          ],
+          "higherYears": 7,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            1.1343,
+            1.348
+          ]
+        },
+        "other": {
+          "reportRatio": 0.8958,
+          "approxPoisson95": [
+            0.768,
+            1.0448
+          ],
+          "higherYears": 3,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            0.832,
+            0.9304
+          ]
+        }
+      },
+      "jun-aug": {
+        "all": {
+          "reportRatio": 1.0802,
+          "approxPoisson95": [
+            0.9373,
+            1.245
+          ],
+          "higherYears": 5,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            1.024,
+            1.142
+          ]
+        },
+        "intersection": {
+          "reportRatio": 1.329,
+          "approxPoisson95": [
+            0.9985,
+            1.7689
+          ],
+          "higherYears": 7,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            1.2427,
+            1.4061
+          ]
+        },
+        "other": {
+          "reportRatio": 1.0131,
+          "approxPoisson95": [
+            0.86,
+            1.1934
+          ],
+          "higherYears": 4,
+          "tiedYears": 0,
+          "leaveOneYearOutRange": [
+            0.9633,
+            1.0745
+          ]
+        }
+      }
+    },
+    "intersectionFlagAudit": {
+      "URBAN_INDICATOR": {
+        "bothCodesRepresented": false,
+        "valueOne": null
+      },
+      "VISIBILITY_IMPAIRMENT_ACCS": {
+        "bothCodesRepresented": true,
+        "valueOne": null
+      }
+    }
+  },
+  "evidence": [
+    {
+      "cropYear": 2024,
+      "weekEnding": "2024-07-14",
+      "publicationDate": "2024-07-15",
+      "crop": "corn",
+      "stage": "silking",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 47,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2024/KS-weekly0715.pdf",
+      "sourceSHA256": "644ad5216ede2d1c9cd6e68e9f30d31794834ec276c1193f79b3c07f8a8a14a0",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Silking, SW"
+    },
+    {
+      "cropYear": 2024,
+      "weekEnding": "2024-07-21",
+      "publicationDate": "2024-07-22",
+      "crop": "corn",
+      "stage": "silking",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 65,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2024/KS-weekly0722.pdf",
+      "sourceSHA256": "31256f9cbd3c75e59fcc790a7fc448b9a4f7ba5c6a0f8a46cd992e554212f995",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Silking, SW"
+    },
+    {
+      "cropYear": 2024,
+      "weekEnding": "2024-09-22",
+      "publicationDate": "2024-09-23",
+      "crop": "corn",
+      "stage": "harvested",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 40,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2024/KS-weekly0923.pdf",
+      "sourceSHA256": "01ed28a52b1adc3be9b92d49f995991e421bf159597d5138e6869b7d645df097",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Harvested, SW"
+    },
+    {
+      "cropYear": 2024,
+      "weekEnding": "2024-09-29",
+      "publicationDate": "2024-09-30",
+      "crop": "corn",
+      "stage": "harvested",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 57,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2024/KS-weekly0930.pdf",
+      "sourceSHA256": "352eadef82c5bfc4ef1622c7d00c0e8e8b21103e38ba387cb9000e8822093e34",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Harvested, SW"
+    },
+    {
+      "cropYear": 2025,
+      "weekEnding": "2025-07-20",
+      "publicationDate": "2025-07-21",
+      "crop": "corn",
+      "stage": "silking",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 38,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2025/KS-weekly0721.pdf",
+      "sourceSHA256": "e0bafc8879923b25bd16b3c4882761b2252c35da2c0b0f82aa5b52f5bec28a12",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Silking, SW"
+    },
+    {
+      "cropYear": 2025,
+      "weekEnding": "2025-07-27",
+      "publicationDate": "2025-07-28",
+      "crop": "corn",
+      "stage": "silking",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 67,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2025/KS-weekly0728.pdf",
+      "sourceSHA256": "431660c470239a32bc6aa6831b708ce895974fd4fd04418aac18dd3641c399b5",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Silking, SW"
+    },
+    {
+      "cropYear": 2025,
+      "weekEnding": "2025-09-21",
+      "publicationDate": "2025-09-22",
+      "crop": "corn",
+      "stage": "harvested",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 14,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2025/KS-weekly0922.pdf",
+      "sourceSHA256": "0f10c6c1313788fdbda40c37e90f6680323c84d227b79ca53ddb79a04982d9e8",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Harvested, SW"
+    },
+    {
+      "cropYear": 2025,
+      "weekEnding": "2025-09-28",
+      "publicationDate": "2025-09-29",
+      "crop": "corn",
+      "stage": "harvested",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 17,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2025/KS-weekly0929.pdf",
+      "sourceSHA256": "84dc5f526757a1b534e57bd66e23d02f0cda0289d970d08a633f9c2f54e39b3f",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Harvested, SW"
+    }
+  ]
+}

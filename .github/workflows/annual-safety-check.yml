@@ -41,15 +41,23 @@ jobs:
           ref: 0148f4aa97bde31fce1c7a6c599afbe8318d8c1a
           path: wp2
           persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: 8f7fb64f61c626e8a60092463c09d2d853bd687c
+          path: crop-evidence
+          persist-credentials: false
       - name: Test approved inputs and bounds
         env:
           WP2_DIR: wp2
+          PROGRESS_DIR: crop-evidence/safety-preview
         run: |
           test "$(git -C wp2 rev-parse HEAD)" = "$(node -p 'require("./safety-preview/research/inputs.json").wp2')"
           node --test safety-preview/research/*.test.mjs safety-preview/*.test.mjs wp2/safety-preview/sight-screening.test.mjs
           python -m unittest discover -s safety-preview/research -v
       - name: Reconcile every mapped report with the candidate network
-        run: python safety-preview/research/check.py
+        run: |
+          python safety-preview/research/check.py
+          python safety-preview/research/crop_calendar.py crop-evidence
 
   pilot:
     needs: checks
@@ -96,10 +104,7 @@ jobs:
           if-no-files-found: error
 
   season:
-    if: >-
-      inputs.verify_season ||
-      (github.event.pull_request.number == 62 &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_season
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -119,4 +124,4 @@ jobs:
       - name: Check Southwest Kansas progress rows and interval bounds
         run: |
           python -m pip install pypdf==5.9.0
-          python safety-preview/research/crop_calendar.py crop-evidence
+          python safety-preview/research/crop_calendar.py crop-evidence --live

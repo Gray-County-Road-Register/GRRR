@@ -100,11 +100,38 @@ def window(rows, evidence, crop, start_stage, year):
             "months":months, "parcelHeight":None, "fieldDate":None}
 
 
+def pilot_months(annual, observations, evidence):
+    """Pair regional timing with the year's annual pilot composition by crop year.
+    Counts describe pooled native-class support, never individual crash exposure.
+    """
+    result = []
+    for row in annual:
+        year = row["year"]
+        bounds = window(observations, evidence, "corn", "silking", year)
+        hist = row["classCenterCountsWithOverlap"]
+        complete = row["completeWindows"] == row["candidates"] and bool(hist)
+        if not complete or not bounds["months"]:
+            result.append({"year":year, "status":"missing-crop-or-stage", "months":None})
+            continue
+        # The live raster loop has integer keys. Archived JSON has string keys.
+        corn = hist.get(1, hist.get("1",0))
+        result.append({**bounds, "nativeResolutionM":row["resolutionM"],
+                       "cornFractionOfWindowCenters":round(corn / sum(hist.values()),6),
+                       "crashExposureKnown":False})
+    return result
+
+
 if __name__ == "__main__":
+    root = Path(__file__).resolve().parent
+    if len(sys.argv) not in (2,3) or (len(sys.argv)==3 and sys.argv[2]!="--live"):
+        raise SystemExit("Use crop_calendar.py WP1_CHECKOUT [--live]")
     sys.path.insert(0, str(Path(sys.argv[1]) / "safety-preview"))
     pilot = importlib.import_module("crop-progress-pilot")
-    observations = fetch_evidence(pilot)
-    print("Regional evidence", json.dumps(observations))
-    for year in sorted({r["cropYear"] for r in observations}):
-        print("Regional bounds",json.dumps(window(observations, pilot.load_evidence(),
-                                                  "corn", "silking", year)))
+    reference = json.loads((root/"season-reference.json").read_text())
+    observations = reference["evidence"]
+    if len(sys.argv)==3:
+        if fetch_evidence(pilot) != observations:
+            raise ValueError("Regional observation or source digest changed. Review before updating.")
+    annual = json.loads((root/"baseline.json").read_text())["annual"]
+    for row in pilot_months(annual, observations, pilot.load_evidence()):
+        print("Regional bounds",json.dumps(row))
