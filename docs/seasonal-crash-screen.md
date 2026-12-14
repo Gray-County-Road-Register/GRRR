@@ -2,6 +2,8 @@
 
 **Gray County, Kansas · 2016–2025 · exploratory screen**
 
+**Follow-up** — [Compare the same junctions across crop rotations and examine terrain at road corners](rotation-screen.md).
+
 Intersection-flagged reports were about **19% more frequent per day in July through September** than during the rest of the year. Countywide reports were about 1% less frequent per day. The intersection estimate is imprecise. It is consistent with anything from about 11% fewer to 60% more reports per day under a simple count model. This comparison cannot separate crops, terrain, traffic volume, harvest activity or other seasonal factors.
 
 [Annual pilot](annual-safety-pilot.md) · [Aggregate results and verified regional observations](../safety-preview/research/season-reference.json) · [Analysis code](../safety-preview/research/season.py) · [Read-only source check](https://github.com/Gray-County-Road-Register/GRRR/actions/runs/49394856346)

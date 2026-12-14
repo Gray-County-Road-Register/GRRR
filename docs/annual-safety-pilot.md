@@ -2,6 +2,8 @@
 
 [Issue #56](https://github.com/Gray-County-Road-Register/GRRR/issues/56) · [Analysis code](../safety-preview/research/) · [Aggregate reference](../safety-preview/research/baseline.json) · [Input checksums](../safety-preview/research/inputs.json)
 
+**Follow-up** — [Compare the same junctions across crop rotations and examine terrain at road corners](rotation-screen.md).
+
 ## Findings from the December 14, 2026 release
 
 The weekly public KDOT release contains 1,012 reports across all severities from 2016 through partial 2026. Five were outside the public map extent. We checked the remaining **1,007 mapped reports** against 955 candidate junctions and 1,985 NG911 segments. The map and weekly refresh continue to use their existing display rules. No private archive or second collector is needed.

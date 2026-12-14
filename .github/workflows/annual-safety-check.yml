@@ -133,10 +133,7 @@ jobs:
   rotations:
     needs: checks
     # The pinned input ZIPs have short retention. Recheck explicitly while available.
-    if: >-
-      inputs.verify_rotations ||
-      (github.event.pull_request.number == 62 &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_rotations
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -170,8 +167,8 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3
           python -u safety-preview/research/rotation.py "$RUNNER_TEMP/annual" wp1
           python -u safety-preview/research/corners.py "$RUNNER_TEMP/annual" wp1
-          python safety-preview/research/check_rotation.py "$RUNNER_TEMP/annual"
           python -u safety-preview/research/corner_rotation.py "$RUNNER_TEMP/annual" wp1
+          python safety-preview/research/check_rotation.py "$RUNNER_TEMP/annual"
       - uses: actions/upload-artifact@v5
         with:
           name: rotation-aggregate

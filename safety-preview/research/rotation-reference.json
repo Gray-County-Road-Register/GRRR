@@ -164,5 +164,159 @@
         "completePairs": 0
       }
     }
+  },
+  "cornerComparison": {
+    "run": 49406106411,
+    "head": "0e027a1682ce26e0b0659f64a13ba77177561a11",
+    "repeatCellsSHA256": "0758d2ec5fa80a64f9f7ec8fa9aef9f1b1092570cfdf3035c2e8390f12f27700",
+    "rotationSHA256": "a2b6a1c570662d678839802d929f8130aad521f5e3da7e98d2a0c3448b555502",
+    "cornersSHA256": "3c008ad3625036339e35ae2337c5fcba137aaf4121bcb23dbeb1590deda6fd2c",
+    "design": {
+      "spacingM": 700,
+      "radiusM": 250,
+      "changePoints": 15,
+      "selectedSites": 544,
+      "years": [
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "cdlCodes": [
+        1,
+        4
+      ],
+      "primary": {
+        "eligiblePairs": 1527,
+        "uniqueSites": 477,
+        "missing": 0,
+        "belowThreshold": 1193,
+        "higherFirst": 637,
+        "meanHigherShare": 0.56176,
+        "meanLowerShare": 0.12275,
+        "byBlock": [
+          308,
+          305,
+          287,
+          329,
+          298
+        ]
+      },
+      "cornerSampling": {
+        "stationGridM": 150,
+        "radiusGridM": 50,
+        "maxAngleDeviation": 20,
+        "excludedSites": 6,
+        "totalDiscs": 1678
+      }
+    },
+    "roundedBounds": {
+      "higher": [
+        41,
+        46
+      ],
+      "lower": [
+        44,
+        52
+      ]
+    },
+    "aggregate": {
+      "checkedAt": "2026-12-14T22:15:42.710514+00:00",
+      "source": "https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer/0",
+      "cellsSHA256": "601d4d45c87f7fd2f29a9f1cdec85a1f7b8d8566e1195bbb2a80307c1a61e895",
+      "yearGroupsVerified": 20,
+      "suppressBelow": 10,
+      "pooled": {
+        "higher": {
+          "siteYears": 1527,
+          "summerSiteDays": 140484,
+          "otherSiteDays": 417246,
+          "annual": 42,
+          "summer": 12,
+          "other": 30,
+          "intersectionAnnual": 20,
+          "intersectionSummer": null,
+          "intersectionOther": null
+        },
+        "lower": {
+          "siteYears": 1527,
+          "summerSiteDays": 140484,
+          "otherSiteDays": 417389,
+          "annual": 47,
+          "summer": 15,
+          "other": 32,
+          "intersectionAnnual": 24,
+          "intersectionSummer": null,
+          "intersectionOther": null
+        }
+      },
+      "ratiosApprox95": {
+        "annual": [
+          0.8938,
+          0.5895,
+          1.3552
+        ],
+        "summer": [
+          0.8,
+          0.3745,
+          1.7091
+        ],
+        "other": [
+          0.9378,
+          0.5699,
+          1.5433
+        ],
+        "intersectionAnnual": [
+          0.8335,
+          0.4605,
+          1.5089
+        ],
+        "summerRelativeToOther": [
+          0.853,
+          0.3441,
+          2.1149
+        ]
+      },
+      "directionRetainedAfterDroppingAnyBlock": {
+        "annual": false,
+        "summer": false
+      }
+    },
+    "onePixelSensitivity": {
+      "middleHigher": {
+        "corners": 6,
+        "cornersWithChange": 1,
+        "changedPairs": 1,
+        "missingPairs": 0,
+        "completePairs": 30
+      },
+      "middleLower": {
+        "corners": 11,
+        "cornersWithChange": 2,
+        "changedPairs": 2,
+        "missingPairs": 0,
+        "completePairs": 55
+      },
+      "other": {
+        "corners": 59,
+        "cornersWithChange": 12,
+        "changedPairs": 12,
+        "missingPairs": 0,
+        "completePairs": 295
+      },
+      "unknown": {
+        "corners": 0,
+        "cornersWithChange": 0,
+        "changedPairs": 0,
+        "missingPairs": 0,
+        "completePairs": 0
+      }
+    }
   }
 }
