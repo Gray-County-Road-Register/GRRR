@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 from context import native_window, verified_tiles
-from corners import identify, paired, RADIUS
+from corners import identify, paired, switch, BLOCKS, RADIUS
 from panel import get_inputs, operation, project
 from pilot import configure_grid
 from rotation import fraction, isolated, YEARS
@@ -98,7 +98,8 @@ def sample(folder, inputs, picks, pinned):
     tr,op = operation(CENTRAL["nativeEPSG"])
     crop,crs = operation(5070)
     xy = project(tr,[node["xy"] for node in inputs["nodes"]])
-    tiles,points,kinds,seen,owners = {},[],[],set(),[]
+    tiles,points,kinds,seen,keys = {},[],[],set(),[]
+    alternatives = {125:{},175:{}}
     for name,p in picks.items():
         path,src = verified_path(folder,name,p,reader,pinned)
         print("Source",name,json.dumps(src),flush=True)
@@ -112,13 +113,21 @@ def sample(folder, inputs, picks, pinned):
             if gate["status"]!="blocked":
                 raise ValueError("Re-review reference before proceeding")
             idx = select_nodes(xy,inputs["nodes"],ds.bounds,seen)
-            centers,types,audit = identify(inputs,idx,tr,crop,lambda a,b:profile(ds,a,b),owners)
+            read = lambda a,b:profile(ds,a,b)
+            centers,types,audit = identify(inputs,idx,tr,crop,read,keys)
+            for d in alternatives:
+                names = []
+                pts,patterns,_ = identify(inputs,idx,tr,crop,read,names,d)
+                for key,pt,pattern in zip(names,pts,patterns,strict=True):
+                    if key in alternatives[d]:
+                        raise ValueError("Duplicate corner identity")
+                    alternatives[d][key] = (pt,pattern)
             audit["selectedNodes"]=len(idx)
             tiles[name] = {"source":src,"geometry":audit,"datum":gate,"patterns":dict(Counter(types)),
                            "bounds":list(ds.bounds),"bandUnit":ds.units[0]}
             points.extend(centers)
             kinds.extend(types)
-    return tiles,points,kinds,op,crs,owners
+    return tiles,points,kinds,op,crs,keys,alternatives
 
 
 def majority(kinds,windows,year):
@@ -139,6 +148,65 @@ def majority(kinds,windows,year):
     return result
 
 
+def station_check(kinds,keys,alternatives,windows,extra):
+    """Compare the same corner and same year pair across stations. Count once."""
+    if set(alternatives)!={125,175}:
+        raise ValueError("Missing comparison stations")
+    audit = Counter({k:0 for k in (
+        "baseHigher","geometryAtBoth","higherAtBoth","changedAtBase","changedAllStations",
+        "stressAtBase","stressAllStations","stressWith2025Corn","stressWith2025CornAll",
+        "stressWith2024Corn","coarsePairs","coarseTooFewForLow","finePairs",
+        "signalPairs30m","signalPairs10m","robustPairs30m","robustPairs10m","missingAlternates")})
+    for i,(kind,key) in enumerate(zip(kinds,keys,strict=True)):
+        if kind!="middleHigher":
+            continue
+        audit["baseHigher"]+=1
+        eligible = all(key in others for others in alternatives.values())
+        raised = eligible and all(others[key][1]=="middleHigher" for others in alternatives.values())
+        audit["geometryAtBoth"]+=int(eligible)
+        audit["higherAtBoth"]+=int(raised)
+        found = set()
+        for y,z in BLOCKS:
+            w,v = windows[y,i],windows[z,i]
+            if fraction(w) is None or fraction(v) is None:
+                raise ValueError("Missing primary coverage")
+            if w["resolutionM"]==30:
+                audit["coarsePairs"]+=1
+                low = w if fraction(w)<fraction(v) else v
+                if low["centers"]<10:
+                    audit["coarseTooFewForLow"]+=1
+            else:
+                audit["finePairs"]+=1
+            if not switch(w,v):
+                continue
+            found.add("changedAtBase")
+            audit[f"signalPairs{w['resolutionM']}m"]+=1
+            alts = [(extra[d,y,i],extra[d,z,i]) for d in alternatives] if eligible else []
+            if eligible and any(switch(a,b) is None for a,b in alts):
+                audit["missingAlternates"]+=1
+                alts = []
+            # Require identical high/low order. Rotations in other years cannot substitute.
+            same = raised and len(alts)==2 and all(switch(a,b) and
+                (fraction(a)>fraction(b))==(fraction(w)>fraction(v)) for a,b in alts)
+            if same:
+                found.add("changedAllStations")
+            if not switch(w,v,True):
+                continue
+            audit[f"robustPairs{w['resolutionM']}m"]+=1
+            found.add("stressAtBase")
+            robust = same and all(switch(a,b,True) for a,b in alts)
+            if robust:
+                found.add("stressAllStations")
+            if y==2024:
+                for yr,cell in ((2024,w),(2025,v)):
+                    if fraction(cell,(1,))>=.5:
+                        found.add(f"stressWith{yr}Corn")
+                        if yr==2025 and robust and all(fraction(b,(1,))>=.5 for a,b in alts):
+                            found.add("stressWith2025CornAll")
+        audit.update(found)
+    return dict(audit)
+
+
 def run(folder,wp1):
     sys.path.insert(0,str(wp1/"safety-preview"))
     catalog = json.loads((folder/"gray-terrain-candidates.json").read_text())
@@ -147,8 +215,11 @@ def run(folder,wp1):
     ref = ROOT/"terrain-sample-reference.json"
     frozen = json.loads(ref.read_text()) if ref.exists() else None
     inputs = get_inputs()
-    tiles,points,kinds,op,crs,owners = sample(folder,inputs,picks,frozen["tiles"] if frozen else None)
-    windows,sources = {},[]
+    tiles,points,kinds,op,crs,keys,alternatives = sample(folder,inputs,picks,frozen["tiles"] if frozen else None)
+    owners = [k[0] for k in keys]
+    if len(set(keys))!=len(keys):
+        raise ValueError("Repeated road pair")
+    windows,sources,extra = {},[],{}
     for year in YEARS:
         data,res,source = verified_tiles(folder,year)
         if res!=(10 if year>=2024 else 30):
@@ -156,6 +227,11 @@ def run(folder,wp1):
         sources.append(source["manifestSHA256"])
         for i,p in enumerate(points):
             windows[year,i] = native_window(data,p,res,RADIUS)
+        # Sensitivity is restricted to the original higher-middle corners.
+        for d,others in alternatives.items():
+            for i,key in enumerate(keys):
+                if kinds[i]=="middleHigher" and key in others:
+                    extra[d,year,i] = native_window(data,others[key][0],res,RADIUS)
         del data
     original = json.loads((ROOT/"rotation-reference.json").read_text())["corners"]
     count = sum(tiles["center"]["patterns"].values())
@@ -175,9 +251,13 @@ def run(folder,wp1):
                 "corn":{str(y):majority(types,subset,y) for y in (2024,2025)}}
     metrics = {"all":cohort(range(len(owners))),
                "separated":cohort([i for i,n in enumerate(owners) if n in spaced])}
-    report = {"catalog":CATALOG,"tiles":tiles,"metrics":metrics,
+    sensitivity = station_check(kinds,keys,alternatives,windows,extra)
+    print("Station check",json.dumps(sensitivity))
+    report = {"stationCheck":sensitivity,"catalog":CATALOG,"tiles":tiles,"metrics":metrics,
               "roadsSHA256":inputs["source"]["roadsSHA256"],"rasterManifests":sources,
               "grid":grid,"terrainCRS":op,"cropCRS":crs,"clearance":None,"crashJoin":False}
+    if frozen and "stationCheck" in frozen and frozen["stationCheck"]!=sensitivity:
+        raise ValueError("Station check changed")
     if frozen and any(report[k]!=frozen[k] for k in
                       ("tiles","metrics","roadsSHA256","catalog","rasterManifests")):
         raise ValueError("Terrain evidence changed")

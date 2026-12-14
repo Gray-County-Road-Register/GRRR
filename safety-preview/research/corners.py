@@ -21,20 +21,20 @@ MAX_DEVIATION = 20
 LOW, HIGH = .10,.50
 
 
-def station(line, end):
-    parts = list(arm_path(line,end,STATION))
-    if sum(np.linalg.norm(b-a) for a,b in parts) < STATION-1e-6:
+def station(line, end, distance=STATION):
+    parts = list(arm_path(line,end,distance))
+    if sum(np.linalg.norm(b-a) for a,b in parts) < distance-1e-6:
         return None
     return parts[-1][1]
 
 
-def cross_corner(center, a, b):
+def cross_corner(center, a, b, distance=STATION):
     """Require two near-perpendicular offsets and reject folded arms."""
     if a is None or b is None:
         return False
     x,y = a-center,b-center
     d,e = np.linalg.norm(x),np.linalg.norm(y)
-    return bool(min(d,e)>=.9*STATION and
+    return bool(min(d,e)>=.9*distance and
                 abs(np.dot(x,y)) <= np.sin(np.deg2rad(MAX_DEVIATION))*d*e)
 
 
@@ -66,7 +66,9 @@ def shape(profile):
     return "other"
 
 
-def identify(inputs, selected, dem, crops, read_profile, owner_indices=None):
+def identify(inputs, selected, dem, crops, read_profile, keys=None, distance=STATION):
+    if distance not in (125,150,175):
+        raise ValueError("Distance outside pilot stations")
     segments = {s["id"]:s for s in inputs["segments"]}
     points,kinds,seen = [],[],set()
     audit = Counter()
@@ -78,19 +80,20 @@ def identify(inputs, selected, dem, crops, read_profile, owner_indices=None):
         arms = []
         for leg in node["legs"]:
             part = segments[leg["id"]]["parts"][leg["part"]]
-            arms.append([station(project(tr,part),leg["end"]) for tr in (dem,crops)])
+            arms.append([station(project(tr,part),leg["end"],distance) for tr in (dem,crops)])
         origins = [project(tr,[node["xy"]])[0] for tr in (dem,crops)]
-        for a,b in combinations(arms,2):
+        for j,k in combinations(range(len(arms)),2):
+            a,b = arms[j],arms[k]
             audit["armPairs"]+=1
-            if not all(cross_corner(origins[k],a[k],b[k]) for k in range(2)):
+            if not all(cross_corner(origins[m],a[m],b[m],distance) for m in range(2)):
                 audit["excludedGeometry"]+=1
                 continue
             # Independently station identical leg IDs in each native grid.
             # Never reproject or resample DEM values onto the crop lattice.
             points.append((a[1]+b[1])/2)
             kinds.append(shape(read_profile(a[0],b[0])))
-            if owner_indices is not None:
-                owner_indices.append(i)
+            if keys is not None:
+                keys.append((i,j,k))
             seen.add(i)
     if not points:
         raise ValueError("No eligible corners")

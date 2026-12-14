@@ -1,0 +1,428 @@
+{
+  "head": "1fa09553f3fac9e7d3f4a3ccec43691efcaf65a8",
+  "run": 49408514942,
+  "summarySHA256": "58d1b397ba4d0102899021f297accd11abf3622d9c8f2d10a57ddcca59593ada",
+  "catalog": {
+    "artifact": 16703359631,
+    "run": 49181879573,
+    "sha256": "a834e8c3b5c6073acc3853a5115bb2548b5f87b7bda0f4838ee4f04906f7361d"
+  },
+  "roadsSHA256": "4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52",
+  "rasterManifests": [
+    "7c5c6f77916b5b0b4d894b3b68ab33534a4969c51e3999b6e26bbc4106ca46cf",
+    "7db48a23fd6a221d9d16494830cb4ce2cad834298b3398490040774a60baf370",
+    "a91ed00ae5c06fe03787cf9d54b169597c1a967309b16f037116fb9198099071",
+    "a4e7a121ccb7f01c578a3aebeb4abf6306854aea41b1e20d5887f13cd1ecdc87",
+    "4452a022bcc05c8fb5643788b47dcbc41cce8f028ff3847aa9839bf8a23f8edd",
+    "7fb66913e966d1190aa80550e03b3e8d97c709bceb66d3d26fbd2149f8350a69",
+    "a52e54ff9a03bae9425b8791e2d7351f5bd8f6179e7b9a2b0d9374e728314ee1",
+    "90bdc7780091e28776cee473d8a5debd1dedcee6dee7cb171c6b267c458ebc1c",
+    "09473993322431b2b4660b4f090d3d1c360b2a4becb91fb9b51e705fffa32f27",
+    "fcc262aad3096c45ce7a061e4d6f73ed4f5f48e5a69bedbbd176c5d0dc9d6c3d"
+  ],
+  "tiles": {
+    "center": {
+      "source": {
+        "sourceId": "63e73027d34efa0476ae83d9",
+        "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.tif",
+        "bytes": 256981704,
+        "sha256": "a0de67ad2e6962b15334032346c23a36f65a9b3b872f538048e49ce60fec13e9"
+      },
+      "geometry": {
+        "eligibleNodes": 24,
+        "armPairs": 117,
+        "excludedGeometry": 41,
+        "representedNodes": 24,
+        "selectedNodes": 24
+      },
+      "datum": {
+        "status": "blocked",
+        "reasons": [
+          "conflicting-horizontal-lineage",
+          "missing-lineage-evidence",
+          "unverified-vertical-crs-or-units",
+          "missing-vertical-evidence"
+        ]
+      },
+      "patterns": {
+        "other": 59,
+        "middleLower": 11,
+        "middleHigher": 6
+      },
+      "bounds": [
+        369993.99996814673,
+        4169994.000037832,
+        380005.99996814673,
+        4180006.000037832
+      ],
+      "bandUnit": null
+    },
+    "north": {
+      "source": {
+        "sourceId": "63e73020d34efa0476ae83d5",
+        "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y420_KS_StatewideFordGray_2018_A18.tif",
+        "bytes": 235553760,
+        "sha256": "fee3629059ec23314afc55d3ac8363865b6f1a5e4c5591a7065a2371f74f3447"
+      },
+      "geometry": {
+        "eligibleNodes": 23,
+        "armPairs": 99,
+        "excludedGeometry": 33,
+        "representedNodes": 23,
+        "selectedNodes": 23
+      },
+      "datum": {
+        "status": "blocked",
+        "reasons": [
+          "conflicting-horizontal-lineage",
+          "missing-lineage-evidence",
+          "unverified-vertical-crs-or-units",
+          "missing-vertical-evidence"
+        ]
+      },
+      "patterns": {
+        "other": 38,
+        "middleLower": 28
+      },
+      "bounds": [
+        369993.9999613522,
+        4189994.0000154795,
+        380005.9999613522,
+        4200006.0000154795
+      ],
+      "bandUnit": null
+    },
+    "east": {
+      "source": {
+        "sourceId": "63e73002d34efa0476ae83c9",
+        "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x38y418_KS_StatewideFordGray_2018_A18.tif",
+        "bytes": 255081340,
+        "sha256": "e7b6e94ba9609296dcc5ad52f4bd69f60d6c9bbde84d991574230905afe7d283"
+      },
+      "geometry": {
+        "eligibleNodes": 19,
+        "armPairs": 90,
+        "excludedGeometry": 30,
+        "representedNodes": 19,
+        "selectedNodes": 19
+      },
+      "datum": {
+        "status": "blocked",
+        "reasons": [
+          "conflicting-horizontal-lineage",
+          "missing-lineage-evidence",
+          "unverified-vertical-crs-or-units",
+          "missing-vertical-evidence"
+        ]
+      },
+      "patterns": {
+        "other": 44,
+        "middleLower": 15,
+        "middleHigher": 1
+      },
+      "bounds": [
+        379993.9999597915,
+        4169994.000037832,
+        390005.9999597915,
+        4180006.000037832
+      ],
+      "bandUnit": null
+    },
+    "south": {
+      "source": {
+        "sourceId": "63e73029d34efa0476ae83db",
+        "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y417_KS_StatewideFordGray_2018_A18.tif",
+        "bytes": 241832811,
+        "sha256": "cafdc4f50fcd670a2b71b35c0aeb9b5a011edb182d3977edc2e40a60f90f5775"
+      },
+      "geometry": {
+        "eligibleNodes": 103,
+        "armPairs": 474,
+        "excludedGeometry": 391,
+        "representedNodes": 31,
+        "selectedNodes": 103
+      },
+      "datum": {
+        "status": "blocked",
+        "reasons": [
+          "conflicting-horizontal-lineage",
+          "missing-lineage-evidence",
+          "unverified-vertical-crs-or-units",
+          "missing-vertical-evidence"
+        ]
+      },
+      "patterns": {
+        "other": 59,
+        "middleLower": 23,
+        "middleHigher": 1
+      },
+      "bounds": [
+        369993.9999866077,
+        4159993.9999568816,
+        380005.9999866077,
+        4170005.9999568816
+      ],
+      "bandUnit": null
+    },
+    "west": {
+      "source": {
+        "sourceId": "63e7304bd34efa0476ae83e9",
+        "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x36y418_KS_StatewideFordGray_2018_A18.tif",
+        "bytes": 258249714,
+        "sha256": "67a30dba5e35234b7b33c35439b49fed661abfc5d9803f9092ea6754e854b054"
+      },
+      "geometry": {
+        "eligibleNodes": 24,
+        "armPairs": 99,
+        "excludedGeometry": 35,
+        "representedNodes": 23,
+        "selectedNodes": 24
+      },
+      "datum": {
+        "status": "blocked",
+        "reasons": [
+          "conflicting-horizontal-lineage",
+          "missing-lineage-evidence",
+          "unverified-vertical-crs-or-units",
+          "missing-vertical-evidence"
+        ]
+      },
+      "patterns": {
+        "other": 45,
+        "middleLower": 17,
+        "middleHigher": 2
+      },
+      "bounds": [
+        359993.99998061557,
+        4169994.0000419263,
+        370005.99998061557,
+        4180006.0000419263
+      ],
+      "bandUnit": null
+    }
+  },
+  "metrics": {
+    "all": {
+      "nodes": 120,
+      "corners": 349,
+      "byProfile": {
+        "middleHigher": {
+          "corners": 10,
+          "cornersWithChange": 4,
+          "changedPairs": 9,
+          "missingPairs": 0,
+          "completePairs": 50
+        },
+        "middleLower": {
+          "corners": 94,
+          "cornersWithChange": 65,
+          "changedPairs": 172,
+          "missingPairs": 0,
+          "completePairs": 470
+        },
+        "other": {
+          "corners": 245,
+          "cornersWithChange": 122,
+          "changedPairs": 298,
+          "missingPairs": 0,
+          "completePairs": 1225
+        },
+        "unknown": {
+          "corners": 0,
+          "cornersWithChange": 0,
+          "changedPairs": 0,
+          "missingPairs": 0,
+          "completePairs": 0
+        }
+      },
+      "onePixel": {
+        "middleHigher": {
+          "corners": 10,
+          "cornersWithChange": 1,
+          "changedPairs": 1,
+          "missingPairs": 0,
+          "completePairs": 50
+        },
+        "middleLower": {
+          "corners": 94,
+          "cornersWithChange": 36,
+          "changedPairs": 44,
+          "missingPairs": 0,
+          "completePairs": 470
+        },
+        "other": {
+          "corners": 245,
+          "cornersWithChange": 69,
+          "changedPairs": 87,
+          "missingPairs": 0,
+          "completePairs": 1225
+        },
+        "unknown": {
+          "corners": 0,
+          "cornersWithChange": 0,
+          "changedPairs": 0,
+          "missingPairs": 0,
+          "completePairs": 0
+        }
+      },
+      "corn": {
+        "2024": {
+          "middleHigher": {
+            "atLeastHalfCorn": 0,
+            "afterOnePixel": 0,
+            "missing": 0
+          },
+          "middleLower": {
+            "atLeastHalfCorn": 4,
+            "afterOnePixel": 4,
+            "missing": 0
+          },
+          "other": {
+            "atLeastHalfCorn": 10,
+            "afterOnePixel": 10,
+            "missing": 0
+          },
+          "unknown": {
+            "atLeastHalfCorn": 0,
+            "afterOnePixel": 0,
+            "missing": 0
+          }
+        },
+        "2025": {
+          "middleHigher": {
+            "atLeastHalfCorn": 1,
+            "afterOnePixel": 1,
+            "missing": 0
+          },
+          "middleLower": {
+            "atLeastHalfCorn": 15,
+            "afterOnePixel": 15,
+            "missing": 0
+          },
+          "other": {
+            "atLeastHalfCorn": 29,
+            "afterOnePixel": 29,
+            "missing": 0
+          },
+          "unknown": {
+            "atLeastHalfCorn": 0,
+            "afterOnePixel": 0,
+            "missing": 0
+          }
+        }
+      }
+    },
+    "separated": {
+      "nodes": 111,
+      "corners": 335,
+      "byProfile": {
+        "middleHigher": {
+          "corners": 10,
+          "cornersWithChange": 4,
+          "changedPairs": 9,
+          "missingPairs": 0,
+          "completePairs": 50
+        },
+        "middleLower": {
+          "corners": 91,
+          "cornersWithChange": 64,
+          "changedPairs": 169,
+          "missingPairs": 0,
+          "completePairs": 455
+        },
+        "other": {
+          "corners": 234,
+          "cornersWithChange": 120,
+          "changedPairs": 293,
+          "missingPairs": 0,
+          "completePairs": 1170
+        },
+        "unknown": {
+          "corners": 0,
+          "cornersWithChange": 0,
+          "changedPairs": 0,
+          "missingPairs": 0,
+          "completePairs": 0
+        }
+      },
+      "onePixel": {
+        "middleHigher": {
+          "corners": 10,
+          "cornersWithChange": 1,
+          "changedPairs": 1,
+          "missingPairs": 0,
+          "completePairs": 50
+        },
+        "middleLower": {
+          "corners": 91,
+          "cornersWithChange": 36,
+          "changedPairs": 44,
+          "missingPairs": 0,
+          "completePairs": 455
+        },
+        "other": {
+          "corners": 234,
+          "cornersWithChange": 67,
+          "changedPairs": 85,
+          "missingPairs": 0,
+          "completePairs": 1170
+        },
+        "unknown": {
+          "corners": 0,
+          "cornersWithChange": 0,
+          "changedPairs": 0,
+          "missingPairs": 0,
+          "completePairs": 0
+        }
+      },
+      "corn": {
+        "2024": {
+          "middleHigher": {
+            "atLeastHalfCorn": 0,
+            "afterOnePixel": 0,
+            "missing": 0
+          },
+          "middleLower": {
+            "atLeastHalfCorn": 3,
+            "afterOnePixel": 3,
+            "missing": 0
+          },
+          "other": {
+            "atLeastHalfCorn": 10,
+            "afterOnePixel": 10,
+            "missing": 0
+          },
+          "unknown": {
+            "atLeastHalfCorn": 0,
+            "afterOnePixel": 0,
+            "missing": 0
+          }
+        },
+        "2025": {
+          "middleHigher": {
+            "atLeastHalfCorn": 1,
+            "afterOnePixel": 1,
+            "missing": 0
+          },
+          "middleLower": {
+            "atLeastHalfCorn": 14,
+            "afterOnePixel": 14,
+            "missing": 0
+          },
+          "other": {
+            "atLeastHalfCorn": 29,
+            "afterOnePixel": 29,
+            "missing": 0
+          },
+          "unknown": {
+            "atLeastHalfCorn": 0,
+            "afterOnePixel": 0,
+            "missing": 0
+          }
+        }
+      }
+    }
+  },
+  "clearance": null,
+  "crashJoin": false
+}

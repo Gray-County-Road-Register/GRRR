@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seasonal sight lines · GRRR research</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#172f2d;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1210px;padding:24px 30px;margin:auto}header,.row,.brand,.choices,.key{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:16px;border-bottom:1px solid #cbd3c9}.brand,b,strong{font-weight:680}
+.brand,.tag,h2,.meta{font-size:12px;text-transform:uppercase;letter-spacing:1.4px}.brand svg{width:36px}
+.tag{background:#f5e4bf;color:#664611;font-weight:700;padding:7px 11px;border-radius:5px;text-align:center}
+h1{font-size:clamp(27px,3.3vw,42px);letter-spacing:-1.5px;margin:22px 0 5px;line-height:1.16}
+p,h2{margin:0}h2{font-size:13px}p.sub{color:#49625e;margin-bottom:22px}
+.layout{display:grid;grid-template-columns:minmax(255px,29%) minmax(0,1fr);gap:20px;align-items:start}
+aside,section{background:#fffefa;border:1px solid #d6dcd2;border-radius:14px;padding:21px}
+section+section{margin-top:15px}button,input,select{font:inherit;cursor:pointer;accent-color:#116b57}
+button,select{border:1px solid #c6d3cb;border-radius:6px;color:#264e44;background:white;padding:6px 10px}
+button:hover{border-color:#116b57}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d58c23;outline-offset:2px}
+#reset{font-size:13px}label,.label{font-weight:600;font-size:14px;display:block;margin-top:20px}
+output{font-variant-numeric:tabular-nums;color:#056954;font-weight:700}input[type=range]{min-width:0;width:100%;margin:10px 0 0}
+.choices{gap:5px;margin-top:8px}.choices button{flex:1;padding:7px 0}.choices [aria-pressed=true]{background:#135e50;color:white;border-color:#135e50}
+small,footer,details{font-size:13px;color:#51665f}small{display:block;margin-top:5px}
+aside small{margin-top:17px;border-top:1px solid #dce3dc;padding-top:13px}
+#status{font-size:clamp(18px,2vw,24px);line-height:1.22;letter-spacing:-.5px;margin:6px 0}
+.meta{color:#55716a;font-weight:700}.key{justify-content:flex-start;flex-wrap:wrap;gap:14px;font-size:13px;margin:10px 0 0}
+.key i{display:inline-block;width:13px;height:10px;background:var(--c);margin-right:5px;border-radius:2px}
+#profile{display:block;width:100%;background:#f6f8f4;border-radius:8px;margin:12px 0 4px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 0}
+.metric{background:#eef4ee;padding:12px;border-radius:8px;font-size:13px}.metric.hit{background:#f8e9dc;color:#893c20}
+.metric strong{display:block;font-size:clamp(18px,2vw,24px);line-height:1.3}
+#timing{padding:16px 21px}#period{font-size:19px;letter-spacing:-.4px;margin:6px 0;color:#165e4b}
+#periodNote{font-size:14px}details{margin:16px 0 8px}summary{cursor:pointer;font-weight:650}details p{margin-top:8px}
+footer{padding-top:11px;border-top:1px solid #cbd3c9}a{color:#126553}
+@media(max-width:760px){main{padding:15px}.layout{grid-template-columns:minmax(0,1fr);gap:12px}aside,section{padding:16px}.brand,.tag{letter-spacing:.6px;font-size:10px}.choices button{min-height:39px}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}label .row{display:block}label output{display:block}
+.metric{min-width:0;padding:8px;font-size:12px}.brand svg{flex-shrink:0}.metric strong{font-size:16px}.metrics{gap:4px}.meta{letter-spacing:.7px;font-size:11px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="8" fill="#10594b"/><path d="M5 28L18 8M13 30L21 8M33 28L23 8M25 30L22 8" stroke="#f8d487" stroke-width="2"/><path d="M4 19h30" stroke="#fff" stroke-width="3"/></svg>GRRR &nbsp; / &nbsp; Gray County research</div><div class="tag">Hypothetical corner</div></header>
+<h1>When do crops and terrain block the view?</h1>
+<p class="sub">Change the ground rise and crop height to see how they work together at a right-angle intersection.</p>
+<div class="layout">
+<aside><div class="row"><h2>Set the scene</h2><button id="reset">Reset</button></div>
+<div class="label" id="speedLabel">Reference speed · mph</div><div class="choices" role="group" aria-labelledby="speedLabel">
+<button aria-pressed="false">35</button><button aria-pressed="false">45</button><button aria-pressed="true">55</button><button aria-pressed="false">65</button></div>
+<div class="inputs">
+<label><span class="row">Ground rise <output id="bankOut"></output></span><input type="range" id="bank" min="0" max="5" step=".25" value="2"></label>
+<label><span class="row">In-season crop <output id="cropOut"></output></span><input type="range" id="crop" min="0" max="10" step=".25" value="2"></label>
+<label><span class="row">Field setback <output id="edgeOut"></output></span><input type="range" id="edge" min="10" max="75" step="1" value="30"></label>
+<label><span class="row">Driver distance <output id="backOut"></output></span><input type="range" id="back" min="10" max="100" step="1" value="45"></label>
+</div><small>The driver distance is measured back from the crossing. The field setback applies to both vehicle paths. Both paths are level.</small>
+</aside>
+<div>
+<section><p class="meta" id="range"></p><h2 id="status" style="text-transform:none;letter-spacing:-.5px" aria-live="polite"></h2>
+<div class="key"><span><i style="--c:#976949"></i>Ground</span><span><i style="--c:#8aab65"></i>Crop</span><span><i style="--c:#215882"></i>Eye to target</span><span><i style="--c:#bb4828"></i>Intercepted</span></div>
+<svg id="profile" viewBox="0 0 740 190" role="img" aria-label="Side view along the sight line from driver to target, vertical dimensions exaggerated"></svg>
+<small id="margin"></small>
+<div class="metrics" id="metrics"></div>
+<small>First contact is the distance along the other road from the crossing where the sight line first touches the ground or crop.</small>
+</section>
+<section id="timing"><div class="row"><h2>Southwest Kansas corn timing</h2><select id="year" aria-label="District crop year"><option>2024</option><option>2025</option></select></div>
+<p id="period"></p><p id="periodNote"></p><small>Assumes the selected height only during a regional timing window, then zero. No field heights, harvest dates or obstruction days were measured here.</small></section>
+</div></div>
+<details><summary>Geometry, timing and limitations</summary>
+<p>Each endpoint sits 3.5 ft above the same assumed road elevation. Ground rises linearly from 12 to 42 ft inward from the nearer road path, then stays at the selected rise. Crops form a solid layer above the ground beyond both setbacks. The diagram shows a vertical section along one line, with height exaggerated. This example omits curves, lanes, control, trees and vehicles.</p>
+<p>Target distances come from the <a href="https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis">historical FHWA intersection example, Table 3</a>. The speed selects an example target only. Moving the driver changes the geometry independently. The crossing dates for 50% district corn silking and 50% harvested bound the illustrative window. The 2025 harvest observations are eight weeks apart.</p>
+</details>
+<footer>Research example only. No specific road or crash is represented. Field verification is required for any real sight-distance assessment.</footer>
+</main>
+<script id="windows" type="application/json">[{"year":2024,"earliestStart":"2024-07-15","latestStart":"2024-07-21","through":"2024-09-22","lastPossible":"2024-09-28","minDays":64,"maxDays":76,"harvestGapDays":7,"observedPlantHeight":null,"observedObstructionDays":null},{"year":2025,"earliestStart":"2025-07-21","latestStart":"2025-07-27","through":"2025-09-28","lastPossible":"2025-11-22","minDays":64,"maxDays":125,"harvestGapDays":56,"observedPlantHeight":null,"observedObstructionDays":null}]</script>
+<script id="model">
+// A single synthetic right-angle corner. All coordinates and heights are in feet.
+// No DEM, mapped road, real sight distance or crash is accepted by this solver.
+const sight = (() => {
+  const targets = Object.freeze({35:390,45:500,55:610,65:720});
+  const eye = 3.5, toe = 12, run = 30;
+  function rise(depth,bank) {
+    return bank*Math.max(0,Math.min(1,(depth-toe)/run));
+  }
+  function ray(params,station) {
+    const {back,edge,bank,crop} = params;
+    if (![back,edge,bank,crop,station].every(Number.isFinite) ||
+        back<=0 || edge<=0 || bank<0 || crop<0 || station<0) throw Error("Invalid synthetic geometry");
+    // The largest min(x,y) on (0,back) to (station,0) occurs at x=y.
+    // Both surfaces are nondecreasing with that depth. The sight line is level.
+    const depth = back*station/(back+station);
+    const terrain = rise(depth,bank);
+    const cover = depth>=edge ? crop : 0;
+    const margin = eye-terrain-cover;
+    return {depth,terrain,cover,margin,
+      status: Math.abs(margin)<1e-9 ? "grazes" : margin<0 ? "intercepted" : "clear"};
+  }
+  function limit(p,station) {
+    // First stationary target at which contact or interception is possible.
+    // Vegetation begins at the edge even if terrain already rises before it.
+    const {back,edge,bank,crop}=p;
+    const target=ray(p,station);
+    const need = height => height<=0 ? 0 : bank<height ? Infinity : toe+run*height/bank;
+    const threshold=Math.min(need(eye),Math.max(edge,need(eye-crop)));
+    const contactFt = threshold<back ? threshold*back/(back-threshold) : null;
+    return {...target,contactFt,throughFt:contactFt===null ? station : Math.min(station,contactFt)};
+  }
+  function compare(p) {
+    if (p.mode!=="synthetic" || ![35,45,55,65].includes(p.speed)) {
+      throw Error("Only synthetic reference cases are supported");
+    }
+    const targetFt=targets[p.speed];
+    const terrain=limit({...p,crop:0},targetFt);
+    const crop=limit({...p,bank:0},targetFt);
+    const combined=limit(p,targetFt);
+    const uncertain=[terrain,combined].some(r=>r.status==="grazes");
+    const seasonal=uncertain ? null :
+      terrain.status==="clear" && combined.status==="intercepted";
+    return {targetFt,terrain,crop,combined,seasonal,fieldClearance:null};
+  }
+  function proxyDays(result,bounds) {
+    if (result.seasonal===null || !bounds) return null;
+    if (!Number.isInteger(bounds.minDays) || !Number.isInteger(bounds.maxDays) ||
+        bounds.minDays<=0 || bounds.minDays>bounds.maxDays || bounds.maxDays>366) {
+      throw Error("Invalid district timing");
+    }
+    return result.seasonal ? [bounds.minDays,bounds.maxDays] : [0,0];
+  }
+  return {targets,eye,toe,run,ray,rise,compare,proxyDays};
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const windows = JSON.parse($("windows").textContent);
+const defaults = {back:45,edge:30,bank:2,crop:2};
+let speed = 55;
+const controls = Object.keys(defaults);
+const ft = n => Number(n.toFixed(2))+" ft";
+const dateLabel = iso => new Date(iso+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+function plot(p,r) {
+  const D=r.targetFt, t=p.back/(D+p.back);
+  const entry=p.edge/D, exit=1-p.edge/p.back;
+  const ground=u=>sight.rise(Math.min(u*D,(1-u)*p.back),p.bank);
+  const x=u=>42+656*u, max=Math.max(4.5,r.combined.terrain+r.combined.cover+1);
+  const y=h=>154-h*127/max;
+  const breaks = [...new Set([0,1,t,12/D,42/D,1-12/p.back,1-42/p.back,entry,exit])]
+    .filter(v=>v>=0&&v<=1).sort((a,b)=>a-b);
+  const points=(a,extra)=>a.map(u=>x(u)+","+y(ground(u)+extra)).join(" ");
+  const zone=breaks.filter(u=>u>=entry&&u<=exit);
+  const lineY=y(sight.eye);
+  const line=(a,b,color,thickness)=>'<line x1="'+x(a)+'" y1="'+lineY+'" x2="'+x(b)+'" y2="'+lineY+'" stroke="'+color+'" stroke-width="'+thickness+'"/>';
+  let svg='<polygon fill="#976949" points="42,162 '+points(breaks,0)+' 698,162"/>';
+  if (zone.length>=2 && p.crop) svg+='<polygon fill="#8aab65" points="'+points(zone,p.crop)+' '+points([...zone].reverse(),0)+'"/>';
+  svg+=line(0,1,"#215882",3);
+  for (const [from,to] of [[0,1],[entry,exit]]) {
+    const height=from===0 ? 0 : p.crop;
+    const need=sight.eye-height;
+    if (need>p.bank) continue;
+    const depth=need<=0?0:12+30*need/p.bank;
+    const a=Math.max(from,depth/D), b=Math.min(to,1-depth/p.back);
+    if (a<=b) svg+=line(a,b,"#bb4828",5);
+  }
+  svg+='<g fill="#215882"><circle cx="42" cy="'+lineY+'" r="5"/><circle cx="698" cy="'+lineY+'" r="5"/></g>';
+  svg+='<g fill="#24433b" font-size="14" font-weight="600"><text x="20" y="181">Driver</text><text x="720" text-anchor="end" y="181">Target</text><text x="40" y="'+(lineY-11)+'">3.5 ft</text></g>';
+  $("profile").innerHTML=svg;
+}
+function draw() {
+  const p={mode:"synthetic",speed};
+  for(const key of controls) {
+    p[key]=Number($(key).value);
+    $(key+"Out").textContent=ft(p[key]);
+  }
+  document.querySelectorAll(".choices button").forEach(b=>b.setAttribute("aria-pressed",String(speed===Number(b.textContent))));
+  const r=sight.compare(p);
+  const b=windows.find(row=>row.year===Number($("year").value));
+  const days=sight.proxyDays(r,b);
+  const hit=row=>row.status==="intercepted";
+  $("range").textContent=speed+" mph example · "+r.targetFt+" ft along the crossing road";
+  $("status").textContent=r.combined.status==="grazes" ? "The sight line touches the surface" :
+    !hit(r.combined) ? "The target is visible in this example" :
+    hit(r.terrain)&&hit(r.crop) ? "Either factor blocks the view" :
+    hit(r.terrain) ? "Terrain alone blocks the view" :
+    hit(r.crop) ? "Crop height alone blocks the view" :
+    r.terrain.status==="grazes" || r.crop.status==="grazes" ? "The combined surface blocks the view" :
+    "Only the combination blocks the view";
+  plot(p,r);
+  const h=r.combined.margin;
+  $("margin").textContent=(Math.abs(h)<1e-9?"Contact":ft(Math.abs(h))+(h>0?" below":" above")+" the sight line")+
+    " at the highest point. Vertical scale exaggerated.";
+  $("metrics").innerHTML=[["Terrain alone",r.terrain],["Crop alone",r.crop],["Combined",r.combined]].map(([label,row])=>{
+    const contact=row.status!=="clear";
+    return '<div class="metric'+(contact?' hit':'')+'">'+label+'<strong>'+
+      (contact?Math.round(row.throughFt)+" ft":"≥ "+r.targetFt+" ft")+'</strong>'+
+      (row.status==="grazes"?"Touches line":contact?"First contact":"No contact to target")+'</div>';
+  }).join("");
+  $("period").textContent=days===null ? "Grazing contact needs review" :
+    (days[1]?days[0]+"–"+days[1]:"0")+" additional days with the target hidden in this scenario";
+  $("periodNote").textContent="District window of "+b.minDays+"–"+b.maxDays+" days. The narrower span runs "+
+    dateLabel(b.latestStart)+" to "+dateLabel(b.through)+". The widest runs "+
+    dateLabel(b.earliestStart)+" to "+dateLabel(b.lastPossible)+".";
+}
+controls.forEach(k=>$(k).addEventListener("input",draw));
+$("year").addEventListener("change",draw);
+document.querySelectorAll(".choices button").forEach(b=>b.addEventListener("click",()=>{speed=Number(b.textContent);draw()}));
+$("reset").addEventListener("click",()=>{
+  speed=55; $("year").value="2024";
+  for(const k of controls) $(k).value=defaults[k];
+  draw();
+});
+draw();
+</script>
+</body></html>
