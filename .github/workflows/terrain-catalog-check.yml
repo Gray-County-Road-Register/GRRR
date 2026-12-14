@@ -9,6 +9,7 @@ on:
       - 'safety-preview/terrain-pilot.py'
       - 'safety-preview/terrain-pilot-test.py'
       - 'safety-preview/terrain-profile.py'
+      - 'safety-preview/cdl-candidate.py'
       - 'safety-preview/spatial-reference.py'
       - 'safety-preview/stage-nadcon.py'
       - '.github/workflows/terrain-catalog-check.yml'
@@ -41,6 +42,8 @@ jobs:
       - name: Install bounded raster inspection dependencies
         run: |
           python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Test bounded CDL candidate inspection
+        run: python safety-preview/cdl-candidate.py --test
       - name: Run pilot fixtures
         run: python safety-preview/terrain-pilot-test.py
       - name: Test bounded terrain profile adapter
