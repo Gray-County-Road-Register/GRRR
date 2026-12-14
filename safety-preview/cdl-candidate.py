@@ -55,11 +55,14 @@ def inspect(ds, year, bounds):
         raise ValueError("Raster does not contain requested envelope")
     counts = np.zeros(256, dtype=np.int64)
     unknown = 0
+    cloud = 0
     for row in range(0, ds.height, BLOCK):
         for col in range(0, ds.width, BLOCK):
             w = Window(col, row, min(BLOCK, ds.width-col), min(BLOCK, ds.height-row))
             a = ds.read(1, window=w, masked=True)
-            invalid = np.ma.getmaskarray(a) | (a.data == 0)
+            masked = np.ma.getmaskarray(a)
+            cloud += int(np.count_nonzero(~masked & (a.data == 81)))
+            invalid = masked | (a.data == 0) | (a.data == 81)
             unknown += int(np.count_nonzero(invalid))
             counts += np.bincount(a.data[~invalid], minlength=256)
     known = int(counts.sum())
@@ -72,7 +75,8 @@ def inspect(ds, year, bounds):
             "resolutionM": res, "transform": list(t)[:6],
             "rasterBounds": list(b), "requestedEnvelope": list(bounds),
             "width": ds.width, "height": ds.height, "knownPixels": known,
-            "unknownPixels": unknown, "histogramExtent": "entire input rectangle",
+            "unknownPixels": unknown, "cloudNoDataClass81Pixels": cloud,
+            "histogramExtent": "entire input rectangle",
             "rawClassCounts": {str(i): int(n) for i, n in enumerate(counts) if n}}
 
 
@@ -122,6 +126,14 @@ class Tests(unittest.TestCase):
         d = self.fixture([[1, 4], [0, 24]], mask=[[255, 0], [255, 255]])
         self.assertEqual(d["rawClassCounts"], {"1": 1, "24": 1})
         self.assertEqual(d["unknownPixels"], 2)
+
+    def test_cloud_no_data_is_not_known(self):
+        d = self.fixture([[81, 1], [0, 24]])
+        self.assertEqual(d["cloudNoDataClass81Pixels"], 1)
+        self.assertEqual(d["unknownPixels"], 2)
+        self.assertEqual(d["rawClassCounts"], {"1": 1, "24": 1})
+        with self.assertRaises(ValueError):
+            self.fixture([[81, 81], [0, 0]])
 
     def test_historical_resolution(self):
         d = self.fixture([[1, 4], [0, 24]], year=2023, res=30)
