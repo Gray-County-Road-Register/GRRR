@@ -23,7 +23,7 @@ Counts are for all severities. The primary contrast is July–September against 
 | July–September | 63 | 157 | 1.192 | 0.890–1.597 | 6 of 10 |
 | August–September | 41 | 179 | 1.143 | 0.814–1.604 | 6 of 10 |
 | July–October | 85 | 135 | 1.240 | 0.946–1.627 | 7 of 10 |
-| June–August | 68 | 152 | 1.329 | 0.999–1.769 | 7 of 10 |
+| June–August | 68 | 152 | 1.329 | 0.998–1.769 | 7 of 10 |
 
 Dropping one year at a time gave a primary ratio of 1.09–1.25. The overlapping windows reuse the same records. Treat them as sensitivity checks. All intervals include 1. The intervals use the independent Poisson approximation on the log scale with standard error √(1/n₁ + 1/n₂). Clustering, unusual years and reporting changes may widen uncertainty. There is no correction for multiple comparisons.
 
