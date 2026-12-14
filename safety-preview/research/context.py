@@ -2,9 +2,7 @@
 from collections import Counter
 import hashlib
 import importlib
-import json
 from pathlib import Path
-import sys
 
 import numpy as np
 
@@ -100,11 +98,47 @@ def summarize(rows):
             "classCenterCountsWithOverlap": dict(sorted(hist.items())) if complete else None}
 
 
+def pooled_coverage(rows):
+    """Track same-site comparisons without releasing site or event attributes."""
+    usable = {}
+    modes = {}
+    for row in rows:
+        key = row["node"], row["year"]
+        w = row["annualContext"]
+        if (row["coverage"] != "reported-completeness-unknown" or not w
+                or not w["complete"] or row["nearbyBounds"] is None):
+            continue
+        if key in usable:
+            raise ValueError("Duplicate candidate-year")
+        usable[key] = row
+        peak = max(w["classCounts"].values())
+        winners = [code for code, n in w["classCounts"].items() if n == peak]
+        if len(winners) == 1:
+            modes[key] = (w["resolutionM"], winners[0])
+    comparable = changes = resolution_breaks = 0
+    for (node, year), (res, mode) in modes.items():
+        prior = modes.get((node, year - 1))
+        if prior is None:
+            continue
+        if prior[0] != res:
+            resolution_breaks += 1
+            continue
+        comparable += 1
+        changes += int(prior[1] != mode)
+    return {"pairedCandidateYears": len(usable),
+            "noPossibleNearbyReports": sum(r["nearbyBounds"][1] == 0 for r in usable.values()),
+            "tiedClassModes": len(usable)-len(modes),
+            "adjacentSameResolutionPairs": comparable,
+            "changedModalLandCover": changes,
+            "excludedResolutionTransitions": resolution_breaks,
+            "exposureAdjustedEstimate": None}
+
+
 def annual_context(staging, inputs, summary, bounds, selected, terrain):
     transform, provenance = operation(5070)
     centers = project(transform, [inputs["nodes"][i]["xy"] for i in selected])
     available = {int(y) for b in PINS["archives"] for y in b["years"]}
-    evidence, annual = [], []
+    evidence, annual, panel = [], [], []
     for yi, row in enumerate(summary["years"]):
         if row["year"] in available:
             tiles, res, source = verified_tiles(staging, row["year"])
@@ -114,7 +148,9 @@ def annual_context(staging, inputs, summary, bounds, selected, terrain):
         else:
             windows = [None] * len(selected)
         joined = join_year(summary, bounds, inputs, selected, yi, windows, terrain)
+        panel.extend(joined)
         annual.append(summarize(joined))
     return {"crs": provenance, "annual": annual, "source": evidence,
+            "pairedCoverage": pooled_coverage(panel),
             "observedHeight": False, "independentUSDAEquivalence": False,
             "unit": "native pixel centers per candidate window, overlaps retained"}

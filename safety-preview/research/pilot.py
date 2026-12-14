@@ -126,6 +126,7 @@ def main(staging, wp1):
     selected, profiles, terrain = raw_context(staging, inputs)
     print("Terrain coverage", json.dumps(terrain, allow_nan=False), flush=True)
     crops = annual_context(staging, inputs, summary, bounds, selected, profiles)
+    print("Paired coverage", json.dumps(crops["pairedCoverage"]))
     report = {"weekly": summary, "terrain": terrain, "cdl": crops,
               "wp1": PINS["wp1"], "grid": grid, "status": "coverage-only"}
     target = staging / "pilot-summary.json"

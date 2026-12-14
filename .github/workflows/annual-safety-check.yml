@@ -32,9 +32,16 @@ jobs:
           python-version: '3.12'
       - run: |
           python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2
+      - uses: actions/checkout@v5
+        with:
+          ref: 0148f4aa97bde31fce1c7a6c599afbe8318d8c1a
+          path: wp2
+          persist-credentials: false
       - name: Test approved inputs and bounds
+        env:
+          WP2_DIR: wp2
         run: |
-          node --test safety-preview/research/*.test.mjs safety-preview/*.test.mjs
+          node --test safety-preview/research/*.test.mjs safety-preview/*.test.mjs wp2/safety-preview/sight-screening.test.mjs
           python -m unittest discover -s safety-preview/research -v
       - name: Reconcile every mapped report with the candidate network
         run: python safety-preview/research/panel.py
@@ -67,6 +74,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Verify pinned dependency revision
+        run: test "$(git -C wp1 rev-parse HEAD)" = "$(python -c 'import json; print(json.load(open("safety-preview/research/inputs.json"))["wp1"])')"
       - name: Reuse previously verified county windows outside the checkout
         env:
           GH_TOKEN: ${{ github.token }}
