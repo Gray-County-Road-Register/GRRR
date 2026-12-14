@@ -7,12 +7,13 @@ No repaired or clipped polygon becomes a surveyed road-edge obstruction.
 """
 import argparse
 import importlib
+import hashlib
 import json
 import math
 import unittest
 from pathlib import Path
 
-from pyproj import CRS, network, __version__, proj_version_str
+from pyproj import CRS, network, datadir, __version__, proj_version_str
 from pyproj.transformer import TransformerGroup, AreaOfInterest
 from shapely import segmentize
 from shapely.geometry import shape, box, Polygon
@@ -21,6 +22,42 @@ from shapely.ops import transform
 topology = importlib.import_module("csb-topology")
 history = importlib.import_module("csb-history-probe")
 BUFFER_M = 1000  # provisional regional context only, not a design setback
+MASK_GRID = "us_noaa_kshpgn.tif"
+stage = importlib.import_module("stage-nadcon")
+
+
+def grid_inventory(doc):
+    rows = [f["properties"] for f in doc["features"]
+            if f["properties"].get("name") == MASK_GRID]
+    if len(rows) != 1:
+        raise ValueError("Missing or duplicate Kansas grid")
+    p = rows[0]
+    size, sha = p.get("file_size"), p.get("sha256sum")
+    if (type(size) is not int or not 0 < size <= 8 * 1024**2
+            or not isinstance(sha, str) or not stage.re.fullmatch("[0-9a-f]{64}", sha)
+            or p.get("url") != stage.BASE + MASK_GRID):
+        raise ValueError("Invalid Kansas grid metadata")
+    return {"name": MASK_GRID, "bytes": size, "sha256": sha,
+            "url": stage.BASE + MASK_GRID,
+            "license": "public domain; PROJ-data copyright_and_licenses.csv"}
+
+
+def stage_mask_grid(directory):
+    # Fixed object, no redirects, bounded sizes, no runtime network grid lookup.
+    raw = stage.fetch("files.geojson", 16 * 1024**2)
+    row = grid_inventory(json.loads(raw))
+    from urllib.request import build_opener, Request
+    with build_opener(stage.NoRedirect()).open(Request(row["url"],
+            headers={"User-Agent": "GRRR-research/1", "Accept-Encoding": "identity"}),
+            timeout=30) as response:
+        data = response.read(row["bytes"] + 1)
+    stage.validate_bytes(row, data)
+    directory.mkdir(parents=True, exist_ok=False)
+    (directory / MASK_GRID).write_bytes(data)
+    datadir.append_data_dir(str(directory))
+    return {"inventorySHA256": hashlib.sha256(raw).hexdigest(),
+            "grid": row, "status": "transfer-verified-revision-not-yet-pinned"}
+
 
 
 def boundary_mask(doc, acquisition_bounds):
@@ -34,7 +71,8 @@ def boundary_mask(doc, acquisition_bounds):
                              always_xy=True, allow_ballpark=False,
                              area_of_interest=AreaOfInterest(*acquisition_bounds))
     if not group.best_available or not group.transformers:
-        raise ValueError("No qualified regional mask operation")
+        missing = sorted({g.short_name for op in group.unavailable_operations for g in op.grids if not g.available})
+        raise ValueError("No qualified regional mask operation; missing grids: " + ", ".join(missing))
     t = group.transformers[0]
     if not 0 <= t.accuracy <= 5:
         raise ValueError("Regional mask operation accuracy unknown or over 5 m")
@@ -78,10 +116,12 @@ def classify(rings, county, buffered):
             "touchesCounty": g.intersects(county), "touchesBuffer": g.intersects(buffered)}
 
 
-def run(root, report, expected_boundary_hash):
+def run(root, report, expected_boundary_hash, grid_dir):
     if report["edition"] != "2018–2025" or report["query"].get("geometryType") != "esriGeometryEnvelope":
         raise ValueError("Use current buffered acquisition only")
     audited = topology.audit(root,report)
+    if not CRS.from_wkt(report["nativeSpatialReference"]["wkt"]).equals(CRS.from_epsg(5070), ignore_axis_order=True):
+        raise ValueError("Native CSB CRS does not equal regional mask CRS")
     bounds = [float(v) for v in report["query"]["geometry"].split(",")]
     if len(bounds)!=4 or not all(math.isfinite(v) for v in bounds) or not (
             -101<bounds[0]<bounds[2]<-99 and 37<bounds[1]<bounds[3]<39):
@@ -92,7 +132,9 @@ def run(root, report, expected_boundary_hash):
     if digest != expected_boundary_hash:
         raise ValueError("Census mask response differs from acquisition probe")
     network.set_network_enabled(False)
+    grid_evidence = stage_mask_grid(grid_dir)
     county, buffered, provenance = boundary_mask(doc,bounds)
+    provenance["gridEvidence"] = grid_evidence
     counts = dict(valid=0, positiveCounty=0, positiveBuffer=0, boundaryTouchOnlyCounty=0,
                   outsideBuffer=0, additionalNonAttributedPositiveCounty=0,
                   quarantined=0, quarantineMayIntersectCounty=0, quarantineMayIntersectBuffer=0)
@@ -141,6 +183,15 @@ class Tests(unittest.TestCase):
     def ring(self,x0,y0,x1,y1):
         return [[x0,y0],[x0,y1],[x1,y1],[x1,y0],[x0,y0]]
 
+    def test_grid_inventory_rejects_unapproved_or_duplicate(self):
+        p = {"name": MASK_GRID, "file_size": 100,
+             "sha256sum": "a"*64, "url": stage.BASE+MASK_GRID}
+        self.assertEqual(grid_inventory({"features":[{"properties":p}]})["bytes"],100)
+        for rows in ([],[p,p],[dict(p,url="https://example.org/grid")],
+                     [dict(p,file_size=9*1024**2)]):
+            with self.assertRaises(ValueError):
+                grid_inventory({"features":[{"properties":r} for r in rows]})
+
     def test_crossing(self):
         r=classify([self.ring(8,2,14,6)],self.county,self.buffer)
         self.assertEqual(r["countyAreaM2"],8)
@@ -176,7 +227,8 @@ if __name__ == "__main__":
         p.add_argument("root",type=Path)
         p.add_argument("report",type=Path)
         p.add_argument("probe",type=Path)
+        p.add_argument("--grid-dir",required=True,type=Path)
         a=p.parse_args()
         print(json.dumps(run(a.root,json.loads(a.report.read_text()),
-                         json.loads(a.probe.read_text())["countyBoundarySHA256"]),
+                         json.loads(a.probe.read_text())["countyBoundarySHA256"],a.grid_dir),
                          indent=2,allow_nan=False))
