@@ -6,6 +6,10 @@ on:
       - '.github/workflows/annual-safety-check.yml'
   workflow_dispatch:
     inputs:
+      verify_season:
+        type: boolean
+        description: Check KDOT county aggregates for the 2016-2025 comparison
+        default: false
       verify_pilot:
         type: boolean
         description: Recheck pinned #61 artifacts while available
@@ -90,3 +94,20 @@ jobs:
           path: ${{ runner.temp }}/annual/pilot-summary.json
           retention-days: 7
           if-no-files-found: error
+
+  season:
+    if: >-
+      inputs.verify_season ||
+      (github.event.pull_request.number == 62 &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Reconcile county and monthly KDOT counts without event records
+        run: python safety-preview/research/season.py
