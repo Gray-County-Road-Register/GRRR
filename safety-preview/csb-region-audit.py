@@ -23,6 +23,8 @@ topology = importlib.import_module("csb-topology")
 history = importlib.import_module("csb-history-probe")
 BUFFER_M = 1000  # provisional regional context only, not a design setback
 MASK_GRID = "us_noaa_kshpgn.tif"
+MASK_GRID_BYTES = 6569
+MASK_GRID_SHA256 = "3432226d84cb4a4d50ef845c7421383114d17e8c7cc8d1fe10956b8a793b535b"
 stage = importlib.import_module("stage-nadcon")
 
 
@@ -37,6 +39,8 @@ def grid_inventory(doc):
             or not isinstance(sha, str) or not stage.re.fullmatch("[0-9a-f]{64}", sha)
             or p.get("url") != stage.BASE + MASK_GRID):
         raise ValueError("Invalid Kansas grid metadata")
+    if size != MASK_GRID_BYTES or sha != MASK_GRID_SHA256:
+        raise ValueError("Kansas grid revision differs from observed pinned revision")
     return {"name": MASK_GRID, "bytes": size, "sha256": sha,
             "url": stage.BASE + MASK_GRID,
             "license": "public domain; PROJ-data copyright_and_licenses.csv"}
@@ -56,7 +60,7 @@ def stage_mask_grid(directory):
     (directory / MASK_GRID).write_bytes(data)
     datadir.append_data_dir(str(directory))
     return {"inventorySHA256": hashlib.sha256(raw).hexdigest(),
-            "grid": row, "status": "transfer-verified-revision-not-yet-pinned"}
+            "grid": row, "status": "transfer-verified-pinned-revision"}
 
 
 
@@ -184,11 +188,12 @@ class Tests(unittest.TestCase):
         return [[x0,y0],[x0,y1],[x1,y1],[x1,y0],[x0,y0]]
 
     def test_grid_inventory_rejects_unapproved_or_duplicate(self):
-        p = {"name": MASK_GRID, "file_size": 100,
-             "sha256sum": "a"*64, "url": stage.BASE+MASK_GRID}
-        self.assertEqual(grid_inventory({"features":[{"properties":p}]})["bytes"],100)
+        p = {"name": MASK_GRID, "file_size": MASK_GRID_BYTES,
+             "sha256sum": MASK_GRID_SHA256, "url": stage.BASE+MASK_GRID}
+        self.assertEqual(grid_inventory({"features":[{"properties":p}]})["bytes"],MASK_GRID_BYTES)
         for rows in ([],[p,p],[dict(p,url="https://example.org/grid")],
-                     [dict(p,file_size=9*1024**2)]):
+                     [dict(p,file_size=9*1024**2)], [dict(p,file_size=6568)],
+                     [dict(p,sha256sum="a"*64)]):
             with self.assertRaises(ValueError):
                 grid_inventory({"features":[{"properties":r} for r in rows]})
 
