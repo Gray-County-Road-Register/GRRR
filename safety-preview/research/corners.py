@@ -95,7 +95,22 @@ def identify(inputs, selected, dem, crops, read_profile):
     return points,kinds,{**audit,"representedNodes":len(seen)}
 
 
-def paired(kinds, windows):
+def switch(w,v,stress=False):
+    if w["resolutionM"]!=v["resolutionM"]:
+        raise ValueError("Resolution boundary")
+    a,b = fraction(w),fraction(v)
+    if a is None or b is None:
+        return None
+    if a>b:
+        a,b,w,v = b,a,v,w
+    # Must still meet both thresholds if one pixel in either year changes
+    # away from the observed contrast. The test leaves the disc fixed.
+    delta = int(stress)
+    return (a+delta/w["centers"]<=LOW+1e-12 and
+            b-delta/v["centers"]>=HIGH-1e-12)
+
+
+def paired(kinds, windows, stress=False):
     by_kind = {}
     for kind in ("middleHigher","middleLower","other","unknown"):
         ids = [i for i,k in enumerate(kinds) if k==kind]
@@ -104,12 +119,10 @@ def paired(kinds, windows):
         for i in ids:
             for y,z in BLOCKS:
                 w,v = windows[y,i],windows[z,i]
-                if w["resolutionM"]!=v["resolutionM"]:
-                    raise ValueError("Resolution boundary")
-                a,b = fraction(w),fraction(v)
-                if a is None or b is None:
+                change = switch(w,v,stress)
+                if change is None:
                     missing+=1
-                elif min(a,b)<=LOW and max(a,b)>=HIGH:
+                elif change:
                     switched.add(i)
                     count+=1
         by_kind[kind] = {"corners":len(ids),"cornersWithChange":len(switched),
@@ -143,7 +156,8 @@ def run(staging, wp1):
             windows[year,i] = native_window(tiles,p,res,RADIUS)
         del tiles
     stats = {"geometry":audit,"byProfile":paired(kinds,windows)}
-    report = {"terrain":terrain,"aggregate":stats,"grid":grid,"cropCRS":crs,
+    stress = paired(kinds,windows,stress=True)
+    report = {"onePixelSensitivity":stress,"terrain":terrain,"aggregate":stats,"grid":grid,"cropCRS":crs,
               "rasterManifests":sources,"stationGridM":STATION,"radiusGridM":RADIUS,
               "angleDeviationDegrees":MAX_DEVIATION,"minChordFraction":.9,
               "cdlCodes":CODES,"maxLow":LOW,"minHigh":HIGH,"crashesJoined":False,
@@ -151,6 +165,7 @@ def run(staging, wp1):
     blob = json.dumps(report,indent=2,allow_nan=False)+"\n"
     (staging/"corner-summary.json").write_text(blob)
     print("Corner summary",json.dumps(stats,allow_nan=False))
+    print("Pixel sensitivity",json.dumps(stress,allow_nan=False))
     print("Corner digest",hashlib.sha256(blob.encode()).hexdigest())
 
 

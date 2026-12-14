@@ -8,7 +8,7 @@ on:
     inputs:
       verify_rotations:
         type: boolean
-        description: Recheck isolated sites and KDOT spatial counts with pinned CDL inputs
+        description: Recheck KDOT counts and terrain corners with pinned CDL and DEM inputs
         default: false
       verify_season:
         type: boolean
@@ -170,11 +170,14 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3
           python -u safety-preview/research/rotation.py "$RUNNER_TEMP/annual" wp1
           python -u safety-preview/research/corners.py "$RUNNER_TEMP/annual" wp1
+          python safety-preview/research/check_rotation.py "$RUNNER_TEMP/annual"
+          python -u safety-preview/research/corner_rotation.py "$RUNNER_TEMP/annual" wp1
       - uses: actions/upload-artifact@v5
         with:
           name: rotation-aggregate
           path: |
             ${{ runner.temp }}/annual/rotation-summary.json
             ${{ runner.temp }}/annual/corner-summary.json
+            ${{ runner.temp }}/annual/corner-rotation-summary.json
           retention-days: 7
           if-no-files-found: error

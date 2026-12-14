@@ -102,7 +102,7 @@ def rounded_bounds(groups, years, counts):
     return out
 
 
-def run(staging, wp1):
+def run(staging, wp1, corner_sampler=None):
     if staging.resolve().is_relative_to(Path(__file__).resolve().parents[2]):
         raise ValueError("Keep rasters outside the checkout")
     sys.path.insert(0,str(wp1 / "safety-preview"))
@@ -115,21 +115,30 @@ def run(staging, wp1):
         raise ValueError("Unsupported candidate cohort")
     grid = configure_grid(staging)
     tr,albers = operation(5070)
-    centers = project(tr, [nodes[i]["xy"] for i in selected])
+    if corner_sampler:
+        selected, sample, geometry = corner_sampler(inputs,selected,tr)
+    else:
+        centers = project(tr, [nodes[i]["xy"] for i in selected])
     windows, sources = {}, []
     for year in YEARS:
         tiles, res, source = verified_tiles(staging, year)
         if res != (30 if year < 2024 else 10):
             raise ValueError("Unexpected resolution")
         sources.append(source["manifestSHA256"])
-        for i,center in zip(selected,centers,strict=True):
-            windows[year,i] = native_window(tiles,center,res,RADIUS)
+        if corner_sampler:
+            for i in selected:
+                windows[year,i] = sample(i,tiles,res)
+        else:
+            for i,center in zip(selected,centers,strict=True):
+                windows[year,i] = native_window(tiles,center,res,RADIUS)
         del tiles
     pairs,missing = assignments(selected,windows)
     groups = membership(pairs)
     design = {"spacingM":SPACING,"radiusM":RADIUS,"changePoints":MIN_CHANGE_PP,
               "selectedSites":len(selected), "years":YEARS, "cdlCodes":CODES,
               "primary":aggregate_design(pairs,missing,len(selected))}
+    if corner_sampler:
+        design["cornerSampling"] = geometry
     if len(pairs)<MIN_REPORTS:
         raise ValueError("Insufficient matched windows")
     print("Matched design",json.dumps(design),flush=True)
@@ -146,7 +155,8 @@ def run(staging, wp1):
               "terrainEffect":None,"cropHeight":None,"vehicleEntries":None,
               "fieldVerification":False,"riskEstimate":None}
     blob = json.dumps(report,indent=2,allow_nan=False)+"\n"
-    (staging/"rotation-summary.json").write_text(blob)
+    target = "corner-rotation-summary.json" if corner_sampler else "rotation-summary.json"
+    (staging/target).write_text(blob)
     print("Matched summary",json.dumps(results,allow_nan=False))
     print("Summary digest",hashlib.sha256(blob.encode()).hexdigest())
 

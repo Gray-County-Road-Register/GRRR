@@ -1,0 +1,168 @@
+{
+  "run": 49405458434,
+  "head": "187c994bd561301e7afe71e6c2cb3e5245c5bae2",
+  "source": {
+    "checkedAt": "2026-12-14T04:28:59.653Z",
+    "releaseSHA256": "37dfb4f21eba041f06170f1daa810f18e1400f961e3f2b6e14143b3c659d6e1f",
+    "roadsSHA256": "4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52",
+    "roadItem": "a922f0fa907845a19c4e664055347c61",
+    "roadsExtracted": "2026-12-05T14:19:12.541Z"
+  },
+  "firstRun": {
+    "run": 49404602537,
+    "head": "db6af1bc514da58b49baa658e5c2c19636350a0e",
+    "checkedAt": "2026-12-14T22:07:13.580155+00:00",
+    "cellsSHA256": "0758d2ec5fa80a64f9f7ec8fa9aef9f1b1092570cfdf3035c2e8390f12f27700",
+    "digest": "fa84a7750d707ef5921af4d5cb6e89537b81218b2f6b9d8f6af8bb20eedfd83d"
+  },
+  "rotationSHA256": "cb0c18dafedf3c4f148a10dfdeff8b75852074353fe34db0981ddd94862c8616",
+  "cornersSHA256": "3e569348551d3be68617bef0d3c3f867cf454bc21e6ee30d57eeeb857d71091b",
+  "design": {
+    "spacingM": 700,
+    "radiusM": 250,
+    "changePoints": 15,
+    "selectedSites": 550,
+    "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "cdlCodes": [
+      1,
+      4
+    ],
+    "primary": {
+      "eligiblePairs": 1391,
+      "uniqueSites": 467,
+      "missing": 0,
+      "belowThreshold": 1359,
+      "higherFirst": 559,
+      "meanHigherShare": 0.47473,
+      "meanLowerShare": 0.15923,
+      "byBlock": [
+        290,
+        276,
+        270,
+        278,
+        277
+      ]
+    }
+  },
+  "roundedBounds": {
+    "higher": [
+      32,
+      39
+    ],
+    "lower": [
+      47,
+      55
+    ]
+  },
+  "aggregate": {
+    "checkedAt": "2026-12-14T22:11:28.626030+00:00",
+    "source": "https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer/0",
+    "cellsSHA256": "0758d2ec5fa80a64f9f7ec8fa9aef9f1b1092570cfdf3035c2e8390f12f27700",
+    "yearGroupsVerified": 20,
+    "suppressBelow": 10,
+    "pooled": {
+      "higher": {
+        "siteYears": 1391,
+        "summerSiteDays": 127972,
+        "otherSiteDays": 380088,
+        "annual": 34,
+        "summer": 10,
+        "other": 24,
+        "intersectionAnnual": 13,
+        "intersectionSummer": null,
+        "intersectionOther": null
+      },
+      "lower": {
+        "siteYears": 1391,
+        "summerSiteDays": 127972,
+        "otherSiteDays": 380235,
+        "annual": 49,
+        "summer": 14,
+        "other": 35,
+        "intersectionAnnual": 27,
+        "intersectionSummer": null,
+        "intersectionOther": null
+      }
+    },
+    "ratiosApprox95": {
+      "annual": [
+        0.6941,
+        0.4481,
+        1.075
+      ],
+      "summer": [
+        0.7143,
+        0.3173,
+        1.6081
+      ],
+      "other": [
+        0.686,
+        0.4081,
+        1.1532
+      ],
+      "intersectionAnnual": [
+        0.4816,
+        0.2485,
+        0.9334
+      ],
+      "summerRelativeToOther": [
+        1.0413,
+        0.3973,
+        2.7291
+      ]
+    },
+    "directionRetainedAfterDroppingAnyBlock": {
+      "annual": true,
+      "summer": true
+    }
+  },
+  "corners": {
+    "geometry": {
+      "eligibleNodes": 24,
+      "armPairs": 117,
+      "excludedGeometry": 41,
+      "representedNodes": 24
+    },
+    "byProfile": {
+      "middleHigher": {
+        "corners": 6,
+        "cornersWithChange": 2,
+        "changedPairs": 3,
+        "missingPairs": 0,
+        "completePairs": 30
+      },
+      "middleLower": {
+        "corners": 11,
+        "cornersWithChange": 6,
+        "changedPairs": 10,
+        "missingPairs": 0,
+        "completePairs": 55
+      },
+      "other": {
+        "corners": 59,
+        "cornersWithChange": 22,
+        "changedPairs": 35,
+        "missingPairs": 0,
+        "completePairs": 295
+      },
+      "unknown": {
+        "corners": 0,
+        "cornersWithChange": 0,
+        "changedPairs": 0,
+        "missingPairs": 0,
+        "completePairs": 0
+      }
+    }
+  }
+}
