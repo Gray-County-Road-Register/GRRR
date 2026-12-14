@@ -4,6 +4,7 @@ Never treat a mirror's provenance assertions as independently verified USDA data
 import hashlib
 import json
 import math
+import re
 import unittest
 from datetime import datetime, timezone
 
@@ -41,6 +42,29 @@ def summarize(data):
             "pixelBytesSHA256": hashlib.sha256(data.tobytes(order="C")).hexdigest()}
 
 
+SOURCE_URL = "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2025_10m_cdls.zip"
+
+
+def provenance_claim(attrs, index_window):
+    """Require the publisher's exact per-year provenance schema, not just a tag."""
+    files = attrs.get("source_files")
+    claim = files.get("2025") if isinstance(files, dict) else None
+    if (not isinstance(claim, dict) or claim.get("source_url") != SOURCE_URL
+            or not isinstance(claim.get("zip_sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", claim["zip_sha256"])
+            or type(claim.get("zip_size_bytes")) is not int
+            or claim["zip_size_bytes"] <= 0):
+        raise ValueError("Missing or unexpected 2025 upstream provenance claim")
+    shape, offset = claim.get("source_shape"), claim.get("placement_offset")
+    if shape != [GRID[4], GRID[3]] or offset != [0, 0]:
+        raise ValueError("Unexpected 2025 source placement; inspect revision")
+    r0,r1,c0,c1 = index_window
+    if not (0 <= r0 < r1 <= shape[0] and 0 <= c0 < c1 <= shape[1]):
+        raise ValueError("Pilot outside claimed original raster")
+    return {k:claim[k] for k in ("source_url","zip_sha256","zip_size_bytes",
+                                  "source_shape","placement_offset")}
+
+
 def pilot():
     import icechunk
     import zarr
@@ -75,6 +99,7 @@ def pilot():
     if not (np.array_equal(group["x"][c0:c1], x0+(np.arange(c0,c1)+.5)*res)
             and np.array_equal(group["y"][r0:r1], y0-(np.arange(r0,r1)+.5)*res)):
         raise ValueError("Pixel-center mismatch")
+    claim = provenance_claim(dict(group.attrs), (r0,r1,c0,c1))
     data = np.asarray(a[int(indices[0]),r0:r1,c0:c1])
     if data.shape != (r1-r0,c1-c0):
         raise ValueError("Incomplete window")
@@ -88,8 +113,7 @@ def pilot():
         countyCoverageVerified=False, cropHeightObserved=False,
         status="third-party-comparison-pilot-only")
     # Capture claimed provenance, not a verification of the national source.
-    result["mirrorProvenanceClaims"] = {k:group.attrs[k] for k in
-        ("source_urls","source_extents","source_sha256","source_sha256s") if k in group.attrs}
+    result["mirrorProvenanceClaims"] = claim
     return result
 
 
@@ -107,6 +131,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(d["unknownPixels"],2)
         self.assertEqual(d["pixelCount"],4)
         self.assertEqual(d["rawClassCounts"]["81"],1)
+
+    def test_claim_required_and_placement_checked(self):
+        claim = {"source_url":SOURCE_URL,"zip_sha256":"a"*64,
+                 "zip_size_bytes":1,"source_shape":[GRID[4],GRID[3]],
+                 "placement_offset":[0,0]}
+        attrs = {"source_files":{"2025":claim}}
+        self.assertEqual(provenance_claim(attrs,(0,1,0,1)),claim)
+        for bad in ({}, {"source_files":{"2025":dict(claim,zip_sha256="bad")}},
+                    {"source_files":{"2025":dict(claim,placement_offset=[1,0])}}):
+            with self.assertRaises(ValueError):
+                provenance_claim(bad,(0,1,0,1))
 
     def test_reject_empty_and_float(self):
         for a in (np.zeros((2,2),dtype="uint8"),np.ones((2,2),dtype=float)):
