@@ -6,6 +6,10 @@ on:
       - '.github/workflows/annual-safety-check.yml'
   workflow_dispatch:
     inputs:
+      verify_rotations:
+        type: boolean
+        description: Recheck isolated sites and KDOT spatial counts with pinned CDL inputs
+        default: false
       verify_season:
         type: boolean
         description: Check KDOT county aggregates for the 2016-2025 comparison
@@ -125,3 +129,49 @@ jobs:
         run: |
           python -m pip install pypdf==5.9.0
           python safety-preview/research/crop_calendar.py crop-evidence --live
+
+  rotations:
+    needs: checks
+    # The pinned input ZIPs have short retention. Recheck explicitly while available.
+    if: >-
+      inputs.verify_rotations ||
+      (github.event.pull_request.number == 62 &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PROJ_NETWORK: 'OFF'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: 32fd7262c1a1d1400126b34a7a6b36f67e89348c
+          path: wp1
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify pinned dependency revision
+        run: test "$(git -C wp1 rev-parse HEAD)" = "$(python -c 'import json; print(json.load(open("safety-preview/research/inputs.json"))["wp1"])')"
+      - name: Reuse previously verified county windows outside the checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python safety-preview/research/stage.py "$RUNNER_TEMP/annual"
+      - name: Verify matched native crop windows and pooled KDOT counts
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2
+          python -u safety-preview/research/rotation.py "$RUNNER_TEMP/annual" wp1
+      - uses: actions/upload-artifact@v5
+        with:
+          name: rotation-aggregate
+          path: ${{ runner.temp }}/annual/rotation-summary.json
+          retention-days: 7
+          if-no-files-found: error
