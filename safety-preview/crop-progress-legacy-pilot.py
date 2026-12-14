@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -28,8 +29,11 @@ HEADER=r"\bNW\s+WC\s+SW\s+NC\s+C\s+SC\s+NE\s+EC\s+SE\s+STATE\b"
 def parse(year,first,table):
     p=PINS[year]
     flat=lambda t: " ".join(t.split())
-    if not all(d in flat(first) for d in (p["week"],p["published"])) or p["week"] not in flat(table):
-        raise ValueError("Report identity dates mismatch")
+    date_checks={"weekOnFirst":p["week"] in flat(first),
+                 "publicationOnFirst":p["published"] in flat(first),
+                 "weekOnTable":p["week"] in flat(table)}
+    if not all(date_checks.values()):
+        raise ValueError(f"Report identity dates mismatch: {year} {date_checks}")
     title=r"CROP PROGRESS\s*&\s*CONDITION" if year==2011 else r"KANSAS CROP PROGRESS AND CONDITION"
     if not re.search(title,flat(first),re.I) or not re.search(r"Crop Progress\s+by District",flat(table),re.I):
         raise ValueError("Missing report identity or district table heading")
@@ -70,9 +74,22 @@ def inspect(manifest,raw_dir):
         if pdf.is_encrypted or len(pdf.pages)!=p["pages"]:
             raise ValueError("PDF layout changed")
         first,table=[pdf.pages[i].extract_text(extraction_mode="layout") or "" for i in (0,1)]
+        try:
+            rows=parse(year,first,table)
+        except ValueError:
+            # Bounded diagnostic of public, checksum-pinned USDA reports only.
+            # Do not relax identity gates or accept rows based on these excerpts.
+            for label, page in (("first",pdf.pages[0]),("table",pdf.pages[1])):
+                for mode in ("layout","plain"):
+                    lines=(page.extract_text(extraction_mode=mode) or "").splitlines()
+                    relevant=[line[:600] for line in lines if re.search(
+                        r"July|Released|Week Ending|Crop Progress|\\bNW\\b|\\bSTATE\\b|Winter Wheat Harvested|Corn Silk",line,re.I)]
+                    print(json.dumps(dict(year=year,page=label,mode=mode,
+                                          diagnosticLines=relevant[:24])),file=sys.stderr)
+            raise
         results.append(dict(year=year,sourceURL=url,sourceSHA256=p["sha"],page=2,
                             weekEndingText=p["week"],publicationDateText=p["published"],
-                            candidateRows=parse(year,first,table)))
+                            candidateRows=rows))
     return dict(status="quarantined-text-reconciliation",reports=results,
                 visualTableReviewComplete=False,acceptedEvidenceRows=0,
                 historicalCoverageVerified=False,fieldHeightObserved=False)
@@ -104,7 +121,6 @@ class Tests(unittest.TestCase):
 
 
 if __name__=="__main__":
-    import sys
     if sys.argv[1:]==["--test"]:
         unittest.main(argv=[sys.argv[0]],verbosity=2)
     elif len(sys.argv)==4 and sys.argv[1]=="--inspect":
