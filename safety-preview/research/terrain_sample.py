@@ -13,7 +13,7 @@ from context import native_window, verified_tiles
 from corners import identify, paired, RADIUS
 from panel import get_inputs, operation, project
 from pilot import configure_grid
-from rotation import fraction, YEARS
+from rotation import fraction, isolated, YEARS
 from stage import PINS, ROOT, extract
 
 CATALOG = {"artifact":16703359631,"run":49181879573,
@@ -82,8 +82,10 @@ def select_nodes(xy, nodes, bounds, seen):
     chosen = [i for i,(x,y) in enumerate(xy)
               if left+300<=x<=right-300 and bottom+300<=y<=top-300
               and nodes[i]["grade"]=="unverified" and len(nodes[i]["legs"]) in (3,4)]
-    if not 1<=len(chosen)<=100 or seen.intersection(chosen):
-        raise ValueError("Empty, oversized or duplicated terrain sample")
+    if not 1<=len(chosen)<=200:
+        raise ValueError(f"Unexpected eligible node count {len(chosen)}")
+    if seen.intersection(chosen):
+        raise ValueError("Duplicated sample between terrain tiles")
     seen.update(chosen)
     return chosen
 
@@ -96,7 +98,7 @@ def sample(folder, inputs, picks, pinned):
     tr,op = operation(CENTRAL["nativeEPSG"])
     crop,crs = operation(5070)
     xy = project(tr,[node["xy"] for node in inputs["nodes"]])
-    tiles,points,kinds,seen = {},[],[],set()
+    tiles,points,kinds,seen,owners = {},[],[],set(),[]
     for name,p in picks.items():
         path,src = verified_path(folder,name,p,reader,pinned)
         print("Source",name,json.dumps(src),flush=True)
@@ -110,12 +112,13 @@ def sample(folder, inputs, picks, pinned):
             if gate["status"]!="blocked":
                 raise ValueError("Re-review reference before proceeding")
             idx = select_nodes(xy,inputs["nodes"],ds.bounds,seen)
-            centers,types,audit = identify(inputs,idx,tr,crop,lambda a,b:profile(ds,a,b))
+            centers,types,audit = identify(inputs,idx,tr,crop,lambda a,b:profile(ds,a,b),owners)
+            audit["selectedNodes"]=len(idx)
             tiles[name] = {"source":src,"geometry":audit,"datum":gate,"patterns":dict(Counter(types)),
                            "bounds":list(ds.bounds),"bandUnit":ds.units[0]}
             points.extend(centers)
             kinds.extend(types)
-    return tiles,points,kinds,op,crs
+    return tiles,points,kinds,op,crs,owners
 
 
 def majority(kinds,windows,year):
@@ -144,7 +147,7 @@ def run(folder,wp1):
     ref = ROOT/"terrain-sample-reference.json"
     frozen = json.loads(ref.read_text()) if ref.exists() else None
     inputs = get_inputs()
-    tiles,points,kinds,op,crs = sample(folder,inputs,picks,frozen["tiles"] if frozen else None)
+    tiles,points,kinds,op,crs,owners = sample(folder,inputs,picks,frozen["tiles"] if frozen else None)
     windows,sources = {},[]
     for year in YEARS:
         data,res,source = verified_tiles(folder,year)
@@ -156,11 +159,22 @@ def run(folder,wp1):
         del data
     original = json.loads((ROOT/"rotation-reference.json").read_text())["corners"]
     count = sum(tiles["center"]["patterns"].values())
-    if (tiles["center"]["geometry"]!=original["geometry"] or
+    if (any(tiles["center"]["geometry"][k]!=v for k,v in original["geometry"].items()) or
             paired(kinds[:count],windows)!=original["byProfile"]):
         raise ValueError("Failed to reproduce original tile")
-    metrics = {"byProfile":paired(kinds,windows),"onePixel":paired(kinds,windows,True),
-               "corn":{str(y):majority(kinds,windows,y) for y in (2024,2025)}}
+    tr,_ = operation(6468)
+    nodes = inputs["nodes"]
+    spaced = set(isolated(nodes,project(tr,[n["xy"] for n in nodes])))
+    if len(owners)!=len(points) or len(points)!=len(kinds):
+        raise ValueError("Unmatched corner membership")
+    def cohort(indices):
+        types = [kinds[i] for i in indices]
+        subset = {(y,j):windows[y,i] for j,i in enumerate(indices) for y in YEARS}
+        return {"nodes":len({owners[i] for i in indices}),"corners":len(indices),
+                "byProfile":paired(types,subset),"onePixel":paired(types,subset,True),
+                "corn":{str(y):majority(types,subset,y) for y in (2024,2025)}}
+    metrics = {"all":cohort(range(len(owners))),
+               "separated":cohort([i for i,n in enumerate(owners) if n in spaced])}
     report = {"catalog":CATALOG,"tiles":tiles,"metrics":metrics,
               "roadsSHA256":inputs["source"]["roadsSHA256"],"rasterManifests":sources,
               "grid":grid,"terrainCRS":op,"cropCRS":crs,"clearance":None,"crashJoin":False}

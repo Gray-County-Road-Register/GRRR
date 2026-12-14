@@ -1,0 +1,43 @@
+{
+  "observation": [
+    {
+      "cropYear": 2025,
+      "weekEnding": "2025-11-23",
+      "publicationDate": "2025-11-24",
+      "crop": "corn",
+      "stage": "harvested",
+      "geography": "US-KS-ASD-30",
+      "status": "reported",
+      "percent": 98,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2025/KS-weekly1124.pdf",
+      "sourceSHA256": "fe47a4b57ce7f6b1bc7261a4420dca0c6bb61ae7705b7468d867060a6a76f127",
+      "sourceLocator": "page 2, Crop Progress by District, Corn Harvested, SW"
+    }
+  ],
+  "bounds": [
+    {
+      "year": 2024,
+      "earliestStart": "2024-07-15",
+      "latestStart": "2024-07-21",
+      "through": "2024-09-22",
+      "lastPossible": "2024-09-28",
+      "minDays": 64,
+      "maxDays": 76,
+      "harvestGapDays": 7,
+      "observedPlantHeight": null,
+      "observedObstructionDays": null
+    },
+    {
+      "year": 2025,
+      "earliestStart": "2025-07-21",
+      "latestStart": "2025-07-27",
+      "through": "2025-09-28",
+      "lastPossible": "2025-11-22",
+      "minDays": 64,
+      "maxDays": 125,
+      "harvestGapDays": 56,
+      "observedPlantHeight": null,
+      "observedObstructionDays": null
+    }
+  ]
+}

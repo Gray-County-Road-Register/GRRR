@@ -66,7 +66,7 @@ def shape(profile):
     return "other"
 
 
-def identify(inputs, selected, dem, crops, read_profile):
+def identify(inputs, selected, dem, crops, read_profile, owner_indices=None):
     segments = {s["id"]:s for s in inputs["segments"]}
     points,kinds,seen = [],[],set()
     audit = Counter()
@@ -89,6 +89,8 @@ def identify(inputs, selected, dem, crops, read_profile):
             # Never reproject or resample DEM values onto the crop lattice.
             points.append((a[1]+b[1])/2)
             kinds.append(shape(read_profile(a[0],b[0])))
+            if owner_indices is not None:
+                owner_indices.append(i)
             seen.add(i)
     if not points:
         raise ValueError("No eligible corners")
