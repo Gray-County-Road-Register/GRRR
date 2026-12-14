@@ -107,8 +107,11 @@ class GateTests(unittest.TestCase):
         t, report = evaluate_manifest(self.manifest(6469), 0)
         self.assertEqual(report["status"], "operation-candidate")
         x, y = t.transform(1_000_000, 1_600_000, errcheck=True)
-        self.assertAlmostEqual(x, 1_000_000 * 1200 / 3937, places=6)
-        self.assertAlmostEqual(y, 1_600_000 * 1200 / 3937, places=6)
+        # PROJ may use inverse/forward projection rather than direct scaling.
+        # Allow 0.1 mm numerical residual, not a datum tolerance.
+        self.assertAlmostEqual(x, 1_000_000 * 1200 / 3937, delta=0.0001)
+        self.assertAlmostEqual(y, 1_600_000 * 1200 / 3937, delta=0.0001)
+        self.assertGreater(abs(x - 1_000_000 * 0.3048), 0.5)
         self.assertFalse(report["engineeringValidated"])
 
     def test_conflict_fails_closed(self):
