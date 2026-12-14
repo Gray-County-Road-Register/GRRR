@@ -213,9 +213,9 @@ def run(folder,wp1):
     picks = choose(catalog)
     grid = configure_grid(folder)
     ref = ROOT/"terrain-sample-reference.json"
-    frozen = json.loads(ref.read_text()) if ref.exists() else None
+    frozen = json.loads(ref.read_text())
     inputs = get_inputs()
-    tiles,points,kinds,op,crs,keys,alternatives = sample(folder,inputs,picks,frozen["tiles"] if frozen else None)
+    tiles,points,kinds,op,crs,keys,alternatives = sample(folder,inputs,picks,frozen["tiles"])
     owners = [k[0] for k in keys]
     if len(set(keys))!=len(keys):
         raise ValueError("Repeated road pair")
@@ -256,9 +256,9 @@ def run(folder,wp1):
     report = {"stationCheck":sensitivity,"catalog":CATALOG,"tiles":tiles,"metrics":metrics,
               "roadsSHA256":inputs["source"]["roadsSHA256"],"rasterManifests":sources,
               "grid":grid,"terrainCRS":op,"cropCRS":crs,"clearance":None,"crashJoin":False}
-    if frozen and "stationCheck" in frozen and frozen["stationCheck"]!=sensitivity:
+    if frozen["stationCheck"]!=sensitivity:
         raise ValueError("Station check changed")
-    if frozen and any(report[k]!=frozen[k] for k in
+    if any(report[k]!=frozen[k] for k in
                       ("tiles","metrics","roadsSHA256","catalog","rasterManifests")):
         raise ValueError("Terrain evidence changed")
     for name,t in tiles.items():

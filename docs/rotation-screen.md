@@ -2,6 +2,8 @@
 
 **Gray County, Kansas, 2016–2025** · [County seasonal comparison](seasonal-crash-screen.md) · [Aggregate results](../safety-preview/research/rotation-reference.json) · [Input checksums](../safety-preview/research/inputs.json)
 
+**Expanded pilot** — [Five terrain tiles, additional 2025 harvest evidence and an interactive sight-line model](seasonal-visibility.md).
+
 ## What changed at the same junctions
 
 At 467 candidate junctions, **10 crashes were reported nearby in July–September of years with more corn and sorghum, compared with 14 in years with less**. The rest of the year showed a similar difference. The data do not show a distinct summer increase in the broad crop comparison. They are too sparse to rule out a meaningful increase at particular corners.
@@ -59,7 +61,7 @@ We compared the raw elevation cells along the middle half of that line with both
 
 All 380 corner comparisons had complete crop coverage. A 50 m disc contains few cell centres at 30 m resolution. Requiring both thresholds to hold even if one cell in either year were reclassified reduced the qualifying corners from **30 to 15**. Of the two higher-middle corners with a large crop change, **one** still qualified. This simple sensitivity check does not account for multiple classification errors, positioning errors or differences between annual land cover and conditions on a crash date.
 
-**What to verify in the field.** The two higher-middle corners with a crop change are candidates for paired observations before and during canopy growth. Include comparable higher-middle corners without a crop change and lower or mixed corners with a change. Check actual lanes, control, grade, crop height, setbacks and visibility in both directions. A higher middle can be a very small elevation difference. These groups do not classify any corner as obstructed or safe.
+**What to verify in the field.** The two original higher-middle corners with a crop change are sensitive to the test distance. The [expanded pilot](seasonal-visibility.md) also found that the 30 m imagery is too coarse for the one-pixel rule at these higher-middle corners. Use paired observations before and during canopy growth to test the hypothesis. Include comparable higher-middle corners without a crop change and lower or mixed corners with a change. Check actual lanes, control, grade, crop height, setbacks and visibility in both directions. A higher middle can be a very small elevation difference. These groups do not classify any corner as obstructed or safe.
 
 The [terrain pilot](annual-safety-pilot.md) uses the embedded EPSG:26914 geotag provisionally. Project documentation reports EPSG:3744. Vertical reference, units, timing and field control require verification. This diagnostic assigns no crash to a particular corner. The geometry, crop windows and thresholds are exploratory choices. Estimating a combined effect requires verified terrain, dated vegetation, approach movements, exposure and the [additional records](https://github.com/Gray-County-Road-Register/GRRR/issues/60).
 

@@ -85,3 +85,36 @@ test("loss point moves monotonically and grazing cannot be silently clear",()=>{
     }
   }
 });
+
+test("offline controls update the profile, scenario and calendar, then reset",()=>{
+  const element = (textContent="") => ({
+    textContent,addEventListener(event,fn){this[event]=fn},setAttribute(k,v){this[k]=v}
+  });
+  const buttons=[35,45,55,65].map(n=>element(String(n)));
+  const fields=Object.fromEntries([...page.matchAll(/ id="([\w-]+)"/g)].map(m=>[m[1],element()]));
+  fields.windows.textContent=page.split('<script id="windows" type="application/json">')[1].split("</script>")[0];
+  for(const [,name,value] of page.matchAll(/<input [^>]*id="(\w+)"[^>]*value="([\d.]+)"/g))
+    fields[name].value=value;
+  fields.year.value="2024";
+  const document={getElementById:id=>fields[id],querySelectorAll:()=>buttons};
+  const screen=page.split("<script>")[1].split("</script>")[0];
+  vm.runInNewContext(solver+"\n"+screen,{document});
+  assert.match(fields.status.textContent,/Only the combination/);
+  assert.match(fields.metrics.innerHTML,/148 ft/);
+  assert.match(fields.period.textContent,/64–76/);
+  fields.year.value="2025";
+  fields.year.change();
+  assert.match(fields.period.textContent,/64–125/);
+  buttons[3].click();
+  assert.match(fields.range.textContent,/720 ft/);
+  for (const key of ["bank","crop","edge","back"]) {
+    fields[key].value=({bank:0,crop:0,edge:75,back:10})[key];
+    fields[key].input();
+    assert.doesNotMatch(fields.profile.innerHTML,/NaN|Infinity/);
+  }
+  assert.match(fields.status.textContent,/visible/);
+  assert.match(fields.period.textContent,/^0 additional/);
+  fields.reset.click();
+  assert.match(fields.period.textContent,/64–76/);
+  assert.match(fields.range.textContent,/610 ft/);
+});

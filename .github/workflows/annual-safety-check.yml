@@ -66,6 +66,7 @@ jobs:
         run: |
           python safety-preview/research/check.py
           python safety-preview/research/crop_calendar.py crop-evidence
+          python safety-preview/research/late_harvest.py crop-evidence
 
   pilot:
     needs: checks
@@ -186,10 +187,7 @@ jobs:
   terrain_sample:
     needs: checks
     # The pinned input ZIPs have short retention. Recheck explicitly while available.
-    if: >-
-      inputs.verify_terrain ||
-      (github.event.pull_request.number == 62 &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_terrain
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -230,7 +228,6 @@ jobs:
       - name: Verify an additional harvest observation
         run: python safety-preview/research/late_harvest.py crop-evidence --live
       - name: Inspect five native terrain tiles and repeat the original corner results
-        if: ${{ !cancelled() }}
         run: python -u safety-preview/research/terrain_sample.py "$RUNNER_TEMP/annual" wp1
       - uses: actions/upload-artifact@v5
         with:

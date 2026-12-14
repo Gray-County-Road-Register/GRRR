@@ -2,6 +2,8 @@
 
 **Gray County, Kansas · 2016–2025 · exploratory screen**
 
+**Expanded pilot** — [Five terrain tiles, additional 2025 harvest evidence and an interactive sight-line model](seasonal-visibility.md).
+
 **Follow-up** — [Compare the same junctions across crop rotations and examine terrain at road corners](rotation-screen.md).
 
 Intersection-flagged reports were about **19% more frequent per day in July through September** than during the rest of the year. Countywide reports were about 1% less frequent per day. The intersection estimate is imprecise. It is consistent with anything from about 11% fewer to 60% more reports per day under a simple count model. This comparison cannot separate crops, terrain, traffic volume, harvest activity or other seasonal factors.
@@ -41,7 +43,7 @@ The [USDA Kansas archive](https://www.nass.usda.gov/statistics-by-state/kansas/p
 | Harvested | 40% on Sept 22, 57% on Sept 29 | 14% on Sept 21, 17% on Sept 28 |
 | September days inside the regional proxy | 22–28 | 28–30 |
 
-For a timing example we count days from the first date at least 50% of district corn had reached silking up to, but excluding, the first date at least 50% was harvested. We bracket each crossing between consecutive weekly reports. The 2025 end date remains unknown. The upper bound includes the possibility that the threshold occurred after September. The [calendar adapter](../safety-preview/research/crop_calendar.py) retains that uncertainty and pairs each interval only with the same year's annual pilot composition. Corn accounted for about 2.2% of pooled pilot cell centres in 2024 and 13.2% in 2025. These fractions include overlapping 250 m windows and all land classes.
+For a timing example we count days from the first date at least 50% of district corn had reached silking up to, but excluding, the first date at least 50% was harvested. We bracket each crossing between consecutive weekly reports. The eight observations available for this initial check left the 2025 end date open. The [later November observation](seasonal-visibility.md#district-timing) now bounds the range while preserving the gap after September. The [calendar adapter](../safety-preview/research/crop_calendar.py) retains that uncertainty and pairs each interval only with the same year's annual pilot composition. Corn accounted for about 2.2% of pooled pilot cell centres in 2024 and 13.2% in 2025. These fractions include overlapping 250 m windows and all land classes.
 
 A district threshold cannot establish crop height, planting dates or a blocked ray at an individual corner. The eight source checks cover two crop years. The remaining pilot years have no assigned seasonal calendar. The ten-year county comparison above uses fixed months throughout. It does not assign district stages to crashes or weight county crashes by the 24 pilot junctions.
 

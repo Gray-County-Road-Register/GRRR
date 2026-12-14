@@ -2,6 +2,8 @@
 
 [Issue #56](https://github.com/Gray-County-Road-Register/GRRR/issues/56) · [Analysis code](../safety-preview/research/) · [Aggregate reference](../safety-preview/research/baseline.json) · [Input checksums](../safety-preview/research/inputs.json)
 
+**Expanded pilot** — [Five terrain tiles, additional 2025 harvest evidence and an interactive sight-line model](seasonal-visibility.md).
+
 **Follow-up** — [Compare the same junctions across crop rotations and examine terrain at road corners](rotation-screen.md).
 
 ## Findings from the December 14, 2026 release
