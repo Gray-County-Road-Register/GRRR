@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -13,7 +14,7 @@ import rasterio
 from rasterio.features import geometry_mask
 from rasterio.warp import transform_geom
 
-MAX_TILE = 128 * 1024 * 1024
+MAX_TILE = 256 * 1024 * 1024
 MAX_META = 4 * 1024 * 1024
 MAX_PIXELS = 110_000_000
 HOSTS = {
@@ -82,6 +83,34 @@ def select_candidate(inventory):
     return min(options, key=lambda p: (p["sizeInBytes"], p["sourceId"]))
 
 
+def sciencebase_json_url(product):
+    url = checked_url(product["metadataURL"])
+    u = urllib.parse.urlsplit(url)
+    source_id = product["sourceId"]
+    if (not re.fullmatch(r"[0-9a-f]{24}", source_id)
+            or u.hostname != "www.sciencebase.gov"
+            or u.path != "/catalog/item/" + source_id
+            or u.query):
+        raise ValueError("Unexpected ScienceBase item link")
+    return urllib.parse.urlunsplit((u.scheme, u.netloc, u.path, "format=json", ""))
+
+
+def inspect_sciencebase(path, product):
+    raw = path.read_bytes()
+    if len(raw) > MAX_META:
+        raise ValueError("Oversized ScienceBase item")
+    item = json.loads(raw)
+    if not isinstance(item, dict) or item.get("id") != product["sourceId"]:
+        raise ValueError("Wrong ScienceBase item identity")
+    if not isinstance(item.get("title"), str) or not item["title"].strip():
+        raise ValueError("Missing ScienceBase item title")
+    # Retain bounded source metadata, not an inferred collection date.
+    return {"catalogItemId": item["id"], "catalogTitle": item["title"][:500],
+            "sourceDates": item.get("dates", []), "sourceRights": item.get("rights"),
+            "collectionVintageVerified": False, "tileVerticalDatumVerified": False,
+            "tileAccuracyVerified": False}
+
+
 def inspect_metadata(path):
     raw = path.read_bytes()
     if len(raw) > MAX_META or b"<!DOCTYPE" in raw.upper():
@@ -138,8 +167,9 @@ def pilot(inventory_path, staging):
     inventory = json.loads(inventory_path.read_text())
     p = select_candidate(inventory)
     staging.mkdir(exist_ok=False)
-    metadata = fetch_asset(p["metadataURL"], staging / "metadata.xml", MAX_META)
-    fields = inspect_metadata(staging / "metadata.xml")
+    # TNM's metaUrl is a ScienceBase item page, not XML. Use its documented JSON representation.
+    metadata = fetch_asset(sciencebase_json_url(p), staging / "metadata.json", MAX_META)
+    fields = inspect_sciencebase(staging / "metadata.json", p)
     tile = fetch_asset(p["downloadURL"], staging / "pilot.tif", MAX_TILE)
     raster = inspect_raster(staging / "pilot.tif",
                             inventory["countyBoundary"]["geojson"]["features"][0]["geometry"])
