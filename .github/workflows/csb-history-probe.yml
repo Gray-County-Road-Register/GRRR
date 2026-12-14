@@ -4,6 +4,7 @@ on:
     paths:
       - 'safety-preview/csb-history-probe.py'
       - 'safety-preview/csb-county.py'
+      - 'safety-preview/csb-topology.py'
       - '.github/workflows/csb-history-probe.yml'
 permissions:
   contents: read
@@ -39,6 +40,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
+      - run: python safety-preview/csb-topology.py --test
       - run: python safety-preview/csb-county.py --test
       - name: Acquire historical county-attributed polygons
         env:
@@ -46,12 +49,19 @@ jobs:
         run: |
           python safety-preview/csb-county.py "$RUNNER_TEMP/gray-csb-$EDITION" --edition "$EDITION" > "$RUNNER_TEMP/gray-csb-$EDITION-report.json"
           python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-"+os.environ["EDITION"]+"-report.json")); r.pop("files"); print(json.dumps(r,indent=2))'
+      - name: Audit historical native polygon topology
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          python safety-preview/csb-topology.py "$RUNNER_TEMP/gray-csb-$EDITION" "$RUNNER_TEMP/gray-csb-$EDITION-report.json" > "$RUNNER_TEMP/gray-csb-$EDITION-topology.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-"+os.environ["EDITION"]+"-topology.json")); r.pop("invalidFeatures"); print(json.dumps(r,indent=2))'
       - uses: actions/upload-artifact@v4
         with:
           name: gray-csb-${{ matrix.edition }}
           path: |
             ${{ runner.temp }}/gray-csb-${{ matrix.edition }}/
             ${{ runner.temp }}/gray-csb-${{ matrix.edition }}-report.json
+            ${{ runner.temp }}/gray-csb-${{ matrix.edition }}-topology.json
           retention-days: 7
   envelope-acquisition:
     runs-on: ubuntu-latest
@@ -61,11 +71,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
+      - run: python safety-preview/csb-topology.py --test
       - name: Derive current county envelope and acquire candidate polygons
         run: |
           python safety-preview/csb-history-probe.py > "$RUNNER_TEMP/csb-envelope.json"
           python -c 'import json,os,sys,subprocess; p=os.environ["RUNNER_TEMP"]; b=json.load(open(p+"/csb-envelope.json"))["acquisitionEnvelopeDegrees"]; subprocess.run([sys.executable,"safety-preview/csb-county.py",p+"/gray-csb-envelope","--envelope",*map(str,b)],check=True)' > "$RUNNER_TEMP/gray-csb-envelope-report.json"
           python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-envelope-report.json")); r.pop("files"); print(json.dumps(r,indent=2))'
+      - name: Audit buffered native polygon topology
+        run: |
+          python safety-preview/csb-topology.py "$RUNNER_TEMP/gray-csb-envelope" "$RUNNER_TEMP/gray-csb-envelope-report.json" > "$RUNNER_TEMP/gray-csb-envelope-topology.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-envelope-topology.json")); r.pop("invalidFeatures"); print(json.dumps(r,indent=2))'
       - uses: actions/upload-artifact@v4
         with:
           name: gray-csb-envelope
@@ -73,4 +89,5 @@ jobs:
             ${{ runner.temp }}/csb-envelope.json
             ${{ runner.temp }}/gray-csb-envelope/
             ${{ runner.temp }}/gray-csb-envelope-report.json
+            ${{ runner.temp }}/gray-csb-envelope-topology.json
           retention-days: 7
