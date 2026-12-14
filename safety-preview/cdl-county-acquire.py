@@ -63,8 +63,8 @@ def acquire(year,out):
     import icechunk
     import zarr
     from pyproj import CRS,network
-    if year not in (2023,2025):
-        raise ValueError("First acquisition limited to representative native-resolution years")
+    if type(year) is not int or not 2008<=year<=2025:
+        raise ValueError("Year outside pinned native archive")
     out.mkdir(parents=True,exist_ok=False)
     network.set_network_enabled(False)
     doc,boundary_hash=planner.boundary.fetch(planner.boundary.CENSUS,
@@ -74,7 +74,7 @@ def acquire(year,out):
         raise ValueError("County boundary revision changed; review before acquisition")
     grid_evidence=planner.regional.stage_mask_grid(out.parent/(out.name+"-grid"))
     county,buffered,operation=planner.regional.boundary_mask(doc,planner.boundary.envelope(doc))
-    group="30m" if year==2023 else "10m"
+    group="30m" if year<2024 else "10m"
     grid=history.GRIDS[group]
     x0,y0,res,w,h,n=grid
     plan=planner.plan_tiles(county,buffered,grid)
