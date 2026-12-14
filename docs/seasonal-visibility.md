@@ -1,4 +1,4 @@
-# How terrain and crops can combine at a road corner
+# How terrain, crops and solar panels affect a view across a corner
 
 [Interactive model](../safety-preview/research/seasonal-visibility.html) · [Five-tile results](../safety-preview/research/terrain-sample-reference.json) · [Year-paired crash comparison](rotation-screen.md)
 
@@ -6,21 +6,44 @@
 
 ## How to read the model
 
-Download [seasonal-visibility.html](../safety-preview/research/seasonal-visibility.html) and open the saved file in a browser. It runs offline. Imagine driving toward the crossing and looking to your right for a car approaching on the other road.
+Download [seasonal-visibility.html](../safety-preview/research/seasonal-visibility.html) and open the saved file in a browser. It runs offline. Imagine looking to your right as you approach the crossing. The blue line connects your eyes to the other driver’s eyes. A red segment marks where that line touches or passes through the ground, crops or panels. A vehicle roof could still be visible when the other driver’s eyes are hidden.
 
-**Start with the two example buttons below the side view.** Select **Level field · 4 ft crop**, then **Lower field · 4 ft crop**. The first view is blocked. In the second, the field drops 2 ft, but the first row is only partway down the slope. Its soil is 1.2 ft below road level, so the top of a 4 ft crop sits 2.8 ft above the road. That leaves 0.7 ft below the 3.5 ft sight line in this example. Both buttons restore the default vehicle positions and crop setback. Reset restores the original illustration.
+**Choose both vehicles.** Enter the vertical distance from the road to each seated driver’s eyes if you know it. Each height can be adjusted from 1 to 15 ft. **Other / custom** keeps the current height for editing. **Swap** exchanges the vehicles and their eye heights while keeping both positions fixed. A higher driver on the near approach can see over an obstruction that blocks a lower driver in the same position.
+
+| Vehicle | Starting eye height |
+| --- | ---: |
+| Car | 3.5 ft |
+| SUV | 4.5 ft |
+| Pickup | 5 ft |
+| Van | 4.75 ft |
+| Bus | 6.5 ft |
+| Semi | 7.6 ft |
+| Farm tractor | 8.5 ft |
+
+The car and semi use historical passenger car and truck eye heights discussed in the [NCHRP 15-75 appendices](https://onlinepubs.trb.org/onlinepubs/nchrp/15-75/15-75_Appendices_to_Final_Report.pdf). The other entries are illustrative starting values. Actual heights depend on the driver, seat and vehicle. Vehicle selection changes eye height only. It leaves the speed and example distance unchanged.
+
+**Set up the corner.** Choose **Crops** or **Solar panels**. The model remembers each top height when you switch. The corn calendar applies only to crops.
 
 | Input | What to enter |
 | --- | --- |
-| A · Field elevation | The soil elevation relative to the road at 42 ft from the nearer vehicle path. Use −5 to +5 ft. Zero means level. A negative value lowers the field. |
-| B · Crop height | Height from the soil to the plant top, from 0 to 10 ft. Use 0 to see the bare ground. |
-| C · Distance to crops | Perpendicular distance from each vehicle path to the first crop row, from 10 to 75 ft. Both roads use the same offset. |
-| D · Your distance back | Distance from the driver's eyes to the crossing along the approach, from 10 to 100 ft. |
-| Other car’s speed | Places the other car at the example distance printed under the selected speed. |
+| A · Field elevation | Soil elevation relative to the road at 42 ft from the nearer vehicle path. Use −5 to +5 ft. Zero means level. A negative value lowers the field. |
+| B · Crop height or panel top height | Measure vertically from local soil to the plant top or highest panel edge. Use 0 to 15 ft in quarter-foot steps. Set 0 for bare ground. |
+| Open space below | In solar mode, measure from local soil to the bottom panel edge. Zero fills the space to the ground. Lowering the top automatically limits the opening to keep at least 0.25 ft of panel height where possible. |
+| C · Distance to crops or panels | Measure at a right angle from the vehicle path to the nearest row or panel edge. Use 10 to 75 ft. The same distance applies to both roads. |
+| D · Your distance back | Measure along your approach from your eyes to the crossing. Use 10 to 100 ft. |
+| Other vehicle’s speed | Places the other vehicle at the example distance printed under the selected speed. |
 
-In the overhead drawing, the crossing is where the two car paths meet. The blue line joins the driver and the other car. A red portion marks contact with the soil or crops. The side view looks along that same line from left to right. The dashed line is road level. Brown shows the ground, and green shows the crop. Both drawings have exaggerated scales. Use the measured labels for distances.
+The overhead view shows where the vehicle paths cross. The side view follows the same sight line from you on the left to the other driver on the right. The dashed line is road level. Brown shows soil, green shows plants and the blue grid shows panels. Both views exaggerate scale. Use the labels for measurements.
 
-The comparison below the drawings moves the other car outward from the crossing. **First touch** is the distance along that road where the line first meets either surface. **Visible through** means no contact occurred up to the displayed distance. Distances beyond that point are untested. A tangent at the selected target is reported separately.
+### Three comparisons to try
+
+- **Car and semi.** Start with **Reset**, choose **Semi** for the other vehicle, set A to 0 ft and B to 4.5 ft. Keep C at 30 ft, D at 45 ft and the other vehicle at 610 ft. The first contact with the crop occurs at 123 ft down the other road. Choose **Swap**. With the semi on the near approach, the line stays clear through 610 ft.
+- **Same crop, lower field.** Below the side view, select **Level field · 4 ft crop**, then **Lower field · 4 ft crop**. The first view is blocked. In the second, the field drops 2 ft, but the first row is only partway down the slope. Its soil is 1.2 ft below road level, so the top of a 4 ft crop sits 2.8 ft above the road. That leaves 0.7 ft below the 3.5 ft sight line.
+- **Same panel top, different openings.** Select **Solar panels**, then **Solid to ground** and **4 ft opening** below the side view. On level ground the same two car drivers can see beneath the raised panel with 0.5 ft to spare. Change your vehicle to **Semi** to see where the line meets the panel.
+
+The example buttons below the side view restore two cars and the default positions and setback. **Reset** restores the original crop illustration. The solar example assumes an opaque band across the entire area beyond C. It omits panel tilt, spaces between rows, posts and fencing. It does not establish the conditions at any installation.
+
+The comparison below the drawings moves the other vehicle outward from the crossing. **First touch** gives the distance along that road where contact begins. **Visible through** means the model found no contact up to the displayed distance. Distances beyond that point are untested. A tangent at the selected target is reported separately.
 
 The default example puts the driver **45 ft** from the crossing. The field begins **30 ft** from both vehicle paths. Driver and target are each 3.5 ft above level roads. For this example, the ground rises 2 ft over 30 horizontal feet, starting 12 ft in from the nearer path. Assume 2 ft of solid vegetation during the selected season.
 
@@ -32,15 +55,17 @@ The default example puts the driver **45 ft** from the crossing. The field begin
 
 ## How the signed elevation works
 
-Both assumed road paths are level. Soil stays at road level for 12 ft, then changes linearly over 30 ft toward the signed elevation in A. At 42 ft and beyond it stays at that elevation. For inward depth *d* from the nearer path, soil height is **A × clamp((d − 12) / 30, 0, 1)**. The crop adds B where *d* is at least C.
+Both road paths are level. Soil stays at road level for 12 ft, then changes linearly over 30 ft toward the signed elevation in A. At 42 ft and beyond it stays at that elevation. For inward depth *d* from the nearer path, soil height is **g(d) = A × clamp((d − 12) / 30, 0, 1)**.
 
-For a driver at (0, D) and the other car at (T, 0), the greatest inward depth along the line is **D × T / (D + T)**. A raised field has its highest planted surface at that maximum depth or on a level plateau. In a lower field the highest planted surface occurs at the first row. Even with a clear middle, the line can touch crops at both edges. The solver checks the edges, slope and road endpoints. Both drawings mark the same contact intervals, including single-point touches.
+For a driver at (0, D) and the other driver at (T, 0), let *u* be the fraction of the way from the first driver to the second. The line height is **z = (1 − u) × your eye height + u × other eye height**. The depth is **d = min(T × u, D × (1 − u))**. Ground contact occurs when z ≤ g(d). At or beyond C, an obstruction with positive height B also makes contact if **opening ≤ z − g(d) ≤ B**. Crops have zero opening.
 
-For the shallowest depth *d* reaching the sight line, the corresponding cross-road distance is **T = D × d / (D − d)** when *d* is below D. If *d* is at or beyond D, no finite target reaches that depth. These relationships apply only to the simplified geometry.
+The model splits the line at both field edges, the slope changes and the deepest point. Within each interval, height above soil varies linearly. The two drawings use the same contact intervals, including single-point touches. A clear middle can have blocked edges.
 
-The reference speed selects a target from [FHWA’s historical intersection example, Table 3](https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis). Driver position is a separate scenario variable. This is a crossing view, distinct from forward stopping distance. The example provides no engineering criterion for a particular intersection. The separate [directional tests](../safety-preview/research/seasonal-visibility.test.mjs) check the analytic results against sampled rays for 36 combinations at 35, 45, 55 and 65 mph.
+For each possible contact at depth *d* and fraction *u* greater than zero, the earliest distance along the other road is **T = d / u**, subject to **d ≤ D × (1 − u)**. On each soil slope the contact conditions bound a polygon in (d, u). The solver checks its vertices for the smallest feasible distance. The [tests](../safety-preview/research/seasonal-visibility.test.mjs) compare the results with independently sampled lines and check mixed eye heights, panel openings, tangencies and signed field elevations.
 
-## District timing
+The reference speed selects a target from [FHWA’s historical intersection example, Table 3](https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis). Driver position is a separate scenario variable. This example concerns a crossing view. It provides no stopping distance or engineering criterion for a particular intersection.
+
+## District timing for crops
 
 The calendar spans the first date at least 50% of Southwest Kansas corn reached silking through the day before at least 50% was harvested. The dates bound a regional timing proxy. The illustrative height applies inside the window and zero outside. The days shown are conditional on that assumption and on whether adding vegetation hides the selected target. Field growth and harvest do not switch uniformly across the district.
 

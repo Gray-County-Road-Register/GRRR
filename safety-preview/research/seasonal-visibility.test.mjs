@@ -139,6 +139,76 @@ test("signed surface, plotted contact segments and visibility agree across slide
           }
 });
 
+test("solar top, lower opening, terrain and grazing are independent of corn timing",()=>{
+  const solar={...base,kind:"solar",bank:0,crop:15};
+  const panel=sight.compare(solar);
+  assert.equal(panel.combined.contactFt,90);
+  assert.equal(panel.combined.status,"intercepted");
+  assert.equal(panel.seasonal,null);
+  assert.equal(sight.proxyDays(panel,{minDays:64,maxDays:76}),null);
+  const raised=sight.compare({...solar,gap:4});
+  assert.equal(raised.combined.status,"clear");
+  assert.equal(raised.combined.under,.5);
+  assert.equal(raised.combined.contactFt,null);
+  assert.equal(sight.compare({...solar,gap:3.5}).combined.status,"grazes");
+  assert.equal(sight.compare({...solar,gap:4,driver:7.6,other:7.6}).combined.status,"intercepted");
+  assert.equal(sight.compare({...solar,gap:4,bank:-2}).combined.status,"intercepted");
+  assert.equal(sight.compare({...solar,gap:4,bank:2}).combined.status,"clear");
+  assert.equal(sight.compare({...solar,crop:0}).combined.status,"clear");
+  assert.equal(sight.compare({...solar,edge:50}).combined.status,"clear");
+  for(const params of [{crop:15.25},{gap:15},{gap:-1},{gap:2,kind:"crop"},{driver:0},
+                       {other:NaN},{driver:16},{kind:"invalid"}])
+    assert.throws(()=>sight.compare({...solar,...params}));
+});
+
+test("swapping a car and semi changes the slope and the controlling row",()=>{
+  const fromCar={...base,bank:0,crop:4.5,driver:3.5,other:7.6};
+  const fromSemi={...fromCar,driver:7.6,other:3.5};
+  const r=sight.compare(fromCar);
+  assert.equal(r.combined.contactFt,123);
+  assert.equal(r.combined.status,"intercepted");
+  assert.equal(sight.compare(fromSemi).combined.status,"clear");
+  assert.equal(sight.compare({...fromSemi,crop:15}).combined.status,"intercepted");
+  assert.equal(sight.ray(fromCar,123).status,"grazes");
+  const hits=sight.profile(fromCar,610).hits;
+  assert.ok(Math.abs(hits[0].left-30/610)<1e-9);
+  assert.ok(Math.abs(hits.at(-1).right-1/4.1)<1e-9);
+});
+
+test("independent sampled heights match both diagrams for sloped views and raised panels",()=>{
+  // Compute actual road and band containment without using the analytical solver.
+  for (const driver of [3.5,5,7.6,8.5]) for(const other of [3.5,4.5,6.5,7.6])
+    for(const bank of [-5,-2,0,2,5]) for(const [crop,gap] of [[0,0],[4,0],[6,2.5],[15,4],[15,8]]) {
+      const p={...base,driver,other,bank,crop,gap,kind:"solar"};
+      const {hits}=sight.profile(p,610);
+      for(let i=0;i<=500;i++) {
+        const u=i/500;
+        const d=Math.min(610*u,45*(1-u));
+        const soil=bank*Math.max(0,Math.min(1,(d-12)/30));
+        const z=driver*(1-u)+other*u;
+        const blocked=z<=soil+1e-9 || (d>=30 && z>=soil+gap-1e-9 && z<=soil+crop+1e-9);
+        assert.equal(hits.some(h=>h.left<=u+1e-9 && u<=h.right+1e-9),blocked);
+      }
+    }
+});
+
+test("first touch and direct ray agree across vehicle heights, openings and setbacks",()=>{
+  for(const [driver,other] of [[3.5,7.6],[7.6,3.5],[5,6.5],[8.5,4.5],[1,15],[15,1]])
+    for(const bank of [-5,-2,0,2,5]) for(const edge of [10,30,42,75])
+      for(const back of [25,45,100]) for(const [crop,gap] of [[0,0],[5,0],[8,4],[15,7],[15,14.75]]) {
+        const p={...base,driver,other,bank,edge,back,crop,gap,kind:"solar"};
+        const r=sight.compare(p).combined;
+        const d=r.contactFt;
+        assert.equal(r.status==="clear",d===null||d>610+1e-7,JSON.stringify(p));
+        assert.equal(sight.profile(p,610).hits.length===0,r.status==="clear");
+        if (d!==null) {
+          assert.ok(d>0);
+          assert.equal(sight.ray(p,d*.99999).status,"clear",JSON.stringify(p));
+          assert.notEqual(sight.ray(p,d*1.00001).status,"clear",JSON.stringify(p));
+        }
+      }
+});
+
 test("offline sliders, number entry, examples, speed, calendar and reset stay in sync",()=>{
   const element = (textContent="") => ({
     textContent,validity:{valid:true},addEventListener(event,fn){this[event]=fn},
@@ -192,6 +262,56 @@ test("offline sliders, number entry, examples, speed, calendar and reset stay in
     assert.equal(fields[key+"Value"].value,fields[key].value);
     for (const name of ["profile","plan"]) assert.doesNotMatch(fields[name].innerHTML,/NaN|Infinity|undefined/);
   }
+  assert.equal(fields.crop.max,"15");
+  assert.equal(fields.cropValue.max,"15");
+  for(const kind of ["car","suv","pickup","van","bus","semi","tractor","custom"]) {
+    assert.equal(page.split('option value="'+kind+'"').length,3);
+    fields.driverType.value=kind;
+    fields.driverType.change();
+    const selectedHeight=fields.driverEye.value;
+    assert.ok(Number(selectedHeight)>0);
+    fields.driverEye.blur();
+    assert.equal(fields.driverEye.value,selectedHeight,kind+" preset should survive focus changes");
+  }
+  fields.reset.click();
+  fields.solarMode.click();
+  assert.equal(fields.crop.value,15);
+  assert.equal(fields.timing.hidden,true);
+  assert.equal(fields.solarGuide.hidden,false);
+  assert.match(fields.plan.innerHTML,/url\(#solarRows\)/);
+  assert.match(fields.profile.innerHTML,/url\(#modules\)/);
+  assert.doesNotMatch(fields.metrics.innerHTML,/crop/i);
+  fields.lowDemo.click();
+  assert.match(fields.status.textContent,/under the panels/);
+  fields.driverType.value="semi";
+  fields.driverType.change();
+  assert.equal(fields.driverEye.value,"7.6");
+  assert.match(fields.profileNote.textContent,/slopes down/);
+  assert.match(fields.status.textContent,/panels block/);
+  fields.otherType.value="bus";
+  fields.otherType.change();
+  fields.otherEye.value="6.3";
+  fields.otherEye.input();
+  fields.swap.click();
+  assert.equal(fields.driverType.value,"bus");
+  assert.equal(fields.driverEye.value,"6.3");
+  assert.equal(fields.otherType.value,"semi");
+  assert.equal(fields.otherEye.value,"7.6");
+  assert.match(fields.profileNote.textContent,/slopes up/);
+  fields.tall.click();
+  assert.equal(fields.crop.value,10);
+  fields.cropMode.click();
+  assert.equal(fields.timing.hidden,false);
+  assert.equal(fields.gapWrap.hidden,true);
+  assert.equal(fields.crop.value,2);
+  fields.maximum.click();
+  assert.equal(fields.cropValue.value,15);
+  fields.solarMode.click();
+  assert.equal(fields.crop.value,10);
+  assert.equal(fields.gapValue.value,"4");
+  fields.bare.click();
+  assert.equal(fields.gapValue.value,"0");
+  assert.equal(fields.gapValue.disabled,true);
   fields.profile.clientWidth=285;
   win.resize();
   assert.match(fields.profile.viewBox,/285/);
