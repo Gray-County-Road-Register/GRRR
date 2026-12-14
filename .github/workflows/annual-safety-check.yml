@@ -41,17 +41,16 @@ jobs:
         env:
           WP2_DIR: wp2
         run: |
+          test "$(git -C wp2 rev-parse HEAD)" = "$(node -p 'require("./safety-preview/research/inputs.json").wp2')"
           node --test safety-preview/research/*.test.mjs safety-preview/*.test.mjs wp2/safety-preview/sight-screening.test.mjs
           python -m unittest discover -s safety-preview/research -v
       - name: Reconcile every mapped report with the candidate network
-        run: python safety-preview/research/panel.py
+        run: python safety-preview/research/check.py
 
   pilot:
     needs: checks
-    if: >-
-      inputs.verify_pilot ||
-      (github.event.pull_request.number == 62 &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+    # The pinned input ZIPs have short retention. Recheck explicitly while available.
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_pilot
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -84,6 +83,7 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3
           python safety-preview/research/pilot.py "$RUNNER_TEMP/annual" wp1
+          python safety-preview/research/check.py "$RUNNER_TEMP/annual/pilot-summary.json"
       - uses: actions/upload-artifact@v5
         with:
           name: annual-coverage-summary
