@@ -1,4 +1,4 @@
-"""Statewide USDA crop-stage evidence, never field-level obstruction observations.
+"""Statewide and Southwest district USDA crop-stage evidence, never field-level obstruction observations.
 
 Rows are manually transcribed or imported only after report identity review.
 A regional threshold bracket is NOT a crop height, field probability or season
@@ -13,7 +13,7 @@ STAGES = {
     "corn": ("planted","emerged","silking","dough","dent","mature","harvested"),
     "sorghum": ("planted","emerged","headed","coloring","mature","harvested"),
     "soybeans": ("planted","emerged","blooming","setting-pods","dropping-leaves","harvested"),
-    "winter-wheat": ("planted","emerged","headed","harvested"),
+    "winter-wheat": ("planted","emerged","headed","coloring","mature","harvested"),
     "sunflowers": ("planted","blooming","ray-flowers-dried","bracts-yellow","bracts-brown","harvested"),
 }
 DISCONTINUED = {("sorghum","emerged"),("sunflowers","blooming"),
@@ -42,7 +42,7 @@ def validate(row):
     if end.year!=year and not (crop=="winter-wheat" and stage in ("planted","emerged")
                                 and end.year==year-1):
         raise ValueError("Report/crop year mismatch")
-    if crop not in STAGES or stage not in STAGES[crop] or row["geography"]!="US-KS":
+    if crop not in STAGES or stage not in STAGES[crop] or row["geography"] not in ("US-KS","US-KS-ASD-30"):
         raise ValueError("Unexpected crop/stage/geography")
     status,value=row["status"],row["percent"]
     if status not in STATES or (status=="reported" and (type(value)is not int or not 0<=value<=100)) or (status!="reported" and value is not None):
@@ -61,7 +61,7 @@ def validate(row):
 
 
 def threshold_bracket(rows, threshold):
-    """Bracket a statewide cumulative stage threshold between reported dates.
+    """Bracket a regional cumulative stage threshold between reported dates.
     No field-level meaning. Missing observations break the bracket; corrections
     or nonmonotone reported values must be adjudicated, not silently smoothed.
     """
@@ -72,7 +72,7 @@ def threshold_bracket(rows, threshold):
     if len(keys)!=1 or len({r["weekEnding"] for r in rows})!=len(rows):
         raise ValueError("Mixed series or unresolved duplicate/revision")
     out={"status":"unresolved","thresholdPercent":threshold,"lowerExclusive":None,
-         "upperInclusive":None,"geography":"US-KS","fieldDateObserved":False,
+         "upperInclusive":None,"geography":rows[0]["geography"],"fieldDateObserved":False,
          "heightObserved":False,"interpolated":False}
     previous=None
     prior_value=None
@@ -90,6 +90,8 @@ def threshold_bracket(rows, threshold):
                 first_cross=dict(out,status="left-censored-or-gap",upperInclusive=row["weekEnding"])
             else:
                 first_cross=dict(out,status="regional-observation-bracket",
+                    intervalDays=(iso(row["weekEnding"])-iso(previous["weekEnding"])).days,
+                    interveningWeeksUnverified=(iso(row["weekEnding"])-iso(previous["weekEnding"])).days>7,
                     lowerExclusive=previous["weekEnding"],upperInclusive=row["weekEnding"],
                     evidenceSHA256=[previous["sourceSHA256"],row["sourceSHA256"]])
         previous=row
@@ -138,6 +140,16 @@ class Tests(unittest.TestCase):
                           publicationDate="2024-10-07"))
         with self.assertRaises(ValueError):
             validate(self.row(weekEnding="2024-10-06",publicationDate="2024-10-07"))
+    def test_district_scope_and_sparse_interval(self):
+        a=self.row(geography="US-KS-ASD-30",percent=40)
+        b=self.later(geography="US-KS-ASD-30",weekEnding="2025-06-22",publicationDate="2025-06-23")
+        d=threshold_bracket([a,b],50)
+        self.assertEqual(d["geography"],"US-KS-ASD-30")
+        self.assertEqual(d["intervalDays"],14)
+        self.assertTrue(d["interveningWeeksUnverified"])
+        with self.assertRaises(ValueError):
+            threshold_bracket([a,self.later()],50)
+
     def test_first_cross_censored(self):
         self.assertEqual(threshold_bracket([self.later()],50)["status"],"left-censored-or-gap")
 
