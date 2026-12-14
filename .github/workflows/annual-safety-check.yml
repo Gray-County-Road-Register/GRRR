@@ -167,11 +167,14 @@ jobs:
         run: python safety-preview/research/stage.py "$RUNNER_TEMP/annual"
       - name: Verify matched native crop windows and pooled KDOT counts
         run: |
-          python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2
+          python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3
           python -u safety-preview/research/rotation.py "$RUNNER_TEMP/annual" wp1
+          python -u safety-preview/research/corners.py "$RUNNER_TEMP/annual" wp1
       - uses: actions/upload-artifact@v5
         with:
           name: rotation-aggregate
-          path: ${{ runner.temp }}/annual/rotation-summary.json
+          path: |
+            ${{ runner.temp }}/annual/rotation-summary.json
+            ${{ runner.temp }}/annual/corner-summary.json
           retention-days: 7
           if-no-files-found: error

@@ -1,0 +1,158 @@
+"""One-tile corner diagnostics. Never join a crash to a corner or infer clearance."""
+from collections import Counter
+import hashlib
+import importlib
+from itertools import combinations
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+
+from context import native_window, verified_tiles
+from panel import get_inputs, operation, project
+from pilot import arm_path, configure_grid, raw_context
+from rotation import BLOCKS, CODES, fraction
+from season import YEARS
+
+STATION = 150
+RADIUS = 50
+MAX_DEVIATION = 20
+LOW, HIGH = .10,.50
+
+
+def station(line, end):
+    parts = list(arm_path(line,end,STATION))
+    if sum(np.linalg.norm(b-a) for a,b in parts) < STATION-1e-6:
+        return None
+    return parts[-1][1]
+
+
+def cross_corner(center, a, b):
+    """Require two near-perpendicular offsets and reject folded arms."""
+    if a is None or b is None:
+        return False
+    x,y = a-center,b-center
+    d,e = np.linalg.norm(x),np.linalg.norm(y)
+    return bool(min(d,e)>=.9*STATION and
+                abs(np.dot(x,y)) <= np.sin(np.deg2rad(MAX_DEVIATION))*d*e)
+
+
+def shape(profile):
+    """Compare pixel order only. No interpretation of raw vertical units."""
+    rows = profile["intervals"]
+    length = profile["lengthM"]
+    if not rows or not np.isfinite(length) or length<=0:
+        return "unknown"
+    last = 0.
+    mid = []
+    for r in rows:
+        a,b = r["startM"],r["endM"]
+        if a != last or not a<b<=length or r["status"]!="raw-pixels":
+            return "unknown"
+        lo,hi = r["rawCellMinZ"],r["rawCellMaxZ"]
+        if lo is None or hi is None or not np.isfinite([lo,hi]).all() or lo>hi:
+            return "unknown"
+        if a<.75*length and b>.25*length:
+            mid.append((lo,hi))
+        last = b
+    if last!=length or not mid:
+        return "unknown"
+    ends = rows[0],rows[-1]
+    if min(x for x,_ in mid)>max(r["rawCellMaxZ"] for r in ends):
+        return "middleHigher"
+    if max(x for _,x in mid)<min(r["rawCellMinZ"] for r in ends):
+        return "middleLower"
+    return "other"
+
+
+def identify(inputs, selected, dem, crops, read_profile):
+    segments = {s["id"]:s for s in inputs["segments"]}
+    points,kinds,seen = [],[],set()
+    audit = Counter()
+    for i in selected:
+        node = inputs["nodes"][i]
+        if len(node["legs"]) not in (3,4) or node["grade"]!="unverified":
+            continue
+        audit["eligibleNodes"]+=1
+        arms = []
+        for leg in node["legs"]:
+            part = segments[leg["id"]]["parts"][leg["part"]]
+            arms.append([station(project(tr,part),leg["end"]) for tr in (dem,crops)])
+        origins = [project(tr,[node["xy"]])[0] for tr in (dem,crops)]
+        for a,b in combinations(arms,2):
+            audit["armPairs"]+=1
+            if not all(cross_corner(origins[k],a[k],b[k]) for k in range(2)):
+                audit["excludedGeometry"]+=1
+                continue
+            # Independently station identical leg IDs in each native grid.
+            # Never reproject or resample DEM values onto the crop lattice.
+            points.append((a[1]+b[1])/2)
+            kinds.append(shape(read_profile(a[0],b[0])))
+            seen.add(i)
+    if not points:
+        raise ValueError("No eligible corners")
+    return points,kinds,{**audit,"representedNodes":len(seen)}
+
+
+def paired(kinds, windows):
+    by_kind = {}
+    for kind in ("middleHigher","middleLower","other","unknown"):
+        ids = [i for i,k in enumerate(kinds) if k==kind]
+        switched = set()
+        count = missing = 0
+        for i in ids:
+            for y,z in BLOCKS:
+                w,v = windows[y,i],windows[z,i]
+                if w["resolutionM"]!=v["resolutionM"]:
+                    raise ValueError("Resolution boundary")
+                a,b = fraction(w),fraction(v)
+                if a is None or b is None:
+                    missing+=1
+                elif min(a,b)<=LOW and max(a,b)>=HIGH:
+                    switched.add(i)
+                    count+=1
+        by_kind[kind] = {"corners":len(ids),"cornersWithChange":len(switched),
+                         "changedPairs":count,"missingPairs":missing,
+                         "completePairs":len(ids)*len(BLOCKS)-missing}
+    if sum(r["corners"] for r in by_kind.values())!=len(kinds):
+        raise ValueError("Unexpected terrain category")
+    return by_kind
+
+
+def run(staging, wp1):
+    if staging.resolve().is_relative_to(Path(__file__).resolve().parents[2]):
+        raise ValueError("Keep rasters outside the checkout")
+    import rasterio
+    sys.path.insert(0,str(wp1/"safety-preview"))
+    grid = configure_grid(staging)
+    inputs = get_inputs()
+    selected,_,terrain = raw_context(staging,inputs)
+    dem,_ = operation(terrain["pilot"]["nativeEPSG"])
+    crops,crs = operation(5070)
+    profile = importlib.import_module("terrain-profile").pixel_profile
+    with rasterio.open(staging/"tile.tif") as ds:
+        points,kinds,audit = identify(inputs,selected,dem,crops,lambda a,b:profile(ds,a,b))
+    windows,sources = {},[]
+    for year in YEARS:
+        tiles,res,source = verified_tiles(staging,year)
+        if res != (30 if year<2024 else 10):
+            raise ValueError("Unexpected resolution")
+        sources.append(source["manifestSHA256"])
+        for i,p in enumerate(points):
+            windows[year,i] = native_window(tiles,p,res,RADIUS)
+        del tiles
+    stats = {"geometry":audit,"byProfile":paired(kinds,windows)}
+    report = {"terrain":terrain,"aggregate":stats,"grid":grid,"cropCRS":crs,
+              "rasterManifests":sources,"stationGridM":STATION,"radiusGridM":RADIUS,
+              "angleDeviationDegrees":MAX_DEVIATION,"minChordFraction":.9,
+              "cdlCodes":CODES,"maxLow":LOW,"minHigh":HIGH,"crashesJoined":False,
+              "clearance":None,"cropHeight":None,"terrainEffect":None}
+    blob = json.dumps(report,indent=2,allow_nan=False)+"\n"
+    (staging/"corner-summary.json").write_text(blob)
+    print("Corner summary",json.dumps(stats,allow_nan=False))
+    print("Corner digest",hashlib.sha256(blob.encode()).hexdigest())
+
+
+if __name__=="__main__":
+    run(Path(sys.argv[1]),Path(sys.argv[2]))

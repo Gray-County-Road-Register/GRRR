@@ -120,6 +120,48 @@ def summarize(cells,sites):
     return totals
 
 
+def contrast(pooled):
+    """Calendar site-day frequency ratios, not traffic-adjusted risk estimates."""
+    def ratio(keys):
+        logs, variance = 0., 0.
+        for sign,key in zip((1,-1),keys,strict=False):
+            for side,direction in zip(SIDES,(1,-1),strict=True):
+                row = pooled[side]
+                count = row[key]
+                if count is None or count < MIN_REPORTS:
+                    return None
+                days = (row["summerSiteDays"] if key=="summer" else row["otherSiteDays"]
+                        if key=="other" else row["summerSiteDays"]+row["otherSiteDays"])
+                logs += direction*sign*math.log(count/days)
+                variance += 1/count
+        delta = 1.96*math.sqrt(variance)
+        return [round(math.exp(logs+x),4) for x in (0,-delta,delta)]
+
+    return {**{key:ratio([key]) for key in ("annual","summer","other","intersectionAnnual")},
+            "summerRelativeToOther":ratio(["summer","other"])}
+
+
+def stability(cells,sites,pooled):
+    """Only return whether direction is stable, never counts for a small block."""
+    out = {}
+    for name,pos in (("annual",0),("summer",1)):
+        if any(pooled[s][name] is None for s in SIDES):
+            out[name] = None
+            continue
+        def difference(years):
+            counts = [sum(cells[y,s][pos] for y in years) for s in SIDES]
+            days = [sum(sites[y,s]*(92 if pos else 365+calendar.isleap(y)) for y in years)
+                    for s in SIDES]
+            if min(days) <= 0:
+                return None
+            return counts[0]*days[1]-counts[1]*days[0]
+        full = difference(YEARS)
+        reduced = [difference([y for y in YEARS if y not in (a,a+1)]) for a in YEARS[::2]]
+        out[name] = (None if not full or None in reduced else
+                     all(x*full>0 for x in reduced))
+    return out
+
+
 def verify_counts(nodes, groups, limits, release, request=spatial_count):
     first = annual_check(release)
     cells,sites = {},{}
@@ -135,7 +177,9 @@ def verify_counts(nodes, groups, limits, release, request=spatial_count):
     if first != annual_check(release):
         raise ValueError("County inventory changed during analysis")
     records = [[year,side,*cells[year,side]] for year in YEARS for side in SIDES]
+    pooled = summarize(cells,sites)
     return {"checkedAt":datetime.now(timezone.utc).isoformat(),"source":LAYER,
             "cellsSHA256":sha256(json.dumps(records,separators=(",",":")).encode()).hexdigest(),
             "yearGroupsVerified":len(records), "suppressBelow":MIN_REPORTS,
-            "pooled":summarize(cells,sites)}
+            "pooled":pooled, "ratiosApprox95":contrast(pooled),
+            "directionRetainedAfterDroppingAnyBlock":stability(cells,sites,pooled)}

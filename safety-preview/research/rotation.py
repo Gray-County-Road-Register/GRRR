@@ -3,10 +3,8 @@
 Assign locations without consulting crash outcomes. Never publish a location
 list, individual report, single-site result or obstruction classification.
 """
-import calendar
 import hashlib
 import json
-import math
 from pathlib import Path
 import sys
 
@@ -144,6 +142,7 @@ def run(staging, wp1):
     results = verify_counts(nodes,groups,annual,inputs["release"])
     report = {"design":design,"source":inputs["source"],"rasterManifests":sources,
               "grid":grid,"projected":ks,"cropCRS":albers, "aggregate":results,
+              "roundedBounds":pooled_bounds(annual),
               "terrainEffect":None,"cropHeight":None,"vehicleEntries":None,
               "fieldVerification":False,"riskEstimate":None}
     blob = json.dumps(report,indent=2,allow_nan=False)+"\n"
