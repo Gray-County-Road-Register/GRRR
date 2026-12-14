@@ -4,9 +4,23 @@
 
 **Four of 349 sampled corners** showed both a higher middle and a large change in corn or sorghum cover at the original 150 m test distance. Only one still qualified under the single-pixel test. **None reproduced the combined pattern at all three distances.** The evidence identifies places to check in the field. It cannot establish a sight obstruction or the cause of any crash.
 
-## Try the mechanism
+## How to read the model
 
-Download the [standalone HTML file](../safety-preview/research/seasonal-visibility.html) with GitHub’s download button. Open the saved file in a browser. The model runs offline. Change the rise, crop height, distance to the field, driver position, reference speed and year. There is no map, crash or survey input.
+Download [seasonal-visibility.html](../safety-preview/research/seasonal-visibility.html) and open the saved file in a browser. It runs offline. Imagine driving toward the crossing and looking to your right for a car approaching on the other road.
+
+**Start with the two example buttons below the side view.** Select **Level field · 4 ft crop**, then **Lower field · 4 ft crop**. The first view is blocked. In the second, the field drops 2 ft, but the first row is only partway down the slope. Its soil is 1.2 ft below road level, so the top of a 4 ft crop sits 2.8 ft above the road. That leaves 0.7 ft below the 3.5 ft sight line in this example. Both buttons restore the default vehicle positions and crop setback. Reset restores the original illustration.
+
+| Input | What to enter |
+| --- | --- |
+| A · Field elevation | The soil elevation relative to the road at 42 ft from the nearer vehicle path. Use −5 to +5 ft. Zero means level. A negative value lowers the field. |
+| B · Crop height | Height from the soil to the plant top, from 0 to 10 ft. Use 0 to see the bare ground. |
+| C · Distance to crops | Perpendicular distance from each vehicle path to the first crop row, from 10 to 75 ft. Both roads use the same offset. |
+| D · Your distance back | Distance from the driver's eyes to the crossing along the approach, from 10 to 100 ft. |
+| Other car’s speed | Places the other car at the example distance printed under the selected speed. |
+
+In the overhead drawing, the crossing is where the two car paths meet. The blue line joins the driver and the other car. A red portion marks contact with the soil or crops. The side view looks along that same line from left to right. The dashed line is road level. Brown shows the ground, and green shows the crop. Both drawings have exaggerated scales. Use the measured labels for distances.
+
+The comparison below the drawings moves the other car outward from the crossing. **First touch** is the distance along that road where the line first meets either surface. **Visible through** means no contact occurred up to the displayed distance. Distances beyond that point are untested. A tangent at the selected target is reported separately.
 
 The default example puts the driver **45 ft** from the crossing. The field begins **30 ft** from both vehicle paths. Driver and target are each 3.5 ft above level roads. For this example, the ground rises 2 ft over 30 horizontal feet, starting 12 ft in from the nearer path. Assume 2 ft of solid vegetation during the selected season.
 
@@ -16,9 +30,15 @@ The default example puts the driver **45 ft** from the crossing. The field begin
 | Vegetation alone on flat ground | Visible | None through 610 ft |
 | Both | Intercepted | About 148 ft |
 
-For a driver at (0, B) and a target at (T, 0), the greatest inward distance to the nearer vehicle path on the straight line is **D = BT / (B + T)**. It occurs where the two coordinates agree. Ground height is the selected rise times the fraction of the ramp traversed, clipped to 0–1. The crop begins at the field setback. With equal endpoint elevations, the highest combined surface therefore occurs at D. The solver finds the first inward depth d that touches the sight line and uses **T = Bd / (B − d)** for d below B. If d is at or beyond B, no finite target reaches that depth. Grazing is reported separately. These relationships apply only to this simplified geometry.
+## How the signed elevation works
 
-The reference speed selects a target from [FHWA’s historical intersection example, Table 3](https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis). Driver position is a separate scenario variable. This is a crossing view, distinct from forward stopping distance. The example provides no engineering criterion for a particular intersection. The separate [directional tests](../safety-preview/research/seasonal-visibility.test.mjs) check the analytic results against sampled rays for 24 combinations at 35, 45, 55 and 65 mph.
+Both assumed road paths are level. Soil stays at road level for 12 ft, then changes linearly over 30 ft toward the signed elevation in A. At 42 ft and beyond it stays at that elevation. For inward depth *d* from the nearer path, soil height is **A × clamp((d − 12) / 30, 0, 1)**. The crop adds B where *d* is at least C.
+
+For a driver at (0, D) and the other car at (T, 0), the greatest inward depth along the line is **D × T / (D + T)**. A raised field has its highest planted surface at that maximum depth or on a level plateau. In a lower field the highest planted surface occurs at the first row. Even with a clear middle, the line can touch crops at both edges. The solver checks the edges, slope and road endpoints. Both drawings mark the same contact intervals, including single-point touches.
+
+For the shallowest depth *d* reaching the sight line, the corresponding cross-road distance is **T = D × d / (D − d)** when *d* is below D. If *d* is at or beyond D, no finite target reaches that depth. These relationships apply only to the simplified geometry.
+
+The reference speed selects a target from [FHWA’s historical intersection example, Table 3](https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis). Driver position is a separate scenario variable. This is a crossing view, distinct from forward stopping distance. The example provides no engineering criterion for a particular intersection. The separate [directional tests](../safety-preview/research/seasonal-visibility.test.mjs) check the analytic results against sampled rays for 36 combinations at 35, 45, 55 and 65 mph.
 
 ## District timing
 
