@@ -49,5 +49,5 @@ jobs:
           name: gray-terrain-pilot-evidence
           path: |
             ${{ runner.temp }}/gray-terrain-pilot-report.json
-            ${{ runner.temp }}/gray-terrain-pilot/metadata.xml
+            ${{ runner.temp }}/gray-terrain-pilot/metadata.json
           retention-days: 7
