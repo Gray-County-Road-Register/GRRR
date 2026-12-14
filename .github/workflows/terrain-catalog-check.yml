@@ -23,6 +23,7 @@ on:
       - 'safety-preview/crop-progress-evidence.py'
       - 'safety-preview/crop-progress-pilot.py'
       - 'safety-preview/crop-progress-inventory.py'
+      - 'safety-preview/crop-height-scenario.py'
       - 'safety-preview/spatial-reference.py'
       - 'safety-preview/stage-nadcon.py'
       - '.github/workflows/terrain-catalog-check.yml'
@@ -54,6 +55,7 @@ jobs:
           python safety-preview/crop-progress-evidence.py
           python safety-preview/crop-progress-pilot.py --test
           python safety-preview/crop-progress-inventory.py --test
+          python safety-preview/crop-height-scenario.py
           python safety-preview/cdl-county-acquire.py --test
           python safety-preview/cdl-county-verify.py --test
   crop-progress-inventory:
