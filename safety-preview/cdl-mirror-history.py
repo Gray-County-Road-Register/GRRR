@@ -2,6 +2,7 @@
 import json
 import re
 import unittest
+from pathlib import Path
 from datetime import datetime, timezone
 
 GRIDS={
@@ -35,6 +36,11 @@ def validate_claim(attrs,year,group):
         raise ValueError("Source footprint outside canonical grid")
     return {k:claim[k] for k in ("source_url","zip_sha256","zip_size_bytes",
                                 "source_shape","placement_offset")}
+
+
+def check_pins(report, pins):
+    if report['years'] != pins.get('years'):
+        raise ValueError('Mirror tag or claimed source revision differs from pinned inventory')
 
 
 def inventory():
@@ -87,6 +93,10 @@ class Tests(unittest.TestCase):
         return {"source_files":{"2008":claim}}
     def test_valid(self):
         self.assertEqual(validate_claim(self.fixture(),2008,"30m")["placement_offset"],[1,2])
+    def test_changed_pin(self):
+        check_pins({'years':[1]}, {'years':[1]})
+        with self.assertRaises(ValueError):
+            check_pins({'years':[2]}, {'years':[1]})
     def test_bad_claim(self):
         for changes in ({"zip_sha256":"bad"},{"source_shape":[999999,200]},
                         {"placement_offset":[-1,0]},{"source_url":"https://example.com/file"}):
@@ -101,6 +111,9 @@ if __name__=="__main__":
     if sys.argv[1:]==["--test"]:
         unittest.main(argv=[sys.argv[0]],verbosity=2)
     elif sys.argv[1:]==["--inventory"]:
-        print(json.dumps(inventory(),indent=2,allow_nan=False))
+        report = inventory()
+        pins = json.loads(Path(__file__).with_name("cdl-mirror-pins.json").read_text())
+        check_pins(report, pins)
+        print(json.dumps(report,indent=2,allow_nan=False))
     else:
         raise SystemExit("Use --test or --inventory")

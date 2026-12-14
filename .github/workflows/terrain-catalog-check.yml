@@ -12,6 +12,11 @@ on:
       - 'safety-preview/cdl-candidate.py'
       - 'safety-preview/cdl-mirror-pilot.py'
       - 'safety-preview/cdl-mirror-history.py'
+      - 'safety-preview/cdl-mirror-pins.json'
+      - 'safety-preview/cdl-county-plan.py'
+      - 'safety-preview/csb-region-audit.py'
+      - 'safety-preview/csb-history-probe.py'
+      - 'safety-preview/csb-topology.py'
       - 'safety-preview/cdl-compare.py'
       - 'safety-preview/spatial-reference.py'
       - 'safety-preview/stage-nadcon.py'
@@ -75,6 +80,28 @@ jobs:
         with:
           name: gray-cdl-history
           path: ${{ runner.temp }}/gray-cdl-history.json
+          retention-days: 7
+  cdl-county-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2 shapely==2.1.2
+      - run: python safety-preview/cdl-county-plan.py --test
+      - name: Plan native county raster tiles without downloading pixels
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          python safety-preview/cdl-county-plan.py --plan "$RUNNER_TEMP/cdl-mask-grid" > "$RUNNER_TEMP/gray-cdl-plan.json"
+          python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-cdl-plan.json")); [p.pop("tiles") for p in d["plans"].values()]; print(json.dumps(d,indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-cdl-plan
+          path: ${{ runner.temp }}/gray-cdl-plan.json
           retention-days: 7
   catalog:
     runs-on: ubuntu-latest
