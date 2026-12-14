@@ -6,6 +6,7 @@ on:
       - 'safety-preview/csb-county.py'
       - 'safety-preview/csb-topology.py'
       - 'safety-preview/csb-region-audit.py'
+      - 'safety-preview/stage-nadcon.py'
       - '.github/workflows/csb-history-probe.yml'
 permissions:
   contents: read
@@ -90,7 +91,7 @@ jobs:
           PROJ_NETWORK: 'OFF'
         run: |
           python safety-preview/csb-region-audit.py --test
-          python safety-preview/csb-region-audit.py "$RUNNER_TEMP/gray-csb-envelope" "$RUNNER_TEMP/gray-csb-envelope-report.json" "$RUNNER_TEMP/csb-envelope.json" > "$RUNNER_TEMP/gray-csb-region-audit.json"
+          python safety-preview/csb-region-audit.py "$RUNNER_TEMP/gray-csb-envelope" "$RUNNER_TEMP/gray-csb-envelope-report.json" "$RUNNER_TEMP/csb-envelope.json" --grid-dir "$RUNNER_TEMP/gray-mask-grid" > "$RUNNER_TEMP/gray-csb-region-audit.json"
           python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-region-audit.json")); r.pop("quarantine"); print(json.dumps(r,indent=2))'
       - uses: actions/upload-artifact@v4
         with:
