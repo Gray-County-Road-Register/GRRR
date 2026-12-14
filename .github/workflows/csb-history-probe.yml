@@ -40,7 +40,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
+      - run: |
+          python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
       - run: python safety-preview/csb-topology.py --test
       - run: python safety-preview/csb-county.py --test
       - name: Acquire historical county-attributed polygons
@@ -71,7 +72,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
+      - run: |
+          python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
       - run: python safety-preview/csb-topology.py --test
       - name: Derive current county envelope and acquire candidate polygons
         run: |
