@@ -1,0 +1,114 @@
+"""Reconcile two older USDA district-table layouts against pinned PDF bytes.
+
+Expected rows transcribed from official legacy URLs' text extraction, NOT
+visually verified. Candidate output is quarantined from crop-stage ingestion.
+2011 has two comparison columns after STATE; they are not district values.
+"""
+import hashlib
+import io
+import json
+import re
+import unittest
+from pathlib import Path
+
+BASE="https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/"
+PINS={
+    2011:dict(file="wkly0710.pdf",sha="ba48fa1717dcc6f51ab6e9bebeee00c68a81c955593a9ab1059c79113546f54f",
+        week="July 10, 2011",published="July 11, 2011",pages=4,width=12,
+        rows={"Winter Wheat Harvested":[57,97,100,91,100,100,100,100,100,93,84,91],
+              "Corn Silked":[1,2,11,26,46,50,55,82,80,32,14,49]}),
+    2015:dict(file="wkly0713.pdf",sha="5b6eced7e73002014fefb5c0aebf23cdfd30383234574461b2361014a417d011",
+        week="July 12, 2015",published="July 13, 2015",pages=2,width=10,
+        rows={"Winter Wheat Harvested":[90,94,94,92,96,92,91,90,95,93],
+              "Corn Silking":[6,10,16,54,82,76,72,83,90,47]})
+}
+HEADER=r"\bNW\s+WC\s+SW\s+NC\s+C\s+SC\s+NE\s+EC\s+SE\s+STATE\b"
+
+
+def parse(year,first,table):
+    p=PINS[year]
+    flat=lambda t: " ".join(t.split())
+    if not all(d in flat(first) for d in (p["week"],p["published"])) or p["week"] not in flat(table):
+        raise ValueError("Report identity dates mismatch")
+    title=r"CROP PROGRESS\s*&\s*CONDITION" if year==2011 else r"KANSAS CROP PROGRESS AND CONDITION"
+    if not re.search(title,flat(first),re.I) or not re.search(r"Crop Progress\s+by District",flat(table),re.I):
+        raise ValueError("Missing report identity or district table heading")
+    # Require exact column width and the comparison-column headers for 2011.
+    headers=re.findall(HEADER+r"([^\n]*)",table)
+    if len(headers)!=1 or flat(headers[0])!=("WEEK YEAR" if year==2011 else ""):
+        raise ValueError("Unexpected district column layout")
+    result=[]
+    for label,expected in p["rows"].items():
+        # Match one physical line, not digits across neighbouring table rows.
+        matches=re.findall(r"(?m)^[ \t]*"+re.escape(label)+r"[ \t]+((?:\d{1,3}[ \t]+){"+str(p["width"]-1)+r"}\d{1,3})[ \t]*$",table)
+        if len(matches)!=1:
+            raise ValueError("Missing or ambiguous exact row: "+label)
+        numbers=list(map(int,matches[0].split()))
+        if numbers!=expected or not all(0<=n<=100 for n in numbers):
+            raise ValueError("Reviewed text row mismatch: "+label)
+        result.append(dict(label=label,SW=numbers[2],STATE=numbers[9],allColumns=numbers))
+    return result
+
+
+def inspect(manifest,raw_dir):
+    from pypdf import PdfReader
+    results=[]
+    if manifest.get("status")!="historical-layout-sample-only":
+        raise ValueError("Unexpected audit manifest")
+    for year,p in PINS.items():
+        entries=[r for r in manifest["samples"] if r["yearInURL"]==year]
+        url=f"{BASE}{year}/{p['file']}"
+        if len(entries)!=1 or entries[0].get("url")!=url or entries[0].get("sha256")!=p["sha"]:
+            raise ValueError(f"Sample selection or source revision changed: {year}")
+        path=raw_dir/f"{year}.pdf"
+        if not 0<path.stat().st_size<=2*1024*1024:
+            raise ValueError("Unexpected PDF size")
+        raw=path.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=p["sha"]:
+            raise ValueError("PDF bytes changed")
+        pdf=PdfReader(io.BytesIO(raw),strict=True)
+        if pdf.is_encrypted or len(pdf.pages)!=p["pages"]:
+            raise ValueError("PDF layout changed")
+        first,table=[pdf.pages[i].extract_text(extraction_mode="layout") or "" for i in (0,1)]
+        results.append(dict(year=year,sourceURL=url,sourceSHA256=p["sha"],page=2,
+                            weekEndingText=p["week"],publicationDateText=p["published"],
+                            candidateRows=parse(year,first,table)))
+    return dict(status="quarantined-text-reconciliation",reports=results,
+                visualTableReviewComplete=False,acceptedEvidenceRows=0,
+                historicalCoverageVerified=False,fieldHeightObserved=False)
+
+
+class Tests(unittest.TestCase):
+    def fixture(self,year):
+        p=PINS[year]
+        first=("CROP PROGRESS & CONDITION" if year==2011 else "KANSAS CROP PROGRESS AND CONDITION")+" "+p["week"]+" "+p["published"]
+        table="Crop Progress\nby District "+p["week"]+"\nNW WC SW NC C SC NE EC SE STATE"+(" WEEK YEAR" if year==2011 else "")+"\n"
+        table+="\n".join(k+" "+" ".join(map(str,v)) for k,v in p["rows"].items())
+        return first,table
+    def test_legacy_columns(self):
+        for year in PINS:
+            r=parse(year,*self.fixture(year))
+            self.assertEqual(len(r),2)
+            self.assertEqual(r[0]["STATE"],93)
+            self.assertEqual(r[1]["SW"],11 if year==2011 else 16)
+    def test_mismatch(self):
+        first,table=self.fixture(2011)
+        for invalid in (table.replace("STATE WEEK YEAR","STATE"),table.replace("11 26","12 26"),
+                        table+"\n"+table,table.replace("SW NC","NC SW")):
+            with self.assertRaises(ValueError):
+                parse(2011,first,invalid)
+    def test_dates(self):
+        first,table=self.fixture(2015)
+        with self.assertRaises(ValueError):
+            parse(2015,first.replace("July 12","July 11"),table)
+
+
+if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==["--test"]:
+        unittest.main(argv=[sys.argv[0]],verbosity=2)
+    elif len(sys.argv)==4 and sys.argv[1]=="--inspect":
+        print(json.dumps(inspect(json.loads(Path(sys.argv[2]).read_text()),Path(sys.argv[3])),
+                         indent=2,allow_nan=False))
+    else:
+        raise SystemExit("Use --test or --inspect AUDIT_JSON RAW_PDF_DIR")
