@@ -11,6 +11,8 @@ on:
       - 'safety-preview/terrain-profile.py'
       - 'safety-preview/cdl-candidate.py'
       - 'safety-preview/cdl-mirror-pilot.py'
+      - 'safety-preview/cdl-mirror-history.py'
+      - 'safety-preview/cdl-compare.py'
       - 'safety-preview/spatial-reference.py'
       - 'safety-preview/stage-nadcon.py'
       - '.github/workflows/terrain-catalog-check.yml'
@@ -32,6 +34,8 @@ jobs:
         run: |
           python safety-preview/cdl-candidate.py --test
           python safety-preview/cdl-mirror-pilot.py --test
+          python safety-preview/cdl-compare.py --test
+          python safety-preview/cdl-mirror-history.py --test
   cdl-mirror-pilot:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -52,6 +56,25 @@ jobs:
         with:
           name: gray-cdl-mirror-pilot
           path: ${{ runner.temp }}/gray-cdl-mirror-pilot.json
+          retention-days: 7
+  cdl-mirror-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install --only-binary=:all: icechunk==2.1.0 zarr==3.1.5 numpy==2.2.6 pyproj==3.7.2
+      - name: Inventory tagged annual native crop data metadata
+        run: |
+          python safety-preview/cdl-mirror-history.py --inventory > "$RUNNER_TEMP/gray-cdl-history.json"
+          cat "$RUNNER_TEMP/gray-cdl-history.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-cdl-history
+          path: ${{ runner.temp }}/gray-cdl-history.json
           retention-days: 7
   catalog:
     runs-on: ubuntu-latest
