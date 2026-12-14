@@ -225,7 +225,8 @@ jobs:
           ref: 8f7fb64f61c626e8a60092463c09d2d853bd687c
           path: crop-evidence
           persist-credentials: false
-      - run: python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3 pypdf==5.9.0
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3 pypdf==5.9.0
       - name: Verify an additional harvest observation
         run: python safety-preview/research/late_harvest.py crop-evidence --live
       - name: Inspect five native terrain tiles and repeat the original corner results
