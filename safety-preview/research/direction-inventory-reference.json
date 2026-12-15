@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "source": {
+    "roadItem": "a922f0fa907845a19c4e664055347c61",
+    "roadsSHA256": "4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52",
+    "roadsExtracted": "2026-12-05T14:19:12.541Z"
+  },
+  "crs": {
+    "source": 4326,
+    "target": 6468,
+    "order": "longitude,latitude",
+    "nominalAccuracyM": 2.0,
+    "definition": "proj=pipeline step proj=unitconvert xy_in=deg xy_out=rad step proj=lcc lat_0=36.6666666666667 lon_0=-98.5 lat_1=38.5666666666667 lat_2=37.2666666666667 x_0=400000 y_0=400000 ellps=GRS80",
+    "proj": "9.5.1",
+    "pyproj": "3.7.2",
+    "gridFiles": [],
+    "coordinateEpoch": null,
+    "groundScaleApplied": false
+  },
+  "segments": 1985,
+  "maxDeviationFromRightAngleDeg": 20,
+  "minChordFraction": 0.9,
+  "inventory": {
+    "nodes": 955,
+    "nodesByArmCount": {
+      "3": 463,
+      "4": 479,
+      "5": 13
+    },
+    "arms": 3370,
+    "orderedPairs": 8786,
+    "stablePairs": 3640,
+    "representedObservers": 2110,
+    "representedNodes": 604,
+    "nodesEveryObserver": 575,
+    "stations": [
+      {
+        "gridM": 125,
+        "armsReaching": 2465,
+        "orderedPairs": {
+          "gradeConflict": 0,
+          "complexJunction": 260,
+          "shortPart": 2648,
+          "geometryExcluded": 2140,
+          "left": 1869,
+          "right": 1869
+        }
+      },
+      {
+        "gridM": 150,
+        "armsReaching": 2366,
+        "orderedPairs": {
+          "gradeConflict": 0,
+          "complexJunction": 260,
+          "shortPart": 2780,
+          "geometryExcluded": 2064,
+          "left": 1841,
+          "right": 1841
+        }
+      },
+      {
+        "gridM": 175,
+        "armsReaching": 2298,
+        "orderedPairs": {
+          "gradeConflict": 0,
+          "complexJunction": 260,
+          "shortPart": 2846,
+          "geometryExcluded": 2038,
+          "left": 1821,
+          "right": 1821
+        }
+      }
+    ]
+  },
+  "candidateOnly": true,
+  "verifiedMovements": null,
+  "fieldControl": null,
+  "terrain": null,
+  "sightDistance": null,
+  "crashesJoined": false
+}

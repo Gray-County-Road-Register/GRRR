@@ -2,6 +2,15 @@
 
 [Issue #56](https://github.com/Gray-County-Road-Register/GRRR/issues/56) · [Analysis code](../safety-preview/research/) · [Aggregate reference](../safety-preview/research/baseline.json) · [Input checksums](../safety-preview/research/inputs.json)
 
+## Offline dashboard
+
+Download the **GRRR-safety-dashboard** artifact from the latest successful Annual safety research check on [draft PR #62](https://github.com/Gray-County-Road-Register/GRRR/pull/62). Extract all six files to one folder and open [safety-dashboard.html](../safety-preview/research/safety-dashboard.html). The dashboard reads aggregate values embedded in the page. The linked model uses hypothetical inputs. No server or network is required. Run `node safety-preview/research/dashboard-data.mjs` to refresh the embedded values after reviewing a change to the reference files.
+
+- [Independent review of the sight-line calculation](sight-screening-review.md) records the numerical fixes and the limits on use.
+- [Countywide direction inventory](direction-inventory.md) measures how many mapped road arms support geometry checks across three distances.
+- [Corn timing coverage](crop-timing-audit.md) counts two-year comparisons with enough regional evidence and bounds days missed by fixed seasons.
+- [Traffic sensitivity](traffic-exposure-sensitivity.md) shows how assumed daily traffic changes the comparison. In the dashboard, choose **Intersection flag** and open **What if seasonal traffic changed?** Actual traffic is unknown.
+
 **Expanded pilot** — [Five terrain tiles, additional 2025 harvest evidence and an interactive sight-line model](seasonal-visibility.md).
 
 **Follow-up** — [Compare the same junctions across crop rotations and examine terrain at road corners](rotation-screen.md).

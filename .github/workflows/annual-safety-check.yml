@@ -46,7 +46,7 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.2.6 pyproj==3.7.2
       - uses: actions/checkout@v5
         with:
-          ref: 0148f4aa97bde31fce1c7a6c599afbe8318d8c1a
+          ref: 9558a61ae0e62301bd3945c5d8a87378cfbd2c82
           path: wp2
           persist-credentials: false
       - uses: actions/checkout@v5
@@ -67,6 +67,20 @@ jobs:
           python safety-preview/research/check.py
           python safety-preview/research/crop_calendar.py crop-evidence
           python safety-preview/research/late_harvest.py crop-evidence
+
+      - name: Package offline research dashboard and aggregate sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRRR-safety-dashboard
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            safety-preview/research/safety-dashboard.html
+            safety-preview/research/seasonal-visibility.html
+            safety-preview/research/season-reference.json
+            safety-preview/research/rotation-reference.json
+            safety-preview/research/terrain-sample-reference.json
+            safety-preview/research/direction-inventory-reference.json
 
   pilot:
     needs: checks

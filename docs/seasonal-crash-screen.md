@@ -10,6 +10,8 @@ Intersection-flagged reports were about **19% more frequent per day in July thro
 
 [Annual pilot](annual-safety-pilot.md) · [Aggregate results and verified regional observations](../safety-preview/research/season-reference.json) · [Analysis code](../safety-preview/research/season.py) · [Read-only source check](https://github.com/Gray-County-Road-Register/GRRR/actions/runs/49394856346)
 
+[How seasonal traffic assumptions change the county and crop comparisons](traffic-exposure-sensitivity.md)
+
 ## County reports
 
 The [public KDOT service](https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents/FeatureServer/0) returned 1,012 Gray County reports. We excluded 37 reports from partial 2026. The **975** remaining reports include five outside the map extent. This analysis uses county attribution and the source's intersection flag. The [annual map analysis](annual-safety-pilot.md) uses rounded spatial proximity. Its 1,007 mapped reports include partial 2026 and exclude the five outside the extent.
