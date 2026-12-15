@@ -11,7 +11,8 @@ jobs:
     timeout-minutes: 7
     steps:
       - name: Install pinned raster reader
-        run: python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6
       - name: Acquire one known source tile and preserve native sample
         env:
           OUTPUT: ${{ runner.temp }}/gray-opr-tile
@@ -66,18 +67,24 @@ jobs:
               with opener.open(url, timeout=30) as response:
                   if response.status != 200 or response.geturl() != url:
                       raise ValueError('Unexpected source response')
-                  declared = int(response.headers['Content-Length'])
-                  check_size(declared, cap)
-                  if expected is not None and declared != expected:
-                      raise ValueError('Source size changed')
+                  # S3 list responses may be chunked. Objects still require a known size.
+                  header = response.headers.get('Content-Length')
+                  declared = int(header) if header is not None else None
+                  if declared is not None:
+                      check_size(declared, cap)
+                  if expected is not None:
+                      check_size(expected, cap)
+                      if declared != expected:
+                          raise ValueError('Source size changed or missing')
+                  limit = cap if declared is None else declared
                   with path.open('xb') as f:
-                      while chunk := response.read(1024 * 1024):
+                      while chunk := response.read(min(1024 * 1024, limit - count + 1)):
                           count += len(chunk)
-                          if count > cap or count > declared:
+                          if count > limit:
                               raise ValueError('Streaming cap exceeded')
                           digest.update(chunk)
                           f.write(chunk)
-              if count != declared:
+              if count == 0 or (declared is not None and count != declared):
                   raise ValueError('Incomplete object')
               return {'url': url, 'bytes': count, 'sha256': digest.hexdigest()}
 
