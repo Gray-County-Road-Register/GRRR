@@ -26,7 +26,7 @@ PINS={
 HEADER=r"\bNW\s+WC\s+SW\s+NC\s+C\s+SC\s+NE\s+EC\s+SE\s+STATE\b"
 
 
-def parse(year,first,table):
+def parse(year,first,table,plain_table=None):
     p=PINS[year]
     flat=lambda t: " ".join(t.split())
     publication_matches=p["published"] in flat(first)
@@ -50,8 +50,24 @@ def parse(year,first,table):
         raise ValueError("Missing report identity or district table heading")
     # Require exact column width and the comparison-column headers for 2011.
     headers=re.findall(HEADER+r"([^\n]*)",table)
-    if len(headers)!=1 or flat(headers[0])!=("WEEK YEAR" if year==2011 else ""):
+    expected_header="WEEK YEAR" if year==2011 else ""
+    suffix=flat(headers[0]) if len(headers)==1 else None
+    # Pinned 2011 layout extraction splits WEEK; plain extraction retains
+    # the full token and complete physical data rows.
+    if year==2011 and suffix=="W EEK YEAR":
+        suffix="WEEK YEAR"
+    if suffix!=expected_header:
         raise ValueError("Unexpected district column layout")
+    if year==2011 and plain_table is not None:
+        plain_headers=re.findall(HEADER+r"([^\n]*)",plain_table)
+        if (len(plain_headers)!=1 or flat(plain_headers[0])!=expected_header
+                or p["week"] not in flat(plain_table)
+                or not re.search(r"Crop Progress\s+by District",flat(plain_table),re.I)):
+            raise ValueError("Plain extraction district identity mismatch")
+        # Both modes must agree on the header and date. Use plain mode for
+        # exact complete rows because layout mode can split label glyphs.
+        # This is text reconciliation only, not a visual acceptance gate.
+        table=plain_table
     result=[]
     for label,expected in p["rows"].items():
         # Match one physical line, not digits across neighbouring table rows.
@@ -86,7 +102,8 @@ def inspect(manifest,raw_dir):
             raise ValueError("PDF layout changed")
         first,table=[pdf.pages[i].extract_text(extraction_mode="layout") or "" for i in (0,1)]
         try:
-            rows=parse(year,first,table)
+            plain_table=(pdf.pages[1].extract_text() or "") if year==2011 else None
+            rows=parse(year,first,table,plain_table)
         except ValueError:
             # Bounded diagnostic of public, checksum-pinned USDA reports only.
             # Do not relax identity gates or accept rows based on these excerpts.
@@ -135,6 +152,19 @@ class Tests(unittest.TestCase):
                         split+"\nReleased: July 11, 2011"):
             with self.assertRaises(ValueError):
                 parse(2011,invalid,table)
+    def test_2011_split_layout_header_and_plain_rows(self):
+        first,plain=self.fixture(2011)
+        layout=plain.replace("STATE WEEK YEAR","STATE W EEK YEAR").replace("Winter Wheat","Winter W heat")
+        self.assertEqual(parse(2011,first,layout,plain),parse(2011,first,plain))
+        for bad_layout,bad_plain in (
+            (layout.replace("W EEK YEAR","YEAR W EEK"),plain),
+            (layout,plain.replace("SW NC","NC SW")),
+            (layout,plain.replace("11 26","12 26")),
+            (layout,plain.replace("July 10","July 9")),
+            (layout,plain+"\n"+plain),
+        ):
+            with self.assertRaises(ValueError):
+                parse(2011,first,bad_layout,bad_plain)
     def test_dates(self):
         first,table=self.fixture(2015)
         with self.assertRaises(ValueError):
