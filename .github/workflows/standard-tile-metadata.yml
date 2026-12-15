@@ -48,9 +48,18 @@ jobs:
                   raise ValueError('Unexpected byte count')
               return data
 
-          def safe_xml(data):
-              if (not 0 < len(data) <= CAP or b'\x00' in data
-                      or b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper()):
+          FGDC_DOCTYPE = b'<!DOCTYPE metadata SYSTEM "https://www.fgdc.gov/schemas/metadata/fgdc-std-001-1998.dtd">'
+
+          def safe_xml(data, allow_fgdc=False):
+              if not 0 < len(data) <= CAP or b'\x00' in data or b'<!ENTITY' in data.upper():
+                  raise ValueError('Unsafe XML')
+              # Strip only the exact observed prologue, in memory, for the tile
+              # sidecar. Retain the unmodified source bytes and digest.
+              if allow_fgdc:
+                  prefix = b'<?xml version="1.0"?>\r\n' + FGDC_DOCTYPE + b'\r\n'
+                  if data.startswith(prefix):
+                      data = data[len(prefix):]
+              if b'<!DOCTYPE' in data.upper():
                   raise ValueError('Unsafe XML')
               return ET.fromstring(data)
 
@@ -70,7 +79,7 @@ jobs:
               return size
 
           def extract(data):
-              root = safe_xml(data)
+              root = safe_xml(data, allow_fgdc=True)
               if root.tag.rsplit('}', 1)[-1] != 'metadata':
                   raise ValueError('Expected FGDC metadata root')
               # Retain source statements, not a datum decision. Never follow links.
@@ -99,7 +108,23 @@ jobs:
                   pass
               else:
                   raise AssertionError('Invalid metadata accepted')
-              print('8 offline fixtures passed')
+              prefix = b'<?xml version="1.0"?>\r\n' + FGDC_DOCTYPE + b'\r\n'
+              assert extract(prefix + b'<metadata><spref/></metadata>')[0]['tag'] == 'spref'
+              for bad, allow in (
+                  (prefix + b'<metadata/>', False),
+                  (prefix + b'<!DOCTYPE x><metadata/>', True),
+                  (prefix + b'<!ENTITY x "x"><metadata/>', True),
+                  (prefix.replace(b'https:', b'http:') + b'<metadata/>', True),
+                  (prefix.replace(b'\r\n', b'\n') + b'<metadata/>', True),
+                  (prefix + b'<metadata>\x00</metadata>', True),
+                  (b'<!DOCTYPE metadata [<!ENTITY x SYSTEM "file:///etc/passwd">]><metadata>&x;</metadata>', True),
+              ):
+                  try:
+                      safe_xml(bad, allow)
+                  except ValueError:
+                      continue
+                  raise AssertionError('Unsafe metadata accepted')
+              print('16 offline fixtures passed')
 
           def main():
               out = Path(os.environ['OUTPUT'])
