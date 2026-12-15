@@ -81,7 +81,7 @@ jobs:
           def source_key(name):
               # Accept only the exact project's TIFF path, never a remote VRT reference.
               name=name.removeprefix('./')
-              for prefix in (HOST+'/'+UNIT,UNIT,'/vsis3/prd-tnm/'+UNIT):
+              for prefix in ('/vsicurl/'+HOST+'/'+UNIT,HOST+'/'+UNIT,UNIT,'/vsis3/prd-tnm/'+UNIT):
                   if name.startswith(prefix): name=name[len(prefix):]; break
               if not re.fullmatch(r'TIFF/USGS_OPR_KS_StatewideFordGray_2018_A18_[A-Za-z0-9_]+\.tif',name):
                   raise ValueError('Unexpected VRT source path: '+str(name))
@@ -119,7 +119,16 @@ jobs:
               try: source_key(name)
               except ValueError: pass
               else: raise AssertionError('Unsafe source path')
-          print('8 fixed-neighborhood selection and path checks passed')
+          example='TIFF/USGS_OPR_KS_StatewideFordGray_2018_A18_14S_LG_9045.tif'
+          assert source_key('/vsicurl/'+HOST+'/'+UNIT+example)==UNIT+example
+          for bad in ('/vsicurl/https://example.org/'+UNIT+example,
+                      '/vsicurl/'+HOST+'/different/'+example,
+                      '/vsicurl/'+HOST+'/'+UNIT+'../'+example,
+                      '/vsicurl/'+HOST+'/'+UNIT+example+'?x=1'):
+              try: source_key(bad)
+              except ValueError: continue
+              raise AssertionError('Unapproved virtual path')
+          print('13 fixed-neighborhood selection and path checks passed')
           out=pathlib.Path(os.environ['RUNNER_TEMP'])/'gray-fixed-neighborhoods'
           out.mkdir()
           m=dict(status='started',retrievedAtUTC=datetime.now(timezone.utc).isoformat(),engineeringApproved=False,
