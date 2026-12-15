@@ -72,6 +72,50 @@ test("simulator keeps vehicle heights, signed terrain and panel openings indepen
   assert.throws(() => sight.compare({...base, mode:"field"}));
 });
 
+test("both perpendicular setbacks bound the same diagonal field in plan and profile", () => {
+  const solver = read("../safety/simulator/index.html").split('<script id="model">')[1].split("</script>")[0];
+  const sight = runInNewContext(solver + "\nsight");
+  const close = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-8, actual+" vs "+expected);
+  const p = {back:45,edge:30,bank:2,crop:2};
+  const profile = sight.profile(p,610);
+  assert.equal((profile.length*profile.field.enter).toFixed(1),"30.1");
+  assert.equal((profile.length*profile.field.leave).toFixed(1),"203.9");
+  assert.equal((profile.length*(1-profile.field.leave)).toFixed(1),"407.8");
+  const corner = sight.profile({...p,crop:10},90);
+  assert.equal(corner.field.enter,corner.field.leave);
+  assert.equal(corner.hits.length,1);
+  assert.ok(corner.spans.every(s=>!s.extra));
+  assert.equal(sight.profile(p,0).field,null);
+  assert.equal(sight.profile({...p,edge:42,crop:15},610).field,null);
+  for (const station of [45,390,500,610,720]) for (const back of [10,45,75,100]) {
+    for (const edge of [10,12,20,30,41,42,75]) for (const bank of [-5,0,2]) {
+      const section = sight.profile({back,edge,bank,kind:"solar",gap:4,crop:15},station);
+      const {field,length,spans} = section;
+      close(length,Math.sqrt(station**2+back**2));
+      const occupied = spans.filter(s=>s.extra);
+      if (edge*(station+back)>back*station) {
+        assert.equal(field,null);
+        assert.equal(occupied.length,0);
+        continue;
+      }
+      close(field.enter*station,edge);
+      close((1-field.leave)*back,edge);
+      if (field.enter===field.leave) continue;
+      close(occupied[0].a,field.enter);
+      close(occupied.at(-1).b,field.leave);
+      const soil = bank*Math.min(1,Math.max(0,(edge-12)/30));
+      close(occupied[0].za,soil);
+      close(occupied.at(-1).zb,soil);
+      for (const s of spans) {
+        const u=(s.a+s.b)/2;
+        const inside=station*u>=edge && back*(1-u)>=edge;
+        assert.equal(s.extra,inside?15:0);
+        assert.equal(s.gap,inside?4:0);
+      }
+    }
+  }
+});
+
 test("both simulator views resolve local textures for each vehicle and surface", () => {
   const html = read("../safety/simulator/index.html");
   const assets = [...html.matchAll(/<image id="(tex-\w+)"[^>]*href="data:image\/(?:jpeg|webp);base64,([^"]+)"/g)];
@@ -103,6 +147,34 @@ test("both simulator views resolve local textures for each vehicle and surface",
     for (const [,id] of svg.matchAll(/<use href="#([^"]+)"/g)) assert.ok(names.has(id),id);
     return svg;
   }
+  // Measure the actual dimension lines and the profile rail, including after zoom.
+  function dimension(name) {
+    const g=fields.plan.innerHTML.split('<g data-setback="'+name+'">')[1].split("</g>")[0];
+    const [_,x,y,a,b]=[...g.matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)].at(-1);
+    return Math.hypot(a-x,b-y);
+  }
+  for (const width of [260,680]) {
+    fields.profile.clientWidth=fields.plan.clientWidth=width;
+    for (const view of [fields.bothView,fields.cornerView]) {
+      view.click();
+      assert.ok(dimension("vertical")>0);
+      assert.ok(Math.abs(dimension("horizontal")-dimension("vertical"))<1e-8);
+      assert.match(fields.stations.innerHTML,/30\.1 ft.*203\.9 ft.*611\.7 ft/);
+      assert.match(fields.angleNote.textContent,/407\.8 ft/);
+      const [_,start,end]=fields.profile.innerHTML.match(/<line x1="([^"]+)" y1="270" x2="([^"]+)" y2="270" stroke="#ffdb86"/);
+      assert.ok(Math.abs((start-61)/(width-91)-30/610)<1e-8);
+      assert.ok(Math.abs((end-61)/(width-91)-1/3)<1e-8);
+      checkGraphics();
+    }
+    fields.nearView.click();
+    assert.match(checkGraphics(),/At 100 ft/);
+    fields.fullView.click();
+  }
+  fields.edge.value="42";
+  fields.edge.input();
+  assert.doesNotMatch(fields.stations.innerHTML,/Enter field|Leave field/);
+  assert.doesNotMatch(fields.profile.innerHTML,/tex-leaves|#ffdb86/);
+  fields.reset.click();
   for(const vehicle of ["car","suv","pickup","van","bus","semi","tractor","custom"]) {
     fields.driverType.value=vehicle;
     fields.driverType.change();
