@@ -116,6 +116,34 @@ test("both perpendicular setbacks bound the same diagonal field in plan and prof
   }
 });
 
+test("asymmetric setbacks preserve independent entry, exit and first contact", () => {
+  const solver=read("../safety/simulator/index.html").split('<script id="model">')[1].split("</script>")[0];
+  const sight=runInNewContext(solver+"\nsight");
+  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+" vs "+b);
+  for (const edge of [10,30,60,75]) for (const edgeOther of [10,20,40,75]) {
+    const p={back:80,edge,edgeOther,bank:0,crop:15};
+    const contact=edge/(1-edgeOther/80);
+    close(sight.compare({...p,mode:"synthetic",speed:65}).combined.contactFt,contact);
+    const touch=sight.profile(p,contact);
+    close(touch.field.enter,touch.field.leave);
+    assert.equal(sight.profile(p,contact-.01).field,null);
+    for(const bank of [-5,2]) {
+      const section=sight.profile({...p,bank},720);
+      if(!section.field) continue;
+      close(section.field.enter*720,edge);
+      close((1-section.field.leave)*80,edgeOther);
+      const spans=section.spans.filter(s=>s.extra);
+      if(!spans.length) continue;
+      close(spans[0].a,section.field.enter);
+      close(spans.at(-1).b,section.field.leave);
+      close(section.result.cropBase,Math.max(...spans.flatMap(s=>[s.za,s.zb])));
+    }
+  }
+  // Changing only E can exclude the field entirely even when C is small.
+  assert.equal(sight.profile({back:45,edge:10,edgeOther:45,bank:0,crop:15},610).field,null);
+  assert.equal(sight.compare({mode:"synthetic",speed:55,back:45,edge:10,edgeOther:45,bank:0,crop:15}).combined.contactFt,null);
+});
+
 test("both simulator views resolve local textures for each vehicle and surface", () => {
   const html = read("../safety/simulator/index.html");
   const assets = [...html.matchAll(/<image id="(tex-\w+)"[^>]*href="data:image\/(?:jpeg|webp);base64,([^"]+)"/g)];
@@ -170,7 +198,15 @@ test("both simulator views resolve local textures for each vehicle and surface",
     assert.match(checkGraphics(),/At 100 ft/);
     fields.fullView.click();
   }
+  fields.edge.value="20";
+  fields.edgeOther.value="35";
+  fields.edge.input();
+  assert.ok(Math.abs(dimension("horizontal")/dimension("vertical")-20/35)<1e-8);
+  assert.match(fields.planNote.textContent,/C = 20 ft.*E = 35 ft/);
+  assert.match(fields.stations.innerHTML,/20\.1 ft.*135\.9 ft/);
+  checkGraphics();
   fields.edge.value="42";
+  fields.edgeOther.value="42";
   fields.edge.input();
   assert.doesNotMatch(fields.stations.innerHTML,/Enter field|Leave field/);
   assert.doesNotMatch(fields.profile.innerHTML,/tex-leaves|#ffdb86/);
