@@ -60,7 +60,8 @@ if (release) {
   template = template.replace("Road network ·", "Road safety ·")
     .replace(/<main id="registry">[\s\S]*?<main id="safety-view" hidden>/, '<main id="safety-view">')
     .replace('href="#roads-view" hidden', 'href="../#explore"')
-    .replace('<span class="preview">Local preview</span>', "")
+    .replace('<span class="preview">Local preview</span>',
+      '<a id="simulator-link" href="simulator/" aria-label="Open the sight distance simulator"><span>Sight Distance </span>Simulator →</a>')
     .replace("Published GRRR observations match by segment ID and include all dates.",
       "See the road registry for current published observations.");
 } else {
