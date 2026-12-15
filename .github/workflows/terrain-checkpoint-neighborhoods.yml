@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - '.github/workflows/terrain-checkpoint-neighborhoods.yml'
+      - 'safety-preview/terrain_*.py'
+      - 'safety-preview/test_terrain_*.py'
+      - 'safety-preview/terrain-window-compare.py'
+      - 'safety-preview/stage-nadcon.py'
 permissions:
   contents: read
 jobs:
@@ -19,210 +23,15 @@ jobs:
       - name: Install pinned raster reader
         run: |
           python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
-      - name: Select from pinned VRT, acquire bounded tiles and compare fixed neighborhoods
+      - name: Test selection, sidecars, masks and statistics offline
+        run: |
+          python safety-preview/terrain-window-compare.py --test
+          python -m unittest discover -s safety-preview -p 'test_terrain_*.py' -v
+      - name: Freeze standard terrain selections and compare original grids
         env:
           PROJ_NETWORK: 'OFF'
-        run: |
-          python - <<'PY'
-          import hashlib, json, os, pathlib, re, runpy, tempfile, urllib.parse, urllib.request
-          import xml.etree.ElementTree as ET
-          from datetime import datetime, timezone
-          import numpy as np
-          import rasterio
-          from rasterio.windows import Window, from_bounds
-          from pyproj import Transformer, network
-
-          HOST = 'https://prd-tnm.s3.amazonaws.com'
-          UNIT = 'StagedProducts/Elevation/OPR/Projects/KS_StatewideFordGray_2018_A18/KS_StatewideFordGray_1_2018/'
-          VRT = UNIT + 'KS_StatewideFordGray_1_2018.vrt'
-          PIN = '23b8a918171f568024c1fadae62d9553224def1476c5bcdfcbed43a66109db15'
-          NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
-          SMALL, CAP, TOTAL = 4*1024**2, 512*1024**2, 5*1024**3//2
-          POINTS = {'BE003': (372037.994,4174442.666,833.747),
-                    'HG007': (375897.560,4179200.483,822.279)}
-          REPORT = 'https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/KS_StatewideFordGray_2018_A18/KS_StatewideFordGray_1_2018/reports/18073_Project%20Report.pdf'
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self,*args,**kwargs):
-                  return None
-          opener=urllib.request.build_opener(NoRedirect())
-          def fetch(url,path,cap,expected=None):
-              h=hashlib.sha256()
-              n=0
-              with opener.open(url,timeout=40) as res:
-                  declared=res.headers.get('Content-Length')
-                  size=int(declared) if declared is not None else None
-                  if res.status!=200 or res.geturl()!=url or (size is not None and not 0<size<=cap) or (expected is not None and size!=expected):
-                      raise ValueError('Unexpected response or byte count')
-                  with path.open('xb') as f:
-                      while chunk:=res.read(1024*1024):
-                          n+=len(chunk)
-                          if n>cap: raise ValueError('Transfer exceeds cap')
-                          h.update(chunk); f.write(chunk)
-                  if not n or (size is not None and n!=size): raise ValueError('Incomplete object')
-                  return dict(url=url,bytes=n,sha256=h.hexdigest(),etag=res.headers.get('ETag'))
-          def object_url(key):
-              return HOST+'/'+urllib.parse.quote(key,safe='/')
-          def xml(body):
-              if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper(): raise ValueError('Unsafe XML')
-              return ET.fromstring(body)
-          def listing(prefix,path):
-              url=HOST+'/?'+urllib.parse.urlencode({'list-type':'2','prefix':prefix,'max-keys':20})
-              evidence=fetch(url,path,SMALL)
-              root=xml(path.read_bytes())
-              if root.tag!=NS+'ListBucketResult' or root.findtext(NS+'Prefix')!=prefix or root.findtext(NS+'IsTruncated')!='false':
-                  raise ValueError('Wrong or truncated listing')
-              rows={}
-              for item in root.findall(NS+'Contents'):
-                  k=item.findtext(NS+'Key'); n=int(item.findtext(NS+'Size'))
-                  if not k or not k.startswith(prefix) or k in rows or n<=0: raise ValueError('Invalid listing')
-                  rows[k]=n
-              if len(rows)>20: raise ValueError('Listing limit')
-              return rows,evidence
-          def source_key(name):
-              # Accept only the exact project's TIFF path, never a remote VRT reference.
-              name=name.removeprefix('./')
-              for prefix in ('/vsicurl/'+HOST+'/'+UNIT,HOST+'/'+UNIT,UNIT,'/vsis3/prd-tnm/'+UNIT):
-                  if name.startswith(prefix): name=name[len(prefix):]; break
-              if not re.fullmatch(r'TIFF/USGS_OPR_KS_StatewideFordGray_2018_A18_[A-Za-z0-9_]+\.tif',name):
-                  raise ValueError('Unexpected VRT source path: '+str(name))
-              return UNIT+name
-          def select(rows,x,y):
-              # 128 m square plus 5 m support; do not combine tiles or bridge seams.
-              hits=[(k,b) for k,b in rows.items() if b[0]<=x-69 and b[1]<=y-69 and b[2]>=x+69 and b[3]>=y+69]
-              if len(hits)!=1: raise ValueError('Missing, seam-adjacent or ambiguous VRT support')
-              return hits[0]
-          def parse_vrt(body):
-              root=xml(body)
-              if root.tag!='VRTDataset' or (root.get('rasterXSize'),root.get('rasterYSize'))!=('210000','130000'):
-                  raise ValueError('Unexpected mosaic dimensions')
-              gt=tuple(float(v) for v in root.findtext('GeoTransform').split(','))
-              if gt!=(350000,.5,0,4210000,0,-.5): raise ValueError('Unexpected mosaic transform')
-              rows={}
-              for parent in root.iter():
-                  src=parent.find('SourceFilename')
-                  if src is None: continue
-                  k=source_key(src.text)
-                  rect=parent.find('DstRect')
-                  x,y,w,h=[float(rect.get(a)) for a in ('xOff','yOff','xSize','ySize')]
-                  if k in rows or w!=10000 or h!=10000 or min(x,y)<0 or x+w>210000 or y+h>130000:
-                      raise ValueError('Unexpected source extent')
-                  rows[k]=(350000+x*.5,4210000-(y+h)*.5,350000+(x+w)*.5,4210000-y*.5)
-              if len(rows)!=247: raise ValueError('Unexpected source inventory count')
-              return rows
-          assert select({'a':(0,0,500,500)},250,250)[0]=='a'
-          for invalid in ({}, {'a':(0,0,500,500),'b':(0,0,500,500)}, {'a':(200,0,500,500)}):
-              try: select(invalid,250,250)
-              except ValueError: pass
-              else: raise AssertionError('Unsafe selection')
-          assert source_key('TIFF/USGS_OPR_KS_StatewideFordGray_2018_A18_14S_LG_7075.tif').startswith(UNIT)
-          for name in ('../evil.tif','https://example.org/x.tif','TIFF/a.tif'):
-              try: source_key(name)
-              except ValueError: pass
-              else: raise AssertionError('Unsafe source path')
-          example='TIFF/USGS_OPR_KS_StatewideFordGray_2018_A18_14S_LG_9045.tif'
-          assert source_key('/vsicurl/'+HOST+'/'+UNIT+example)==UNIT+example
-          for bad in ('/vsicurl/https://example.org/'+UNIT+example,
-                      '/vsicurl/'+HOST+'/different/'+example,
-                      '/vsicurl/'+HOST+'/'+UNIT+'../'+example,
-                      '/vsicurl/'+HOST+'/'+UNIT+example+'?x=1'):
-              try: source_key(bad)
-              except ValueError: continue
-              raise AssertionError('Unapproved virtual path')
-          print('13 fixed-neighborhood selection and path checks passed')
-          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'gray-fixed-neighborhoods'
-          out.mkdir()
-          m=dict(status='started',retrievedAtUTC=datetime.now(timezone.utc).isoformat(),engineeringApproved=False,
-                 groundControlVerified=False,standardDatumResolved=False,countywideCoverageVerified=False,
-                 sourceReport=REPORT,reportPinnedSHA256='d05680849263da28a0855f4c98cb0982d58e01d4d3559cdbaad52c8c76d286cb',
-                 reportCoordinateNote='Table 5 NAD83(ITRF96) label, EPSG:3744, NAVD88, GEOID12B; Table 13 coordinates treated as project-grid neighborhood centers only',
-                 points=POINTS,windows={},tiles={})
-          try:
-              m['vrt']=fetch(object_url(VRT),out/'source.vrt',SMALL,158818)
-              if m['vrt']['sha256']!=PIN: raise ValueError('VRT revision changed')
-              rows=parse_vrt((out/'source.vrt').read_bytes())
-              selected={n:select(rows,x,y) for n,(x,y,z) in POINTS.items()}
-              m['selection']={n:dict(key=k,bounds=b) for n,(k,b) in selected.items()}
-              keys=sorted(set(k for k,b in selected.values()))
-              if len(keys)>4: raise ValueError('Tile count cap')
-              with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as tmp:
-                  work=pathlib.Path(tmp)
-                  native={}
-                  total=256981704
-                  for i,k in enumerate(keys):
-                      rows2,ev=listing(k,out/f'tile-{i}-listing.xml')
-                      size=rows2[k]; total+=size
-                      if size>CAP or total>TOTAL: raise ValueError('Raster byte cap')
-                      rec=m['tiles'][k]=dict(listing=ev)
-                      stem=pathlib.PurePosixPath(k).stem
-                      meta,ev=listing(UNIT+'metadata/'+stem,out/f'tile-{i}-metadata-listing.xml')
-                      rec['metadataListing']=ev
-                      xmls=[a for a in meta if a.lower().endswith('.xml')]
-                      if len(xmls)!=1: raise ValueError('Missing or ambiguous tile metadata')
-                      rec['metadata']=fetch(object_url(xmls[0]),out/f'tile-{i}.xml',SMALL,meta[xmls[0]])
-                      path=work/f'tile-{i}.tif'
-                      rec['raster']=fetch(object_url(k),path,CAP,size)
-                      with rasterio.open(path) as ds:
-                          compare=runpy.run_path('safety-preview/terrain-window-compare.py')
-                          compare['inspect_tile'](ds,3744,10000,.5)
-                          b=next(b for a,b in selected.values() if a==k)
-                          if tuple(ds.bounds)!=b: raise ValueError('Tile header disagrees with pinned VRT')
-                          rec['header']=dict(crs=ds.crs.to_wkt(),transform=list(ds.transform),bounds=list(ds.bounds),nodata=ds.nodata)
-                      native[k]=path
-                  compare=runpy.run_path('safety-preview/terrain-window-compare.py')
-                  standard=work/'standard.tif'
-                  m['standard']=fetch(compare['STANDARD_URL'],standard,CAP,256981704)
-                  if m['standard']['sha256']!=compare['STANDARD_HASH']: raise ValueError('Standard revision changed')
-                  grids=runpy.run_path('safety-preview/stage-nadcon.py')
-                  name=grids['NAMES'][0]; grid=work/name
-                  grid.write_bytes(grids['fetch'](name,3522682))
-                  grids['validate_bytes']({'name':name,'bytes':3522682,'sha256':grids['PINNED'][name]},grid.read_bytes())
-                  network.set_network_enabled(False)
-                  pipeline='+proj=pipeline +step +inv +proj=utm +zone=14 +ellps=GRS80 +step +proj=gridshift +no_z_transform +grids='+str(grid)+' +step +proj=utm +zone=14 +ellps=GRS80'
-                  op=Transformer.from_pipeline(pipeline)
-                  m['operation']=pipeline.replace(str(grid),name)
-                  m['gridSHA256']=compare['digest'](grid)
-                  m['versions']=dict(rasterio=rasterio.__version__,numpy=np.__version__)
-                  with rasterio.open(standard) as sd:
-                      compare['inspect_tile'](sd,26914,10012,1)
-                      for n,(x,y,z) in POINTS.items():
-                          # Freeze one common standard-grid window around the numeric project coordinate.
-                          r,c=sd.index(x,y); win=Window(c-64,r-64,128,128)
-                          a=compare['raw'](sd.read(1,window=win,masked=True))
-                          if a.shape!=(128,128): raise ValueError('Incomplete standard window')
-                          st=sd.window_transform(win)
-                          yy,xx=np.indices(a.shape,dtype='float64')
-                          X,Y=st*(xx+.5,yy+.5)
-                          E,N=op.transform(X,Y,errcheck=True)
-                          k,_=selected[n]
-                          with rasterio.open(native[k]) as nd:
-                              # Read only a bounded native neighborhood with support for both hypotheses.
-                              w=from_bounds(min(X.min(),E.min())-2,min(Y.min(),N.min())-2,max(X.max(),E.max())+2,max(Y.max(),N.max())+2,nd.transform)
-                              c0,r0=int(np.floor(w.col_off)),int(np.floor(w.row_off))
-                              c1,r1=int(np.ceil(w.col_off+w.width)),int(np.ceil(w.row_off+w.height))
-                              if min(c0,r0)<0 or c1>nd.width or r1>nd.height or max(c1-c0,r1-r0)>300: raise ValueError('Native support window exceeds limit')
-                              nw=Window(c0,r0,c1-c0,r1-r0)
-                              b=nd.read(1,window=nw,masked=True); nt=nd.window_transform(nw)
-                              C,R=(~nt)*(X,Y); h0,_=compare['interpolate'](b,R-.5,C-.5)
-                              C,R=(~nt)*(E,N); h1,_=compare['interpolate'](b,R-.5,C-.5)
-                          v0=np.isfinite(a)&np.isfinite(h0); v1=np.isfinite(a)&np.isfinite(h1); common=v0&v1
-                          if not common.any(): raise ValueError('No common valid support')
-                          path=out/(n+'.npz')
-                          np.savez_compressed(path,standard=a,native=compare['raw'](b),h0=h0,h1=h1,x=X,y=Y,e=E,n=N,common=common)
-                          shift=np.hypot(E-X,N-Y)
-                          m['windows'][n]=dict(standardTransform=list(st),nativeTransform=list(nt),nativeKey=k,
-                              supportH0=int(v0.sum()),supportH1=int(v1.sum()),common=int(common.sum()),
-                              H0=compare['summarize'](np.where(common,a,np.nan),h0),
-                              H1=compare['summarize'](np.where(common,a,np.nan),h1),
-                              horizontalShiftMin=float(shift.min()),horizontalShiftMax=float(shift.max()),
-                              evidenceSHA256=compare['digest'](path))
-              m['status']='fixed-neighborhood-diagnostics-only'
-          except Exception as e:
-              m.update(status='failed',error=str(e))
-              raise
-          finally:
-              (out/'manifest.json').write_text(json.dumps(m,indent=2,allow_nan=False)+'\n')
-              print(json.dumps(m,indent=2,allow_nan=False))
-          PY
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python safety-preview/terrain_pilot_windows.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
