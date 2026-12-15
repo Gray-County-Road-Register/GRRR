@@ -35,3 +35,9 @@ For full modeling:
 `node --test safety-preview/sight-screening.test.mjs`
 
 Independent review, real county data acquisition, raster/geometry adapter and field validation are outstanding. This is a screening foundation, not an operational sight-distance assessment.
+
+### Numerical and input limits
+
+The kernel widens the clearance interval before testing its sign. The roundoff allowance is 16 times binary64 machine epsilon times the largest absolute endpoint elevation, surface bound or tolerance in metres, with a 1 m scale floor. This conservative arithmetic allowance keeps near-tangencies indeterminate. It is separate from the caller's physical uncertainty bounds. Nonfinite derived values raise a range error. Consumers must treat failed calculations as unavailable.
+
+The kernel receives elevations after source-specific masking. Convert raster masks and finite NoData codes (including −999999 where specified) to missing values **before** interpolation or adding a height. Withhold rays with unknown endpoints and pass null bounds for missing interior elevations. A finite number alone carries no missing-data semantics. The kernel cannot validate the datum, sampling design or masking of a raster.

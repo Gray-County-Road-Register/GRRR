@@ -35,3 +35,31 @@ test("published reference cases, not extrapolation", () => {
   assert.equal(exampleLevelGradeDistances(65).ssdFt, 645);
   assert.throws(() => exampleLevelGradeDistances(57));
 });
+test("decimal tangencies and both tolerance limits straddle zero", () => {
+  for (const [eyeZ, targetZ, d, surface, clearanceToleranceM] of [
+    [850, 850.1, 6, 850.06, 0],
+    [850, 850.14, 5, 850.07, 0],
+    [850, 850, 5, 849.9, 0.1],
+    [850, 850, 5, 850.1, 0.1],
+    [-850, -850.1, 6, -850.06, 0]
+  ]) {
+    const r = ray([sample(d, surface)], {eyeZ, targetZ, maxGapM:6, clearanceToleranceM});
+    assert.equal(r.status, "indeterminate");
+    assert.ok(r.worstSampleClearanceLowerM <= 0 && r.worstSampleClearanceUpperM >= 0);
+  }
+});
+test("resolvable small clearances retain their sign", () => {
+  const opts = {eyeZ:850, targetZ:850.14, maxGapM:5};
+  assert.equal(ray([sample(5, 850.07 - 1e-8)], opts).status, "screened-clear");
+  assert.equal(ray([sample(5, 850.07 + 1e-8)], opts).status, "blocked");
+});
+test("overflow never reports a finite-input ray as clear or blocked", () => {
+  assert.throws(() => ray([sample(5,10)], {eyeZ:-1e308, targetZ:1e308, maxGapM:5}), RangeError);
+  assert.throws(() => ray([sample(5,-1e308)], {eyeZ:1e308, targetZ:1e308, maxGapM:5}), RangeError);
+  assert.throws(() => ray([sample(5,1e308)], {maxGapM:5, clearanceToleranceM:1e308}), RangeError);
+});
+test("gaps include both endpoints and an exact maximum is allowed", () => {
+  assert.equal(ray([sample(5,0)], {maxGapM:5}).status, "screened-clear");
+  for (const d of [4.999,5.001]) assert.equal(ray([sample(d,0)], {maxGapM:5}).status,"indeterminate");
+  for (const d of [0,10]) assert.throws(() => ray([sample(d,0)]), TypeError);
+});

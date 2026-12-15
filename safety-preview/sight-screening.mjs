@@ -25,8 +25,16 @@ export function screenRay({lengthM, eyeZ, targetZ, samples, maxGapM, clearanceTo
     }
     if (surfaceLowZ > surfaceHighZ) throw new TypeError("Invalid surface bounds");
     const z = eyeZ + (targetZ - eyeZ) * (d / lengthM);
-    const low = z - surfaceHighZ - clearanceToleranceM;
-    const high = z - surfaceLowZ + clearanceToleranceM;
+    // Protect both sides of tangency from rounding in the division,
+    // interpolation, surface subtraction and tolerance adjustment. Scale
+    // by inputs, including the endpoints in case interpolation cancels.
+    const roundoff = 16 * Number.EPSILON * Math.max(1, Math.abs(eyeZ),
+      Math.abs(targetZ), Math.abs(surfaceHighZ), Math.abs(surfaceLowZ), clearanceToleranceM);
+    const low = z - surfaceHighZ - clearanceToleranceM - roundoff;
+    const high = z - surfaceLowZ + clearanceToleranceM + roundoff;
+    if (![z, low, high].every(finite)) {
+      throw new RangeError("Nonfinite ray interpolation or clearance");
+    }
     worstLower = Math.min(worstLower, low);
     worstUpper = Math.min(worstUpper, high);
     known++;
