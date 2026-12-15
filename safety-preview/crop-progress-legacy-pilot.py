@@ -1,7 +1,8 @@
 """Reconcile two older USDA district-table layouts against pinned PDF bytes.
 
-Expected rows transcribed from official legacy URLs' text extraction, NOT
-visually verified. Candidate output is quarantined from crop-stage ingestion.
+Expected rows originate from official legacy URLs' text extraction. This raw
+reconciler does not assert visual acceptance; its output remains quarantined.
+The separate legacy-evidence converter applies the pinned source-review record.
 2011 has two comparison columns after STATE; they are not district values.
 """
 import hashlib
@@ -179,3 +180,4 @@ if __name__=="__main__":
                          indent=2,allow_nan=False))
     else:
         raise SystemExit("Use --test or --inspect AUDIT_JSON RAW_PDF_DIR")
+

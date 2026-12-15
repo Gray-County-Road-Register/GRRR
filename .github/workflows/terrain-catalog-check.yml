@@ -25,6 +25,8 @@ on:
       - 'safety-preview/crop-progress-inventory.py'
       - 'safety-preview/crop-progress-history-audit.py'
       - 'safety-preview/crop-progress-legacy-pilot.py'
+      - 'safety-preview/crop-progress-legacy-evidence.py'
+      - 'safety-preview/crop-progress-legacy-review.json'
       - 'safety-preview/crop-height-scenario.py'
       - 'safety-preview/spatial-reference.py'
       - 'safety-preview/stage-nadcon.py'
@@ -59,6 +61,7 @@ jobs:
           python safety-preview/crop-progress-inventory.py --test
           python safety-preview/crop-progress-history-audit.py --test
           python safety-preview/crop-progress-legacy-pilot.py --test
+          python safety-preview/crop-progress-legacy-evidence.py --test
           python safety-preview/crop-height-scenario.py
           python safety-preview/cdl-county-acquire.py --test
           python safety-preview/cdl-county-verify.py --test
@@ -102,6 +105,10 @@ jobs:
         run: |
           python safety-preview/crop-progress-legacy-pilot.py --inspect "$RUNNER_TEMP/progress-history-audit.json" "$RUNNER_TEMP/progress-history-raw" > "$RUNNER_TEMP/progress-legacy-candidates.json"
           cat "$RUNNER_TEMP/progress-legacy-candidates.json"
+      - name: Convert the two source-reviewed reports to regional observations
+        run: |
+          python safety-preview/crop-progress-legacy-evidence.py --convert "$RUNNER_TEMP/progress-history-audit.json" "$RUNNER_TEMP/progress-history-raw" > "$RUNNER_TEMP/progress-legacy-evidence.json"
+          cat "$RUNNER_TEMP/progress-legacy-evidence.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -110,6 +117,7 @@ jobs:
             ${{ runner.temp }}/progress-history-raw/
             ${{ runner.temp }}/progress-history-audit.json
             ${{ runner.temp }}/progress-legacy-candidates.json
+            ${{ runner.temp }}/progress-legacy-evidence.json
           retention-days: 7
           if-no-files-found: error
   crop-progress-pilot:
@@ -330,3 +338,4 @@ jobs:
             ${{ runner.temp }}/gray-nadcon-manifest.json
             ${{ runner.temp }}/gray-spatial-reference-staged.json
           retention-days: 7
+
