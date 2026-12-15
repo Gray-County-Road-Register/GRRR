@@ -27,8 +27,10 @@ PINS={
 HEADER=r"\bNW\s+WC\s+SW\s+NC\s+C\s+SC\s+NE\s+EC\s+SE\s+STATE\b"
 
 
-def parse(year,first,table,plain_table=None):
-    p=PINS[year]
+def parse(year,first,table,plain_table=None,*,pin=None,heading_page=2):
+    p=PINS[year] if pin is None else pin
+    if heading_page not in (1,2):
+        raise ValueError("Unexpected district heading page")
     flat=lambda t: " ".join(t.split())
     publication_matches=p["published"] in flat(first)
     if year==2011:
@@ -47,7 +49,7 @@ def parse(year,first,table,plain_table=None):
     if not all(date_checks.values()):
         raise ValueError(f"Report identity dates mismatch: {year} {date_checks}")
     title=r"CROP PROGRESS\s*&\s*CONDITION" if year==2011 else r"KANSAS CROP PROGRESS AND CONDITION"
-    if not re.search(title,flat(first),re.I) or not re.search(r"Crop Progress\s+by District",flat(table),re.I):
+    if not re.search(title,flat(first),re.I) or not re.search(r"Crop Progress\s+by District",flat(first if heading_page==1 else table),re.I):
         raise ValueError("Missing report identity or district table heading")
     # Require exact column width and the comparison-column headers for 2011.
     headers=re.findall(HEADER+r"([^\n]*)",table)
