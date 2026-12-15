@@ -29,8 +29,19 @@ HEADER=r"\bNW\s+WC\s+SW\s+NC\s+C\s+SC\s+NE\s+EC\s+SE\s+STATE\b"
 def parse(year,first,table):
     p=PINS[year]
     flat=lambda t: " ".join(t.split())
+    publication_matches=p["published"] in flat(first)
+    if year==2011:
+        # The checksum-pinned PDF's layout extraction splits "July" as "Ju l y".
+        # Normalize only that known token in the release line; do not strip
+        # arbitrary whitespace or accept a date elsewhere on the page.
+        release_lines=re.findall(r"(?m)^[ \t]*Released:[ \t]*([^\n]+)",first)
+        publication_matches=False
+        if len(release_lines)==1:
+            release=flat(release_lines[0])
+            release=re.sub(r"^Ju l y(?= )","July",release)
+            publication_matches=bool(re.match(re.escape(p["published"])+r"(?= |$)",release))
     date_checks={"weekOnFirst":p["week"] in flat(first),
-                 "publicationOnFirst":p["published"] in flat(first),
+                 "publicationOnFirst":publication_matches,
                  "weekOnTable":p["week"] in flat(table)}
     if not all(date_checks.values()):
         raise ValueError(f"Report identity dates mismatch: {year} {date_checks}")
@@ -83,7 +94,7 @@ def inspect(manifest,raw_dir):
                 for mode in ("layout","plain"):
                     lines=(page.extract_text(extraction_mode=mode) or "").splitlines()
                     relevant=[line[:600] for line in lines if re.search(
-                        r"July|Released|Week Ending|Crop Progress|\\bNW\\b|\\bSTATE\\b|Winter Wheat Harvested|Corn Silk",line,re.I)]
+                        r"July|Released|Week Ending|Crop Progress|\bNW\b|\bSTATE\b|Winter Wheat Harvested|Corn Silk",line,re.I)]
                     print(json.dumps(dict(year=year,page=label,mode=mode,
                                           diagnosticLines=relevant[:24])),file=sys.stderr)
             raise
@@ -98,7 +109,7 @@ def inspect(manifest,raw_dir):
 class Tests(unittest.TestCase):
     def fixture(self,year):
         p=PINS[year]
-        first=("CROP PROGRESS & CONDITION" if year==2011 else "KANSAS CROP PROGRESS AND CONDITION")+" "+p["week"]+" "+p["published"]
+        first=("CROP PROGRESS & CONDITION" if year==2011 else "KANSAS CROP PROGRESS AND CONDITION")+" "+p["week"]+"\nReleased: "+p["published"]
         table="Crop Progress\nby District "+p["week"]+"\nNW WC SW NC C SC NE EC SE STATE"+(" WEEK YEAR" if year==2011 else "")+"\n"
         table+="\n".join(k+" "+" ".join(map(str,v)) for k,v in p["rows"].items())
         return first,table
@@ -114,6 +125,16 @@ class Tests(unittest.TestCase):
                         table+"\n"+table,table.replace("SW NC","NC SW")):
             with self.assertRaises(ValueError):
                 parse(2011,first,invalid)
+    def test_2011_split_release_date(self):
+        first,table=self.fixture(2011)
+        split=first.replace("Released: July","Released: Ju l y")+"     Volume 11 No. 28"
+        self.assertEqual(parse(2011,split,table),parse(2011,first,table))
+        for invalid in (split.replace("11, 2011","12, 2011"),
+                        split.replace("Released:","Other:"),
+                        split.replace("Ju l y","Ju n e"),
+                        split+"\nReleased: July 11, 2011"):
+            with self.assertRaises(ValueError):
+                parse(2011,invalid,table)
     def test_dates(self):
         first,table=self.fixture(2015)
         with self.assertRaises(ValueError):
