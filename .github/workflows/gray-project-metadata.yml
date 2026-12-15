@@ -24,9 +24,9 @@ jobs:
           import xml.etree.ElementTree as ET
 
           # Both USGS tile XML (SHA-256 8a96e0219f31...) and ScienceBase
-          # item 63e73027d34efa0476ae83d9 identify this metadata prefix.
+          # item 63e73027d34efa0476ae83d9 link the unit. Artifact 16883944356 lists reports/.
           HOST = 'https://prd-tnm.s3.amazonaws.com/'
-          PREFIX = 'StagedProducts/Elevation/metadata/KS_StatewideFordGray_2018_A18/KS_StatewideFordGray_1_2018/'
+          PREFIX = 'StagedProducts/Elevation/metadata/KS_StatewideFordGray_2018_A18/KS_StatewideFordGray_1_2018/reports/'
           NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
           MIB = 1024 * 1024
           TOTAL = 64 * MIB
@@ -77,7 +77,7 @@ jobs:
               def priority(k):
                   name = k.lower().rsplit('/', 1)[-1]
                   terms = ('vertical', 'accuracy', 'geoid', 'survey', 'project', 'report', 'metadata', 'dem')
-                  return (not any(t in name for t in terms), not name.endswith('.xml'), k)
+                  return ('/swath_xml/' in k, not any(t in name for t in terms), not name.endswith('.xml'), k)
               remaining = TOTAL
               selected = []
               for key in sorted(entries, key=priority):
