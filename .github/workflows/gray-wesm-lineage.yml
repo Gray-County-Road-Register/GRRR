@@ -21,7 +21,10 @@ jobs:
 
           URL = 'https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/WESM.csv'
           LIMIT = 32 * 1024 * 1024
-          UNIT = '193478'
+          UNIT = '300051'
+          PROJECT_ID = '300049'
+          UNIT_NAME = 'KS_StatewideFordGray_1_2018'
+          REPORT_UNIT = '193478'  # older QA summary, not the current WESM identifier
           PROJECT = 'KS_StatewideFordGray_2018_A18'
           OUT = Path('wesm-evidence')
           REQUIRED = {'workunit', 'workunit_id', 'project', 'project_id', 'collect_start',
@@ -47,7 +50,7 @@ jobs:
                   ids = {row['workunit_id'].strip(), row['project_id'].strip()}
                   names = [''.join(c for c in row[k].casefold() if c.isalnum())
                            for k in ('workunit', 'project')]
-                  if ids.intersection({UNIT, '300051'}) or any('fordgray' in n for n in names):
+                  if ids.intersection({UNIT, REPORT_UNIT, PROJECT_ID}) or any('fordgray' in n for n in names):
                       candidates.append({k: row[k] for k in sorted(REQUIRED)})
                       if len(candidates) > 50:
                           raise ValueError('Candidate cap exceeded; refine identity probe')
@@ -64,11 +67,14 @@ jobs:
               for row in reader:
                   if None in row or any(v is None for v in row.values()):
                       raise ValueError('Malformed CSV row')
-                  if row['workunit_id'].strip() == UNIT:
+                  if row['workunit_id'].strip() == UNIT or row['workunit'].strip() == UNIT_NAME:
                       matches.append(row)
-                  if row['project'].strip() == PROJECT:
+                  if row['project'].strip() == PROJECT or row['project_id'].strip() == PROJECT_ID:
+                      if (row['project'].strip(), row['project_id'].strip()) != (PROJECT, PROJECT_ID):
+                          raise ValueError('Conflicting project identity')
                       related.append(row)
-              if len(matches) != 1 or matches[0]['project'].strip() != PROJECT:
+              if len(matches) != 1 or tuple(matches[0][k].strip() for k in
+                  ('workunit_id', 'workunit', 'project_id', 'project')) != (UNIT, UNIT_NAME, PROJECT_ID, PROJECT):
                   raise ValueError('Target identity absent, ambiguous or inconsistent')
               return fields, matches[0], related
 
@@ -81,7 +87,8 @@ jobs:
 
           fields = sorted(REQUIRED)
           row = {k: '' for k in fields}
-          row.update(workunit_id=UNIT, project=PROJECT, horiz_crs='3744',
+          row.update(workunit_id=UNIT, workunit=UNIT_NAME, project_id=PROJECT_ID,
+                     project=PROJECT, horiz_crs='3744',
                      vert_crs='5703', geoid='GEOID12B')
           def encode(rows):
               s = io.StringIO(newline='')
@@ -95,19 +102,27 @@ jobs:
           check_error(encode([dict(row, project='other')]))
           check_error(b'wrong,header\n1,2\n')
           check_error(encode([row]) + b'\x00')
-          assert identity_candidates(encode([dict(row, workunit_id='300051', project_id=UNIT)]))[0]['workunit_id'] == '300051'
+          assert identity_candidates(encode([dict(row, workunit_id=REPORT_UNIT)]))[0]['workunit_id'] == REPORT_UNIT
           assert identity_candidates(encode([dict(row, workunit_id='1', project='KS_Statewide_Ford_Gray_2018')]))
-          assert identity_candidates(encode([dict(row, workunit_id='1', project='other')])) == []
+          assert identity_candidates(encode([dict(row, workunit_id='1', workunit='other', project='other', project_id='2')])) == []
           try:
               identity_candidates(encode([row] * 51))
           except ValueError as e:
               assert 'cap exceeded' in str(e)
           else:
               raise AssertionError('Candidate cap not enforced')
-          print('10 WESM selection and diagnostic fixtures passed')
+          check_error(encode([dict(row, workunit_id=REPORT_UNIT)]))
+          check_error(encode([dict(row, project_id='wrong')]))
+          check_error(encode([dict(row, workunit='wrong')]))
+          check_error(encode([row, dict(row, workunit_id='999999')]))
+          check_error(encode([row, dict(row, workunit_id='999999', workunit='other', project_id='wrong')]))
+          assert len(select(encode([row, dict(row, workunit_id='999999', workunit='other')]))[2]) == 2
+          print('16 WESM selection and diagnostic fixtures passed')
 
           manifest = {'url': URL, 'retrieved_utc': datetime.now(timezone.utc).isoformat(),
-                      'workunit_id': UNIT, 'expected_project': PROJECT,
+                      'workunit_id': UNIT, 'expected_workunit': UNIT_NAME,
+                      'expected_project': PROJECT, 'expected_project_id': PROJECT_ID,
+                      'older_qa_summary_workunit_id': REPORT_UNIT,
                       'byte_limit': LIMIT, 'verified': False,
                       'standard_tile_conversion_verified': False,
                       'county_valid_pixel_coverage_verified': False,
