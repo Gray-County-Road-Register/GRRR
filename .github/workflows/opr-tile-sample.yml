@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install pinned raster reader
         run: |
           python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6
