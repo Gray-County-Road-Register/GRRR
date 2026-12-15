@@ -71,3 +71,50 @@ test("simulator keeps vehicle heights, signed terrain and panel openings indepen
   assert.equal(sight.compare({...solar, driver:7.6}).combined.status, "intercepted");
   assert.throws(() => sight.compare({...base, mode:"field"}));
 });
+
+test("both simulator views resolve local textures for each vehicle and surface", () => {
+  const html = read("../safety/simulator/index.html");
+  const assets = [...html.matchAll(/<image id="(tex-\w+)"[^>]*href="data:image\/(?:jpeg|webp);base64,([^"]+)"/g)];
+  const names = new Set(assets.map(m=>m[1]));
+  assert.ok(assets.length > 0);
+  for (const [,name,data] of assets) {
+    const bytes = Buffer.from(data, "base64");
+    assert.ok(bytes.length > 100 && (bytes.readUInt16BE(0) === 0xffd8 ||
+      bytes.toString("ascii",8,12) === "WEBP"), name);
+  }
+
+  const fields = {};
+  for (const m of html.split('<script id="model">')[0].matchAll(/<[^>]*\bid="([\w-]+)"[^>]*>/g)) {
+    fields[m[1]] = {value:m[0].match(/ value="([^"]+)"/)?.[1],
+      setAttribute(){}, addEventListener(event,fn){this[event]=fn}};
+  }
+  fields.windows.textContent = html.split('id="windows" type="application/json">')[1].split("</script>")[0];
+  fields.year.value = "2024";
+  const document = {getElementById:id=>fields[id],querySelectorAll:()=>[]};
+  const model = html.split('<script id="model">')[1].split("</script>")[0];
+  const ui = html.split("<script>")[1].split("</script>")[0];
+  runInNewContext(model+"\n"+ui,{document,window:{addEventListener(){}}});
+  function checkGraphics() {
+    const svg = fields.plan.innerHTML + fields.profile.innerHTML;
+    assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+    const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+    assert.equal(new Set([...Object.keys(fields),...ids]).size,Object.keys(fields).length+ids.length);
+    for (const [,id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id),id);
+    for (const [,id] of svg.matchAll(/<use href="#([^"]+)"/g)) assert.ok(names.has(id),id);
+    return svg;
+  }
+  for(const vehicle of ["car","suv","pickup","van","bus","semi","tractor","custom"]) {
+    fields.driverType.value=vehicle;
+    fields.driverType.change();
+    assert.ok(checkGraphics().includes("#tex-"+(vehicle==="custom"?"car":vehicle)));
+  }
+  fields.reset.click();
+  assert.match(checkGraphics(),/#tex-leaves/);
+  fields.solarMode.click();
+  fields.lowDemo.click();
+  assert.match(checkGraphics(),/url\(#modules\)/);
+  fields.plan.clientWidth=280;
+  fields.bare.click();
+  assert.match(checkGraphics(),/url\(#tilled\)/);
+  assert.doesNotMatch(fields.profile.innerHTML,/#tex-leaves|url\(#modules\)/);
+});
