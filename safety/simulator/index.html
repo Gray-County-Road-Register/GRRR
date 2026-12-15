@@ -195,9 +195,14 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <p class="help" id="gapHelp">Measure from the soil to the bottom edge. Zero treats the panel as solid down to the ground.</p>
 </div></div>
 <div class="control">
-<div class="row"><label class="name" for="edgeValue"><span class="key">C</span><span id="edgeLabel">Setback on both roads</span></label><div class="value"><input type="number" id="edgeValue" min="10" max="75" step="1" value="30" aria-describedby="edgeHelp"><span>ft</span></div></div>
-<p class="help" id="edgeHelp">Measure from each vehicle path at a right angle. Both setbacks use C.</p>
-<input type="range" id="edge" min="10" max="75" step="1" value="30" aria-label="Distance from each vehicle path to the first crop row in feet" aria-describedby="edgeHelp">
+<div class="row"><label class="name" for="edgeValue"><span class="key">C</span><span id="edgeLabel">Setback from your road</span></label><div class="value"><input type="number" id="edgeValue" min="10" max="75" step="1" value="30" aria-describedby="edgeHelp"><span>ft</span></div></div>
+<p class="help" id="edgeHelp">Measure perpendicular from your vehicle path to the field edge.</p>
+<input type="range" id="edge" min="10" max="75" step="1" value="30" aria-label="Setback from your vehicle path in feet" aria-describedby="edgeHelp">
+<div class="ticks"><span>10 ft</span><span>75 ft</span></div></div>
+<div class="control">
+<div class="row"><label class="name" for="edgeOtherValue"><span class="key">E</span>Setback from the other road</label><div class="value"><input type="number" id="edgeOtherValue" min="10" max="75" step="1" value="30" aria-describedby="edgeOtherHelp"><span>ft</span></div></div>
+<p class="help" id="edgeOtherHelp">Measure perpendicular from the other vehicle path to the field edge.</p>
+<input type="range" id="edgeOther" min="10" max="75" step="1" value="30" aria-label="Setback from the other vehicle path in feet" aria-describedby="edgeOtherHelp">
 <div class="ticks"><span>10 ft</span><span>75 ft</span></div></div>
 <div class="control">
 <div class="row"><label class="name" for="backValue"><span class="key">D</span>Your distance back</label><div class="value"><input type="number" id="backValue" min="10" max="100" step="1" value="45" aria-describedby="backHelp"><span>ft</span></div></div>
@@ -249,7 +254,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <p id="period"></p><p class="help" id="periodNote"></p>
 <p class="note">This example holds the crop at your chosen height during the estimated growing window and sets it to zero outside it. The dates come from Southwest Kansas corn progress reports. Actual growth varies by field.</p></section>
 <details><summary>How the example works and what to measure</summary>
-<p>The crossing is the point where the two vehicle paths meet at a right angle. Both roads are flat at the same elevation. The distances to the field start at the vehicle paths. The textures illustrate the scenario. The dashed green edge marks the crop height used in the calculation. The overhead view uses the same scale in both directions. Vehicle icons and road widths are illustrative. The profile exaggerates height. Its horizontal axis follows the diagonal between the drivers in plan view. Because that line meets the two field edges at different angles, equal setbacks can cover very different distances along the line.</p>
+<p>The crossing is the point where the two vehicle paths meet at a right angle. Both roads are flat at the same elevation. The distances to the field start at the vehicle paths. The textures illustrate the scenario. The dashed green edge marks the crop height used in the calculation. The overhead view uses the same scale in both directions. Vehicle icons and road widths are illustrative. The profile exaggerates height. Its horizontal axis follows the diagonal between the drivers in plan view. Set C and E independently. The diagonal can cover very different distances for the two perpendicular setbacks, even when they are equal.</p>
 <p>Field elevation (A) is the full change from road level. The soil stays level for 12 ft from the nearer vehicle path, then rises or falls evenly over 30 ft. It reaches your setting 42 ft in. At the first row the soil may still be on that slope. Crops fill the space between the soil and their tops. Solar panels can have an opening underneath.</p>
 <p>Each endpoint is the eye height you set above its own road. The car starts at 3.5 ft and the semi at 7.6 ft. The other presets are illustrative. Actual drivers, seats and vehicles vary. See the <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/15-75/15-75_Appendices_to_Final_Report.pdf">NCHRP 15-75 eye height discussion</a>. Choosing a different vehicle changes the viewing angle only. The other vehicle’s distance comes from a <a href="https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis">historical FHWA intersection example in Table 3</a>. The speeds set illustration distances only.</p>
 <p id="cropWindowHelp">The crop window starts when half the district’s corn has reached silking and ends just before half is harvested. The 2025 harvest readings were eight weeks apart, so that year’s range is wider.</p>
@@ -271,30 +276,32 @@ const sight = (() => {
   // Vehicle heights are measured from their road surfaces. "crop" retains
   // the original input name for the shared top height in feet above soil.
   function geometry(p,station) {
-    const {back,edge,bank,crop,kind="crop",gap=0,driver=eye,other=eye}=p;
-    if (![back,edge,bank,crop,station,gap,driver,other].every(Number.isFinite) ||
-        back<=0 || edge<=0 || crop<0 || crop>15 || station<0 ||
+    const {back,edge,edgeOther=edge,bank,crop,kind="crop",gap=0,driver=eye,other=eye}=p;
+    if (![back,edge,edgeOther,bank,crop,station,gap,driver,other].every(Number.isFinite) ||
+        back<=0 || edge<=0 || edgeOther<=0 || crop<0 || crop>15 || station<0 ||
         Math.min(driver,other)<1 || Math.max(driver,other)>15 ||
         !["crop","solar"].includes(kind) || gap<0 || (kind!=="solar" && gap!==0) ||
         (gap>0 && gap>=crop)) throw Error("Invalid synthetic geometry");
-    return {back,edge,bank,crop,kind,gap,driver,other};
+    return {back,edge,edgeOther,bank,crop,kind,gap,driver,other};
   }
   // Clip a linear clearance interval against solid ground or a panel band.
   // The same fractions along the ray drive the plan and side drawings.
   function profile(p,station) {
-    const {back,edge,bank,crop,gap,driver,other}=geometry(p,station);
+    const {back,edge,edgeOther,bank,crop,gap,driver,other}=geometry(p,station);
     const sightZ=u=>driver+(other-driver)*u;
     const inward=u=>Math.min(u*station,(1-u)*back);
     const ground=u=>rise(inward(u),bank);
     const mid=back/(back+station), depth=back*station/(back+station);
-    const inField=depth>=edge, soil=rise(depth,bank);
-    // At u, perpendicular distances to the two paths are u*station and
-    // (1-u)*back. The footprint starts only once BOTH meet the setback.
-    // Keep a corner touch as a single point even with roundoff in 1-edge/back.
+    const soil=rise(depth,bank);
+    // Independent perpendicular setbacks from the two vehicle paths.
     const length=Math.hypot(station,back);
-    const field=!inField?null:depth===edge?{enter:mid,leave:mid}:
-      {enter:edge/station,leave:1-edge/back};
-    const cropBase=inField?rise(bank<0?edge:depth,bank):null;
+    const enter=station>0?edge/station:Infinity, leave=1-edgeOther/back;
+    const edgeEps=16*Number.EPSILON;
+    const field=enter>leave+edgeEps?null:Math.abs(enter-leave)<=edgeEps?
+      {enter:(enter+leave)/2,leave:(enter+leave)/2}:{enter,leave};
+    const inField=field!==null;
+    const cropBase=inField?Math.max(ground(field.enter),ground(field.leave),
+      ground(Math.max(field.enter,Math.min(field.leave,mid)))):null;
     const cropTop=inField && crop>0?cropBase+crop:null;
     const bareTop=Math.max(0,soil), peak=Math.max(bareTop,cropTop??-Infinity);
     const cuts=new Set([0,1,mid]);
@@ -338,10 +345,10 @@ const sight = (() => {
         if (extra) obstruction(a,b,da,db);
       }
     }
-    const touch=depth===edge && crop>0 ? mid : null;
+    const touch=field && field.enter===field.leave && crop>0 ? field.enter : null;
     if(touch!==null) {
-      const d=sightZ(mid)-soil;
-      obstruction(mid,mid,d,d);
+      const d=sightZ(touch)-ground(touch);
+      obstruction(touch,touch,d,d);
     }
     // Over the whole continuous occupied interval, the sight line can be
     // above every top or below every bottom. Changing sides requires contact.
@@ -360,14 +367,14 @@ const sight = (() => {
   // Feasible (d,u) obey d<=back*(1-u). On each ground slope the height
   // constraints are linear. The smallest d/u occurs at a polygon vertex.
   function firstContact(p) {
-    const {back,edge,bank,crop,gap,driver,other}=geometry(p,0);
+    const {back,edge,edgeOther,bank,crop,gap,driver,other}=geometry(p,0);
     let earliest=Infinity;
-    function piece(start,end,slope,offset,top,bottom) {
+    function piece(start,end,slope,offset,top,bottom,extra=[],minimumX=0) {
       if(start>=back || start>end) return;
       const delta=other-driver;
       // Each row specifies a*d + b*u <= c.
       const lines=[[-1,0,-start],[1,0,end],[0,-1,0],[1,back,back],
-                   [-slope,delta,offset+top-driver]];
+                   [-slope,delta,offset+top-driver],...extra];
       if(bottom!==null) lines.push([slope,-delta,driver-offset-bottom]);
       for(let i=0;i<lines.length;i++) for(let j=0;j<i;j++) {
         const [a,b,c]=lines[i], [e,f,g]=lines[j];
@@ -375,13 +382,22 @@ const sight = (() => {
         if (!det) continue;
         const d=(c*f-b*g)/det, u=(a*g-c*e)/det;
         if(u<=0 || d<0 || lines.some(([x,y,k])=>x*d+y*u>k+tolerance)) continue;
-        earliest=Math.min(earliest,d/u);
+        earliest=Math.min(earliest,Math.max(d,minimumX)/u);
       }
     }
     for (const [lo,hi,m,c] of [[0,toe,0,0],[toe,toe+run,bank/run,-toe*bank/run],
                                 [toe+run,back,0,bank]]) {
       piece(lo,hi,m,c,0,null);
-      if(crop>0) piece(Math.max(lo,edge),hi,m,c,crop,gap);
+      if(crop>0) {
+        // Near-road depth d=x: y>=edgeOther and x>=edge.
+        piece(Math.max(lo,edge),hi,m,c,crop,gap,[[0,back,back-edgeOther]]);
+        // Far-road depth d=y: y=back*(1-u), x>=max(y,edge).
+        piece(Math.max(lo,edgeOther),hi,m,c,crop,gap,[[-1,-back,-back]],edge);
+        // The max(d,edge)/u objective changes at d=edge: add that
+        // boundary explicitly so both linear-fractional pieces are searched.
+        if(edge>=Math.max(lo,edgeOther) && edge<=hi)
+          piece(edge,edge,m,c,crop,gap,[[-1,-back,-back]],edge);
+      }
     }
     return Number.isFinite(earliest)?Number(earliest.toFixed(9)):null;
   }
@@ -416,7 +432,7 @@ const sight = (() => {
 <script>
 const $=id=>document.getElementById(id);
 const windows=JSON.parse($("windows").textContent);
-const defaults={bank:2,crop:2,edge:30,back:45};
+const defaults={bank:2,crop:2,edge:30,edgeOther:30,back:45};
 const controls=Object.keys(defaults);
 const vehicleTypes={
   car:["Car",3.5],suv:["SUV",4.5],pickup:["Pickup",5],van:["Van",4.75],
@@ -520,20 +536,20 @@ function plan(p,r,section) {
   const T=r.targetFt,solar=p.kind==="solar";
   $("cornerView").setAttribute("aria-pressed",String(cornerDetail));
   $("bothView").setAttribute("aria-pressed",String(!cornerDetail));
-  const note="C is "+ft(p.edge)+" perpendicular to each vehicle path. D is your distance back from the crossing.";
+  const note="C = "+ft(p.edge)+" from your road. E = "+ft(p.edgeOther)+" from the other road. D is your distance back.";
   const description=vehicleTypes[drivers.driver.type][0]+" at "+ft(p.back)+" back. The other vehicle is "+ft(T)+" from the crossing. "+note;
   let exitOffscreen=false;
   chart("plan",cornerDetail?336:288,description,(w,h)=>{
     // One scale in feet for BOTH roads. Zoom by clipping, never by stretching an axis.
     const x0=Math.min(125,Math.max(90,w*.16)),y0=72;
     const full=(w-x0-Math.min(78,w*.16))/T;
-    const zoom=Math.min((h-y0-88)/Math.max(50,p.back,p.edge),(w-x0-56)/Math.max(p.edge,35));
+    const zoom=Math.min((h-y0-88)/Math.max(50,p.back,p.edgeOther),(w-x0-56)/Math.max(p.edge,35));
     // Keep both edges in the detail when doing so still leaves legible dimensions.
     const fit=section.field?(w-x0-62)/(T*section.field.leave):zoom;
     const detail=fit>=zoom*.6?Math.min(fit,zoom):zoom;
     const scale=cornerDetail?Math.max(detail,full):full;
     const x1=x0+T*scale,driver=y0+p.back*scale;
-    const xCrop=x0+p.edge*scale,yCrop=y0+p.edge*scale;
+    const xCrop=x0+p.edge*scale,yCrop=y0+p.edgeOther*scale;
     const point=u=>[x0+(x1-x0)*u,driver+(y0-driver)*u];
     const outside=x1>w-35;
     exitOffscreen=section.field && point(section.field.leave)[0]>w-9;
@@ -581,7 +597,7 @@ function plan(p,r,section) {
     const rayAtRight=point(Math.min(1,(w-82-x0)/(x1-x0)))[1];
     svg+=badge(4,dy,"D",ft(p.back))+caption(41,driver+4,"You",45,"#113d34","white")+
       badge((x0+xCrop)/2-36.5,h-19,"C",ft(p.edge))+
-      badge(w-80,Math.max(yCrop+19,rayAtRight+22),"C",ft(p.edge));
+      badge(w-80,Math.max(yCrop+19,rayAtRight+22),"E",ft(p.edgeOther));
     if (w-xCrop>155 && w-(x0+xCrop)/2>195) {
       svg+=caption(w-75,h-20,p.crop?(solar?"Solar panels":"Field with crops"):"Bare field",132,"#112821df","white");
     }
@@ -653,7 +669,7 @@ function side(p,r,section) {
       }
       svg+='</g>';
     }
-    if(section.touch!==null) svg+=line(x(section.touch),y(result.soil+p.gap),x(section.touch),y(result.cropTop),solar?"#304773":"#44642b",2);
+    if(section.touch!==null) svg+=line(x(section.touch),y(result.cropBase+p.gap),x(section.touch),y(result.cropTop),solar?"#304773":"#44642b",2);
     if (solar && populated.length) {
       for (const [u,z] of [[populated[0].a,populated[0].za],[populated.at(-1).b,populated.at(-1).zb]]) {
         svg+=line(x(u),y(z+p.gap),x(u),y(z+p.crop),"#526379",1.8);
@@ -705,10 +721,12 @@ function side(p,r,section) {
     '</span><span class="sum">= '+signed(result.cropTop)+' at the top</span></div>':
     '<b>Ground only.</b> '+(p.crop?"The view misses the "+(solar?"panels.":"crop rows."):"The obstruction height is zero.");
   const slope=p.driver===p.other?"The eye heights match. ":"The line slopes "+(p.driver>p.other?"down":"up")+" toward the other driver. ";
-  const partway=result.cropTop!==null && p.bank<0 && p.edge>sight.toe && p.edge<sight.toe+sight.run;
+  const inward=u=>Math.min(u*r.targetFt,(1-u)*p.back);
   const edges=field && field.enter!==field.leave?
-    "Soil at both edges is "+relative(sight.rise(p.edge,p.bank))+". The shallow angle to the other road makes the far setback look longer. ":"";
-  $("profileNote").textContent=edges+slope+(partway?"The nearest row is partway down the slope. ":"")+"The horizontal dashed line is road level. Heights are exaggerated.";
+    "Soil at entry is "+relative(sight.rise(inward(field.enter),p.bank))+
+    "; at exit it is "+relative(sight.rise(inward(field.leave),p.bank))+". ": "";
+
+  $("profileNote").textContent=edges+slope+"The horizontal dashed line is road level. Heights are exaggerated.";
 }
 function explain(p,r) {
   const t=r.combined,solar=p.kind==="solar";
@@ -772,9 +790,9 @@ function modeLabels(){
   $("heightLabel").textContent=solar?"Panel top height":"Crop height";
   $("cropHelp").textContent=solar?"Measure vertically from the soil to the highest panel edge. Set 0 to remove the panels.":
     "Measure from the soil to the top of the plants. Set 0 for a bare field.";
-  $("edgeHelp").textContent="Measure at a right angle from each vehicle path to the first "+(solar?"panel edge":"crop row")+". The same setback applies on both roads.";
+  $("edgeHelp").textContent="Measure perpendicular from your vehicle path to the first "+(solar?"panel edge":"crop row")+".";
   $("crop").setAttribute("aria-label",solar?"Panel top above soil in feet":"Crop height above soil in feet");
-  $("edge").setAttribute("aria-label","Setback from each vehicle path in feet");
+  $("edge").setAttribute("aria-label","Setback from your vehicle path in feet");
   $("legendKind").textContent=solar?"Solar panels":"Crop";
   $("swatch").className=solar?"solarSwatch":"green";
   $("demoTitle").textContent=solar?"Try a 15 ft panel with an opening":"Try the same crop at two elevations";
