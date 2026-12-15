@@ -1,0 +1,115 @@
+name: Ford and Gray WESM source lineage
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/gray-wesm-lineage.yml'
+permissions:
+  contents: read
+jobs:
+  wesm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify bounded official work-unit metadata
+        shell: bash
+        run: |
+          mkdir -p wesm-evidence
+          python - <<'PY'
+          import csv, hashlib, io, json, urllib.request
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          URL = 'https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/WESM.csv'
+          LIMIT = 32 * 1024 * 1024
+          UNIT = '193478'
+          PROJECT = 'KS_StatewideFordGray_2018_A18'
+          OUT = Path('wesm-evidence')
+          REQUIRED = {'workunit', 'workunit_id', 'project', 'project_id', 'collect_start',
+                      'collect_end', 'ql', 'dem_gsd_meters', 'horiz_crs', 'vert_crs', 'geoid'}
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise ValueError('Unexpected redirect')
+
+          def select(data):
+              if len(data) > LIMIT or b'\x00' in data:
+                  raise ValueError('Invalid CSV size or encoding')
+              reader = csv.DictReader(io.StringIO(data.decode('utf-8-sig'), newline=''), strict=True)
+              fields = reader.fieldnames or []
+              if len(fields) != len(set(fields)) or not REQUIRED.issubset(fields):
+                  raise ValueError('Missing or duplicate schema fields')
+              matches, related = [], []
+              for row in reader:
+                  if None in row or any(v is None for v in row.values()):
+                      raise ValueError('Malformed CSV row')
+                  if row['workunit_id'].strip() == UNIT:
+                      matches.append(row)
+                  if row['project'].strip() == PROJECT:
+                      related.append(row)
+              if len(matches) != 1 or matches[0]['project'].strip() != PROJECT:
+                  raise ValueError('Target identity absent, ambiguous or inconsistent')
+              return fields, matches[0], related
+
+          def check_error(data):
+              try:
+                  select(data)
+              except ValueError:
+                  return
+              raise AssertionError('Invalid fixture accepted')
+
+          fields = sorted(REQUIRED)
+          row = {k: '' for k in fields}
+          row.update(workunit_id=UNIT, project=PROJECT, horiz_crs='3744',
+                     vert_crs='5703', geoid='GEOID12B')
+          def encode(rows):
+              s = io.StringIO(newline='')
+              w = csv.DictWriter(s, fieldnames=fields)
+              w.writeheader()
+              w.writerows(rows)
+              return s.getvalue().encode()
+          assert select(encode([row]))[1]['geoid'] == 'GEOID12B'
+          check_error(encode([]))
+          check_error(encode([row, row]))
+          check_error(encode([dict(row, project='other')]))
+          check_error(b'wrong,header\n1,2\n')
+          check_error(encode([row]) + b'\x00')
+          print('6 WESM selection fixtures passed')
+
+          manifest = {'url': URL, 'retrieved_utc': datetime.now(timezone.utc).isoformat(),
+                      'workunit_id': UNIT, 'expected_project': PROJECT,
+                      'byte_limit': LIMIT, 'verified': False,
+                      'standard_tile_conversion_verified': False,
+                      'county_valid_pixel_coverage_verified': False,
+                      'local_accuracy_verified': False}
+          try:
+              opener = urllib.request.build_opener(NoRedirect())
+              with opener.open(urllib.request.Request(URL, headers={'Accept-Encoding': 'identity'}), timeout=30) as r:
+                  if r.status != 200 or r.geturl() != URL:
+                      raise ValueError('Unexpected response')
+                  length = r.headers.get('Content-Length')
+                  if length is not None and int(length) > LIMIT:
+                      raise ValueError('Content-Length exceeds cap')
+                  data = r.read(LIMIT + 1)
+                  if len(data) > LIMIT or (length is not None and len(data) != int(length)):
+                      raise ValueError('Oversized or incomplete CSV')
+                  manifest.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+                                  last_modified=r.headers.get('Last-Modified'), etag=r.headers.get('ETag'))
+              fields, target, related = select(data)
+              evidence = json.dumps({'fields': fields, 'target': target, 'project_rows': related},
+                                    indent=2, sort_keys=True).encode()
+              (OUT / 'selected-rows.json').write_bytes(evidence)
+              manifest.update(verified=True, selected_sha256=hashlib.sha256(evidence).hexdigest(),
+                              project_row_count=len(related), full_csv_retained=False)
+              print(json.dumps(target, sort_keys=True))
+          except Exception as e:
+              manifest['error'] = type(e).__name__ + ': ' + str(e)
+              raise
+          finally:
+              (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gray-wesm-lineage
+          path: wesm-evidence/
+          retention-days: 7
