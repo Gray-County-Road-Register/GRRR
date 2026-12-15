@@ -1,0 +1,143 @@
+name: Standard 1 m tile metadata
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/standard-tile-metadata.yml'
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Retrieve exact tile sidecar
+        env:
+          OUTPUT: ${{ runner.temp }}/standard-tile-metadata
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from urllib import request, parse
+          import xml.etree.ElementTree as ET
+
+          HOST = 'https://prd-tnm.s3.amazonaws.com/'
+          KEY = ('StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/'
+                 'metadata/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.xml')
+          # The exact filename is listed by RockyWeb on 2026-12-15.
+          # The listed 12,143-byte size is historical evidence, not a checksum.
+          CAP = 64 * 1024
+          NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
+
+          class NoRedirect(request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  raise ValueError('Unexpected redirect')
+
+          def fetch(url, limit, expected=None):
+              with request.build_opener(NoRedirect()).open(url, timeout=25) as response:
+                  if response.status != 200 or response.geturl() != url:
+                      raise ValueError('Unexpected response')
+                  length = response.headers.get('Content-Length')
+                  if length is not None and not 0 < int(length) <= limit:
+                      raise ValueError('Invalid content length')
+                  data = response.read(limit + 1)
+              if (not 0 < len(data) <= limit
+                      or (length is not None and int(length) != len(data))
+                      or (expected is not None and len(data) != expected)):
+                  raise ValueError('Unexpected byte count')
+              return data
+
+          def safe_xml(data):
+              if (not 0 < len(data) <= CAP or b'\x00' in data
+                      or b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper()):
+                  raise ValueError('Unsafe XML')
+              return ET.fromstring(data)
+
+          def listing(data):
+              root = safe_xml(data)
+              if (root.tag != NS+'ListBucketResult' or root.findtext(NS+'Name') != 'prd-tnm'
+                      or root.findtext(NS+'Prefix') != KEY or root.findtext(NS+'IsTruncated') != 'false'):
+                  raise ValueError('Wrong or incomplete listing')
+              rows = root.findall(NS+'Contents')
+              if root.findtext(NS+'KeyCount') != '1' or len(rows) != 1:
+                  raise ValueError('Expected exactly one sidecar')
+              if rows[0].findtext(NS+'Key') != KEY:
+                  raise ValueError('Unexpected key')
+              size = int(rows[0].findtext(NS+'Size'))
+              if not 0 < size <= CAP:
+                  raise ValueError('Unexpected sidecar size')
+              return size
+
+          def extract(data):
+              root = safe_xml(data)
+              if root.tag.rsplit('}', 1)[-1] != 'metadata':
+                  raise ValueError('Expected FGDC metadata root')
+              # Retain source statements, not a datum decision. Never follow links.
+              groups = {'spref', 'lineage', 'timeperd', 'dataqual', 'citation'}
+              return [{ 'tag': el.tag.rsplit('}', 1)[-1],
+                        'xml': ET.tostring(el, encoding='unicode') }
+                      for el in root.iter() if el.tag.rsplit('}', 1)[-1] in groups]
+
+          def test():
+              body = (f'<ListBucketResult xmlns="{NS[1:-1]}"><Name>prd-tnm</Name>'
+                      f'<Prefix>{KEY}</Prefix><IsTruncated>false</IsTruncated><KeyCount>1</KeyCount>'
+                      f'<Contents><Key>{KEY}</Key><Size>12143</Size></Contents></ListBucketResult>').encode()
+              assert listing(body) == 12143
+              for bad in (body.replace(b'false', b'true'), body.replace(b'12143', b'65537'),
+                          body.replace(b'<KeyCount>1', b'<KeyCount>2'),
+                          body.replace(b'<Key>', b'<Key>wrong/'), b'<!DOCTYPE x>'+body):
+                  try:
+                      listing(bad)
+                  except ValueError:
+                      continue
+                  raise AssertionError('Invalid listing accepted')
+              assert extract(b'<metadata><spref><horizsys>example</horizsys></spref></metadata>')[0]['tag'] == 'spref'
+              try:
+                  extract(b'<html/>')
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('Invalid metadata accepted')
+              print('8 offline fixtures passed')
+
+          def main():
+              out = Path(os.environ['OUTPUT'])
+              out.mkdir()
+              report = {'status': 'incomplete', 'tile': 'x37y418', 'files': [],
+                        'horizontalDatumVerified': False, 'verticalDatumVerified': False,
+                        'groundControlVerified': False, 'engineeringApproved': False}
+
+              def save(data, name, url):
+                  (out/name).write_bytes(data)
+                  report['files'].append({'file': name, 'url': url, 'bytes': len(data),
+                                          'sha256': hashlib.sha256(data).hexdigest()})
+
+              try:
+                  url = HOST + '?' + parse.urlencode({'list-type': '2', 'prefix': KEY, 'max-keys': 2})
+                  data = fetch(url, CAP)
+                  save(data, 'listing.xml', url)
+                  size = listing(data)
+                  report['listedBytes'] = size
+                  report['matchesDirectorySize'] = size == 12143
+                  url = HOST + parse.quote(KEY, safe='/')
+                  data = fetch(url, CAP, size)
+                  save(data, 'tile.xml', url)
+                  report['sourceStatements'] = extract(data)
+                  report['status'] = 'source-statements-only'
+              except Exception as exc:
+                  report['error'] = str(exc)
+                  raise
+              finally:
+                  (out/'manifest.json').write_text(json.dumps(report, indent=2)+'\n')
+
+          test()
+          main()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-tile-metadata
+          path: ${{ runner.temp }}/standard-tile-metadata/
+          if-no-files-found: error
+          retention-days: 7
