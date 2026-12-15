@@ -63,6 +63,10 @@ details p{margin:9px 0}
 #map,#network{flex:1;background-color:#eef1e7;background-image:linear-gradient(#dfe7dc80 1px,transparent 1px),linear-gradient(90deg,#dfe7dc80 1px,transparent 1px);background-size:52px 52px;font-family:inherit}
 .fit{position:absolute;z-index:500;right:15px;top:15px;padding:10px 14px;border:1px solid #b4c1b4;border-radius:6px;background:#fffef9;box-shadow:0 2px 7px #153d3420}
 [hidden]{display:none!important}
+#simulator-link{color:#ffdf88;font-weight:700;text-underline-offset:4px;padding:8px 0}
+@media(max-width:760px){#simulator-link{font-size:13px;margin-left:16px}}
+@media(max-width:600px){header:has(#simulator-link) .brand span{display:none}}
+@media(max-width:410px){#simulator-link span{display:none}}
 #back{margin-left:auto;margin-right:22px;color:white;font-weight:600;text-underline-offset:4px}
 #registry{grid-template-columns:1fr 340px}
 #registry aside{border:0;border-left:1px solid var(--edge)}
