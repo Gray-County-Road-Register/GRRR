@@ -74,6 +74,14 @@ def read(p,directory):
     return raw
 
 def reconcile(p,first,table,plain=None):
+    # The pinned July 3, 2011 PDF layout splits the month glyphs in
+    # the district heading. Normalize only the expected date in that
+    # heading, once, with independent plain-mode identity still required.
+    if p["year"]==2011 and plain is not None:
+        split_date=p["week"].replace("July ","J u l y ",1)
+        pattern=r"(?m)(^[ \t]*by District for the Week Ending[ \t]+)"+re.escape(split_date)+r"(?=[ \t]*$)"
+        if len(re.findall(pattern,table))==1:
+            table=re.sub(pattern,lambda m:m.group(1)+p["week"],table,count=1)
     rows=L.parse(p["year"],first,table,plain,pin=p,heading_page=p["heading"])
     if "Winter Wheat Harvested" not in p["rows"]:
         if any(re.search(r"Winter\s+Wheat\s+Harvested",s,re.I) for s in (table,plain or "")):
@@ -176,6 +184,24 @@ class Tests(unittest.TestCase):
             reconcile(p,first,table+"\nWinter Wheat Harvested 1 2 3")
         self.assertTrue(all(r["percent"] is None for r in evidence(p,reconcile(p,first,table))
                             if r["crop"]=="winter-wheat"))
+    def test_split_2011_district_date(self):
+        p=PINS[0]
+        first,plain=self.fixture(p)
+        plain=plain.replace("Crop Progress by District\n"+p["week"],
+            "Days Suitable, Soil Moisture, and Crop Progress\nby District for the Week Ending "+p["week"])
+        layout=plain.replace("July 3, 2011","J u l y 3, 2011").replace("STATE WEEK YEAR","STATE W EEK YEAR")
+        self.assertEqual(reconcile(p,first,layout,plain),reconcile(p,first,plain,plain))
+        for wrong,other in (
+            (layout.replace("J u l y 3","J u l y 4"),plain),
+            (layout.replace("by District for the Week Ending","Other report"),plain),
+            (layout,plain.replace("July 3","July 4")),
+            (layout,plain.replace("SW NC","NC SW")),
+            (layout,plain.replace("0 0 4","0 0 5")),
+        ):
+            with self.assertRaises(ValueError):
+                reconcile(p,first,wrong,other)
+        with self.assertRaises(ValueError):
+            reconcile(p,first,layout)
     def test_manifest(self):
         a=dict(status="historical-layout-sample-only",adjacentCandidateAudit=dict(
             status="quarantined-layout-candidates-only",directory="adjacent",acceptedEvidenceRows=0,
