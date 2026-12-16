@@ -46,3 +46,40 @@ test("reject transport failure, excessive result and malformed bbox",async()=>{
   await assert.rejects(discoverTerrain({fetcher:async()=>response(10001,[])}),/Invalid/);
   await assert.rejects(discoverTerrain({bbox:[0,0,0,0]}),/bounds/);
 });
+
+test("504 retries identical page once without duplicating earlier products",async()=>{
+  const offsets=[],waits=[];
+  let cancelled=0;
+  const result=await discoverTerrain({wait:async ms=>waits.push(ms),fetcher:async(u,options)=>{
+    assert.equal(options.redirect,"error");
+    assert.ok(options.signal);
+    offsets.push(u.searchParams.get("offset"));
+    if(offsets.length===1)return response(2,[item("a")]);
+    if(offsets.length===2)return {ok:false,status:504,body:{cancel:async()=>{cancelled++}}};
+    return response(2,[item("b")]);
+  }});
+  assert.deepEqual(offsets,["0","1","1"]);
+  assert.deepEqual(waits,[2000]);
+  assert.equal(cancelled,1);
+  assert.deepEqual(result.products.map(x=>x.sourceId),["a","b"]);
+});
+test("persistent 504 stops after one retry",async()=>{
+  let calls=0;
+  await assert.rejects(discoverTerrain({wait:async()=>{},fetcher:async()=>{calls++;return {ok:false,status:504}}}),/504/);
+  assert.equal(calls,2);
+});
+test("429 and other HTTP failures are not retried",async()=>{
+  for(const status of [400,429,503]){
+    let calls=0;
+    await assert.rejects(discoverTerrain({wait:async()=>assert.fail("unexpected wait"),fetcher:async()=>{calls++;return {ok:false,status}}}),new RegExp(String(status)));
+    assert.equal(calls,1);
+  }
+});
+test("successful retry still rejects changing inventory",async()=>{
+  let calls=0;
+  await assert.rejects(discoverTerrain({wait:async()=>{},fetcher:async()=>{
+    calls++;
+    return calls===1?response(2,[item("a")]):calls===2?{ok:false,status:504}:response(3,[item("b")]);
+  }}),/changing/);
+  assert.equal(calls,3);
+});

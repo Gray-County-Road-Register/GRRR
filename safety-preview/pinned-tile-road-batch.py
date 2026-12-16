@@ -1,4 +1,4 @@
-"""One pinned source, 29 nominal roads; raw support only, not visibility."""
+"""Two separately pinned road cohorts; raw support only, not visibility."""
 import hashlib
 import json
 import math
@@ -6,6 +6,7 @@ import runpy
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -32,11 +33,20 @@ def sha(value):
     return hashlib.sha256(value).hexdigest()
 
 
-def select(plan):
+SECOND = ("63e73027d34efa0476ae83d9",
+          "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.tif",
+          256981704, "a0de67ad2e6962b15334032346c23a36f65a9b3b872f538048e49ce60fec13e9",
+          "d04222f6de845dcf5de10111e9c2b50a3dd00e7390b17418d22bcb9c53885f47", 53, 216)
+FIRST = (SOURCE, URL, BYTES, PIN, FROZEN, 29, 105)
+
+
+def select(plan, second=False):
+    source, url, size, _, frozen, count, piece_count = SECOND if second else FIRST
+    excluded = {r["roadId"] for r in select(plan)} if second else set()
     if plan.get("countyFips") != "20069" or plan.get("status") != "catalog-rectangle-candidates-only":
         raise ValueError("Wrong plan")
-    products = [p for p in plan["candidateProducts"] if p["sourceId"] == SOURCE]
-    if len(products) != 1 or products[0]["downloadURL"] != URL or products[0]["sizeInBytes"] != BYTES:
+    products = [p for p in plan["candidateProducts"] if p["sourceId"] == source]
+    if len(products) != 1 or products[0]["downloadURL"] != url or products[0]["sizeInBytes"] != size:
         raise ValueError("Pinned source metadata changed")
     roads = []
     seen = set()
@@ -45,8 +55,8 @@ def select(plan):
             raise ValueError("Duplicate road")
         seen.add(road["roadId"])
         pieces = road["pieces"]
-        if not pieces or not all(q["insideCatalogQuery"] and q["intervals"] and
-                                 all(SOURCE in i["sourceIds"] for i in q["intervals"])
+        if road["roadId"] in excluded or not pieces or not all(q["insideCatalogQuery"] and q["intervals"] and
+                                 all(source in i["sourceIds"] for i in q["intervals"])
                                  for q in pieces):
             continue
         for q in pieces:
@@ -60,7 +70,7 @@ def select(plan):
         roads.append({"roadId": road["roadId"], "pieces": [
             {k: q[k] for k in ("vertexIndex", "startLonLat", "endLonLat")} for q in pieces]})
     roads.sort(key=lambda r: r["roadId"])
-    if len(roads) != 29 or sum(len(r["pieces"]) for r in roads) != 105 or sha(canonical(roads)) != FROZEN:
+    if len(roads) != count or sum(len(r["pieces"]) for r in roads) != piece_count or sha(canonical(roads)) != frozen:
         raise ValueError("Frozen road/geometry selection changed; review required")
     return roads
 
@@ -86,17 +96,19 @@ def piece_profile(ds, start, end):
             "unknownGridM": math.fsum(p["unknownGridM"] for p in parts), "parts": parts}
 
 
-def main(plan_path, out):
+def main(plan_path, out, second=False):
+    source, url, size, pin, frozen, _, _ = SECOND if second else FIRST
     network.set_network_enabled(False)
     raw = plan_path.read_bytes()
-    roads = select(json.loads(raw))
+    plan = json.loads(raw)
+    roads = select(plan, second=second)
     out.mkdir(exist_ok=False)
     (out / "selection.json").write_bytes(canonical(roads))
     rows = []
     with tempfile.TemporaryDirectory() as temp:
         tile = Path(temp) / "pinned.tif"
-        asset = mask["pilot"]["fetch_asset"](URL, tile, mask["CAP"])
-        if asset["bytes"] != BYTES or asset["sha256"] != PIN:
+        asset = mask["pilot"]["fetch_asset"](url, tile, mask["CAP"])
+        if asset["bytes"] != size or asset["sha256"] != pin:
             raise ValueError("Pinned raster changed")
         with rasterio.open(tile) as ds:
             header = mask["header"](ds)
@@ -111,15 +123,59 @@ def main(plan_path, out):
                     pieces.append(p)
                 rows.append({"roadId": road["roadId"], "pieces": pieces,
                              **{k: math.fsum(p[k] for p in pieces) for k in ("lengthGridM","knownGridM","unknownGridM")}})
-            result = {"status":"nominal-pinned-raw-pixel-support-only","sourceId":SOURCE,"asset":asset,
+            result = {"status":"nominal-pinned-raw-pixel-support-only","sourceId":source,"asset":asset,
                       "header":header,"operation":op.description,"operationAccuracyM":op.accuracy,
-                      "roads":rows,"selectionSHA256":FROZEN,"planSHA256":sha(raw),
+                      "roads":rows,"selectionSHA256":frozen,"planSHA256":sha(raw),
+                      "excludedPriorSelectionSHA256": FROZEN if second else None,
+                      "sourceMode": plan.get("sourceMode", "catalog-plan-input"),
+                      "retainedArtifactId": plan.get("retainedArtifactId"),
+                      "liveCatalogChecked": False if plan.get("sourceMode") == "retained-two-product-subset-not-live" else None,
                       "roadGeometryVerified":False,"verticalDatumVerified":False,
                       "gridToGroundApplied":False,"continuousTerrainVerified":False,
                       "countywideCoverageVerified":False,"visibilityAssessmentAuthorized":False}
     (out / "result.json").write_bytes(canonical(result))
     print(json.dumps({"roads":len(rows),"pieces":sum(len(r["pieces"]) for r in rows),
                       **{k: math.fsum(r[k] for r in rows) for k in ("lengthGridM","knownGridM","unknownGridM")}}))
+
+
+class SelectionFixtures(unittest.TestCase):
+    def setUp(self):
+        def piece(ids):
+            return {"vertexIndex": 0, "startLonLat": [-100, 38],
+                    "endLonLat": [-100, 38.01], "insideCatalogQuery": True,
+                    "intervals": [{"start": 0, "end": 1, "sourceIds": ids}]}
+        self.plan = {"countyFips": "20069", "status": "catalog-rectangle-candidates-only",
+                     "candidateProducts": [{"sourceId": k, "downloadURL": k, "sizeInBytes": 1}
+                                           for k in ("a", "b")],
+                     "segments": [{"roadId": "shared", "pieces": [piece(["a", "b"])]},
+                                  {"roadId": "next", "pieces": [piece(["b"])]}]}
+        def config(k, road):
+            q = self.plan["segments"][road]
+            selected = [{"roadId": q["roadId"], "pieces": [
+                {key: q["pieces"][0][key] for key in ("vertexIndex", "startLonLat", "endLonLat")}]}]
+            return (k, k, 1, "pin", sha(canonical(selected)), 1, 1)
+        p = patch.dict(globals(), {"FIRST": config("a", 0), "SECOND": config("b", 1)})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_shared_road_excluded_from_second(self):
+        self.assertEqual([r["roadId"] for r in select(self.plan)], ["shared"])
+        self.assertEqual([r["roadId"] for r in select(self.plan, second=True)], ["next"])
+
+    def test_changed_prior_geometry_rejects_second(self):
+        self.plan["segments"][0]["pieces"][0]["endLonLat"] = [-100, 38.02]
+        with self.assertRaisesRegex(ValueError, "Frozen"):
+            select(self.plan, second=True)
+
+    def test_changed_second_source_size_rejected(self):
+        self.plan["candidateProducts"][1]["sizeInBytes"] = 2
+        with self.assertRaisesRegex(ValueError, "metadata changed"):
+            select(self.plan, second=True)
+
+    def test_second_interval_gap_rejected(self):
+        self.plan["segments"][1]["pieces"][0]["intervals"][0]["start"] = 0.1
+        with self.assertRaisesRegex(ValueError, "Noncontiguous"):
+            select(self.plan, second=True)
 
 
 class Fixtures(unittest.TestCase):
@@ -149,5 +205,9 @@ class Fixtures(unittest.TestCase):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
         unittest.main(argv=[sys.argv[0]])
-    else:
+    elif len(sys.argv) == 4 and sys.argv[3] == "--second":
+        main(Path(sys.argv[1]),Path(sys.argv[2]),second=True)
+    elif len(sys.argv) == 3:
         main(Path(sys.argv[1]),Path(sys.argv[2]))
+    else:
+        raise SystemExit("Expected PLAN OUTPUT [--second] or --test")
