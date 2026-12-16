@@ -1,0 +1,54 @@
+name: Second disjoint road terrain pair
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/terrain-road-second-pair.py'
+      - 'safety-preview/test_road_terrain_second_pair.py'
+      - 'safety-preview/terrain-road-mask-pilot.py'
+      - 'safety-preview/terrain-pilot.py'
+      - 'safety-preview/county-terrain-inventory.mjs'
+      - 'safety-preview/terrain-catalog.mjs'
+      - 'safety-preview/terrain-road-coverage.mjs'
+      - 'data/gray-roads.geojson'
+      - '.github/workflows/road-terrain-second-pair.yml'
+permissions:
+  contents: read
+jobs:
+  second-pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned binary dependencies
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Selection and mask fixtures
+        run: |
+          python safety-preview/test_road_terrain_second_pair.py
+          python safety-preview/test_road_terrain_mask_pilot.py
+      - name: Build catalog-only plan
+        run: |
+          node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
+          node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
+      - name: Frozen second pair diagnostic
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: python safety-preview/terrain-road-second-pair.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/second-pair"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: second-road-terrain-pair
+          path: |
+            ${{ runner.temp }}/second-pair/
+            ${{ runner.temp }}/road-terrain-plan.json
+            ${{ runner.temp }}/catalog.json
+          retention-days: 7
+          if-no-files-found: error
