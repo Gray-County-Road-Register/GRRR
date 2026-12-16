@@ -1,5 +1,6 @@
 // Read-only catalog discovery. No downloads or production writes.
 import {pathToFileURL} from "node:url";
+import {setTimeout as sleep} from "node:timers/promises";
 const endpoint = "https://tnmaccess.nationalmap.gov/api/v1/products";
 export const dataset = "Digital Elevation Model (DEM) 1 meter";
 // Existing safety-preview buffered road extent, not a verified county boundary.
@@ -17,7 +18,21 @@ function httpsUrl(value) {
   if (u.protocol !== "https:" || u.username || u.password) throw Error("Invalid product URL");
   return u.href;
 }
-export async function discoverTerrain({bbox = provisionalBbox, fetcher = fetch} = {}) {
+// One bounded retry of the same page on an explicit gateway timeout only.
+// Do not retry throttling, validation failures, or silently substitute a cached catalog.
+async function fetchPage(url, fetcher, wait) {
+  const request = () => fetcher(url, {redirect: "error", signal: AbortSignal.timeout(30000)});
+  let r = await request();
+  if (r.status === 504 && !r.ok) {
+    if (r.body) await r.body.cancel();
+    console.error("TNM HTTP 504; retrying offset " + url.searchParams.get("offset") + " once");
+    await wait(2000);
+    r = await request();
+  }
+  if (!r.ok) throw Error("TNM HTTP " + r.status);
+  return r;
+}
+export async function discoverTerrain({bbox = provisionalBbox, fetcher = fetch, wait = sleep} = {}) {
   if (!validBox(bbox)) throw Error("Invalid WGS84 query bounds");
   const products = [];
   const ids = new Set();
@@ -27,8 +42,7 @@ export async function discoverTerrain({bbox = provisionalBbox, fetcher = fetch} 
     const url = new URL(endpoint);
     url.search = new URLSearchParams({datasets: dataset, bbox: bbox.join(","),
       max: String(pageSize), offset: String(products.length)});
-    const r = await fetcher(url, {redirect: "error", signal: AbortSignal.timeout(30000)});
-    if (!r.ok) throw Error("TNM HTTP " + r.status);
+    const r = await fetchPage(url, fetcher, wait);
     const body = await r.json();
     if (!body || (body.errors && (!Array.isArray(body.errors) || body.errors.length)) ||
         !Number.isSafeInteger(body.total) || body.total < 0 || body.total > cap ||
