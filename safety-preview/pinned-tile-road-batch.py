@@ -100,7 +100,8 @@ def main(plan_path, out, second=False):
     source, url, size, pin, frozen, _, _ = SECOND if second else FIRST
     network.set_network_enabled(False)
     raw = plan_path.read_bytes()
-    roads = select(json.loads(raw), second=second)
+    plan = json.loads(raw)
+    roads = select(plan, second=second)
     out.mkdir(exist_ok=False)
     (out / "selection.json").write_bytes(canonical(roads))
     rows = []
@@ -126,6 +127,9 @@ def main(plan_path, out, second=False):
                       "header":header,"operation":op.description,"operationAccuracyM":op.accuracy,
                       "roads":rows,"selectionSHA256":frozen,"planSHA256":sha(raw),
                       "excludedPriorSelectionSHA256": FROZEN if second else None,
+                      "sourceMode": plan.get("sourceMode", "catalog-plan-input"),
+                      "retainedArtifactId": plan.get("retainedArtifactId"),
+                      "liveCatalogChecked": False if plan.get("sourceMode") == "retained-two-product-subset-not-live" else None,
                       "roadGeometryVerified":False,"verticalDatumVerified":False,
                       "gridToGroundApplied":False,"continuousTerrainVerified":False,
                       "countywideCoverageVerified":False,"visibilityAssessmentAuthorized":False}

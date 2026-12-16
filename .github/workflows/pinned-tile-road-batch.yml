@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'safety-preview/pinned-tile-road-batch.py'
+      - 'safety-preview/pinned-tile-replay.mjs'
+      - 'safety-preview/pinned-tile-replay.json'
       - 'safety-preview/terrain-catalog.mjs'
       - 'safety-preview/terrain-catalog.test.mjs'
       - '.github/workflows/pinned-tile-road-batch.yml'
@@ -28,9 +30,10 @@ jobs:
           node --test safety-preview/terrain-catalog.test.mjs safety-preview/county-terrain-inventory.test.mjs
           python safety-preview/terrain-profile.py --test
           python safety-preview/pinned-tile-road-batch.py --test
-      - run: |
-          node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
-          node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
+      - name: Explicit retained two-product replay (no live catalog claim)
+        run: |
+          node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/road-terrain-plan.json"
+          cp safety-preview/pinned-tile-replay.json "$RUNNER_TEMP/retained-source-subset.json"
       - name: Pinned nominal batch
         env:
           PROJ_NETWORK: 'OFF'
@@ -47,6 +50,6 @@ jobs:
             ${{ runner.temp }}/pinned-road-batch/
             ${{ runner.temp }}/pinned-road-batch-2/
             ${{ runner.temp }}/road-terrain-plan.json
-            ${{ runner.temp }}/catalog.json
+            ${{ runner.temp }}/retained-source-subset.json
           retention-days: 7
           if-no-files-found: error
