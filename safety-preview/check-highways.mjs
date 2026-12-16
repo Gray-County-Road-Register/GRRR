@@ -45,6 +45,15 @@ try {
     await page.waitForTimeout(300);
     assert.deepEqual(errors,[]);
     console.log('Both maps passed at width',width);
+    await page.goto("http://127.0.0.1:8241/review.html");
+    assert.equal(await page.locator("#total").innerText(),"19");
+    if(width<760)await page.locator("#close-filters").click();
+    await page.locator("#sheet-open").click({timeout:3000});
+    assert.equal(await page.locator("#compare tbody tr").count(),26);
+    await page.locator('[data-project="KA-6631-01"]').click({timeout:3000});
+    assert.equal(await page.locator("#total").innerText(),"9");
+    assert.deepEqual(errors,[]);
+    console.log('Portable comparison passed',width);
     await page.close();
   }
 } finally {await browser.close()}

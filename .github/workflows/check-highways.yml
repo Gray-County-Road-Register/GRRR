@@ -22,6 +22,7 @@ jobs:
           node safety-preview/build.mjs --release
           git diff --exit-code --stat safety
           npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit playwright-core@1.56.1
+          node safety-preview/offline-review.mjs review.html
           cp safety-preview/check-highways.mjs "$RUNNER_TEMP/check.mjs"
           python -m http.server 8241 --bind 127.0.0.1 > "$RUNNER_TEMP/test-server.log" 2>&1 &
           node "$RUNNER_TEMP/check.mjs"
