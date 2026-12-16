@@ -26,7 +26,8 @@ export async function loadProjects(fetcher = fetch) {
     const route = routes.get(a.RouteID);
     const id = a.d_proj_full_num.trim();
     const start = day(a.d_actual_start_date), end = day(a.d_actual_end_date);
-    if (!route || (end || start) < "2016-01-01") continue;
+    if (!route || (!start && !end) || (end || start) < "2016-01-01") continue;
+    if (!id || !geometry?.paths?.length) throw Error("Missing project ID or geometry");
     if (start && end && start > end) throw Error("Project dates reversed");
     const title = a.wtyp_name.trim();
     const limits = a.prdc_friendly_loc_desc.trim();
@@ -40,5 +41,6 @@ export async function loadProjects(fetcher = fetch) {
     }
     result.set(id,project);
   }
+  if (!result.size) throw Error("No supported Gray County projects");
   return [...result.values()].sort((a,b)=>(b.start || b.end).localeCompare(a.start || a.end) || a.id.localeCompare(b.id));
 }

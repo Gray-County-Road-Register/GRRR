@@ -65,6 +65,8 @@ export async function loadCrashes(fetcher = fetch, {evidence, stateOnly = false}
       if (evidence) {
         if (!["Y","N"].includes(a.STATE_SYSTEM_IND) || (stateOnly && a.STATE_SYSTEM_IND !== "Y") ||
             ![0,1].includes(a.WORK_ZONE_ACCS)) throw Error("Unknown KDOT work-zone or system code");
+        if (!Object.hasOwn(a,"ACC_MONTH_NUMBER") || !Object.hasOwn(a,"ACC_DAY_OF_MONTH"))
+          throw Error("Missing KDOT date fields");
         const month = a.ACC_MONTH_NUMBER, date = a.ACC_DAY_OF_MONTH;
         let day = null;
         if (month != null && date != null) {
