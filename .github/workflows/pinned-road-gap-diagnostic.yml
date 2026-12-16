@@ -1,0 +1,46 @@
+name: Adjacent DEM gap diagnostic
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/pinned-road-gap-diagnostic.py'
+      - '.github/workflows/pinned-road-gap-diagnostic.yml'
+permissions:
+  contents: read
+jobs:
+  gap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - run: |
+          python safety-preview/terrain-profile.py --test
+          python safety-preview/pinned-tile-road-batch.py --test
+          python safety-preview/pinned-road-gap-diagnostic.py --test
+      - name: Replay second cohort from pinned source
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/gap-plan.json"
+          python safety-preview/pinned-tile-road-batch.py "$RUNNER_TEMP/gap-plan.json" "$RUNNER_TEMP/gap-prior" --second
+      - name: First acquisition and candidate support check
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: python safety-preview/pinned-road-gap-diagnostic.py "$RUNNER_TEMP/gap-prior/result.json" "$RUNNER_TEMP/gap-candidate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adjacent-dem-gap-diagnostic
+          path: |
+            ${{ runner.temp }}/gap-candidate/
+          retention-days: 7
+          if-no-files-found: warn
