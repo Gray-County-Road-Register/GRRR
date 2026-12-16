@@ -127,6 +127,64 @@ def grid_relation(old, ds):
             "cellComparisonAuthorized": False}
 
 
+
+def seam_diagnostic(west, east):
+    """Descriptive native-cell comparison only; never qualify or modify elevations.
+
+    Pair nearest centers only if displacement is <= 1 mm, a diagnostic
+    selection tolerance, not an engineering accuracy or acceptance threshold.
+    Every paired cell in the overlap is considered; masks are counted separately.
+    """
+    a, b = batch["mask"]["header"](west), batch["mask"]["header"](east)
+    if west.crs != east.crs:
+        raise ValueError("Seam horizontal CRS mismatch")
+    dx, dy = (~east.transform) * (west.transform.c, west.transform.f)
+    if not all(math.isfinite(v) for v in (dx,dy)):
+        raise ValueError("Nonfinite seam offset")
+    ix, iy = round(dx), round(dy)
+    residual = [dx-ix,dy-iy]
+    if max(abs(v) for v in residual) > .001:
+        raise ValueError("Seam pairing displacement exceeds diagnostic limit")
+    x0,x1 = max(0,-ix), min(west.width,east.width-ix)
+    y0,y1 = max(0,-iy), min(west.height,east.height-iy)
+    if x1 <= x0 or y1 <= y0 or (x1-x0)*(y1-y0) > 500000:
+        raise ValueError("Missing or excessive overlap")
+    from rasterio.windows import Window
+    w,h = x1-x0,y1-y0
+    left = west.read(1,window=Window(x0,y0,w,h),masked=True).astype("float64")
+    right = east.read(1,window=Window(x0+ix,y0+iy,w,h),masked=True).astype("float64")
+    lv = ~np.ma.getmaskarray(left) & np.isfinite(left.data)
+    rv = ~np.ma.getmaskarray(right) & np.isfinite(right.data)
+    valid = lv & rv
+    diff = right.data[valid]-left.data[valid]
+    def summary(d):
+        if not len(d):
+            return None
+        if not np.all(np.isfinite(d)):
+            raise ValueError("Nonfinite seam difference")
+        return {"count": int(len(d)), "min":float(np.min(d)),
+                "max":float(np.max(d)), "mean":float(np.mean(d)),
+                "rmse":float(np.sqrt(np.mean(d*d))),
+                "median":float(np.median(d)),
+                "absP95":float(np.percentile(np.abs(d),95)),
+                "absMax":float(np.max(np.abs(d)))}
+    bands=[]
+    for j in range(0,h,1000):
+        k=min(j+1000,h)
+        m=valid[j:k]
+        bands.append({"westRowStart":y0+j,"westRowEndExclusive":y0+k,
+                      "pairedCells":int(m.size),"validBoth":int(m.sum()),
+                      "eastMinusWest":summary(right.data[j:k][m]-left.data[j:k][m])})
+    return {"status":"descriptive-native-center-comparison-only",
+            "westHeader":a,"eastHeader":b,"fractionalPixelOffset":residual,
+            "pairingLimitGridM":.001,"pairedCells":w*h,
+            "validBoth":int(valid.sum()),"westOnly":int((lv & ~rv).sum()),
+            "eastOnly":int((rv & ~lv).sum()),"neither":int((~lv & ~rv).sum()),
+            "eastMinusWest":summary(diff),"bands":bands,
+            "unitsQualified":False,"seamVerified":False,
+            "verticalDatumVerified":False,"mosaicAuthorized":False,
+            "visibilityAssessmentAuthorized":False}
+
 def verify_pins(asset, prior_digest):
     if prior_digest != PRIOR_RESULT_SHA256:
         raise ValueError("Prior result checksum mismatch")
@@ -159,6 +217,20 @@ def main(prior_path, out):
             header = relation["candidateHeader"]
             (out / "grid-relation.json").write_bytes(batch["canonical"](relation))
             print(json.dumps({k:relation[k] for k in ("sameLattice","fractionalPixelOffset")}))
+            # Acquire the other exact pinned asset; never substitute an updated tile.
+            second = batch["SECOND"]
+            west_path = Path(temp) / "west.tif"
+            west_asset = batch["mask"]["pilot"]["fetch_asset"](second[1], west_path, batch["mask"]["CAP"])
+            if west_asset["bytes"] != second[2] or west_asset["sha256"] != second[3]:
+                raise ValueError("Seam west source checksum or size mismatch")
+            with rasterio.open(west_path) as west:
+                seam = seam_diagnostic(west, ds)
+            if seam["westHeader"] != prior["header"]:
+                raise ValueError("Seam west header differs from pinned prior")
+            seam.update({"westAsset":west_asset,"eastAsset":asset,
+                         "priorResultSHA256":prior_digest})
+            (out / "seam-diagnostic.json").write_bytes(batch["canonical"](seam))
+            print(json.dumps({k:seam[k] for k in ("pairedCells","validBoth","eastMinusWest")}))
             # Even when origins differ, distance intervals share the same XY ray.
             # These are unaccepted candidate mask observations, not seam repair.
             for road, vertex, n, part in chosen:
@@ -186,6 +258,33 @@ def main(prior_path, out):
 
 
 class Fixtures(unittest.TestCase):
+    def test_seam_native_pairs_masks_and_signed_difference(self):
+        with MemoryFile() as a, MemoryFile() as b:
+            kw = dict(driver="GTiff",width=3,height=2,count=1,dtype="float32",
+                      crs="EPSG:26914",nodata=-9999)
+            with a.open(**kw,transform=from_origin(0,2,1,1)) as west, b.open(
+                    **kw,transform=from_origin(2.00001,2,1,1)) as east:
+                west.write(np.array([[1,2,3],[1,2,-9999]],dtype="float32"),1)
+                east.write(np.array([[4,5,6],[8,5,6]],dtype="float32"),1)
+                q=seam_diagnostic(west,east)
+                self.assertEqual((q["pairedCells"],q["validBoth"],q["eastOnly"]),(2,1,1))
+                self.assertEqual(q["eastMinusWest"]["mean"],1)
+                self.assertFalse(q["seamVerified"])
+                self.assertFalse(q["unitsQualified"])
+                east.write(np.full((2,3),-9999,dtype="float32"),1)
+                q=seam_diagnostic(west,east)
+                self.assertIsNone(q["eastMinusWest"])
+                self.assertEqual(q["validBoth"],0)
+
+    def test_seam_rejects_large_fractional_shift(self):
+        with MemoryFile() as a, MemoryFile() as b:
+            kw = dict(driver="GTiff",width=3,height=2,count=1,dtype="float32",
+                      crs="EPSG:26914",nodata=-9999)
+            with a.open(**kw,transform=from_origin(0,2,1,1)) as west, b.open(
+                    **kw,transform=from_origin(2.25,2,1,1)) as east:
+                with self.assertRaisesRegex(ValueError,"displacement"):
+                    seam_diagnostic(west,east)
+
     def test_pinned_replay_rejects_source_and_prior_changes(self):
         asset = {"bytes": SIZE, "sha256": PINNED_SHA256}
         verify_pins(asset, PRIOR_RESULT_SHA256)
