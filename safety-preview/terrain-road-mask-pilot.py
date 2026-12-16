@@ -125,8 +125,16 @@ def main(plan_path, out):
         for i, p in enumerate(selected["products"]):
             path = Path(temp) / f"tile-{i}.tif"
             rec = pilot["fetch_asset"](p["downloadURL"], path, CAP)
-            if rec["bytes"] != p["sizeInBytes"]:
-                raise ValueError("Raster size differs from selected catalog")
+            matches = rec["bytes"] == p["sizeInBytes"]
+            # Retain acquisition identity even when a catalog size mismatch
+            # prevents opening either raster. Never relax the byte cap or gate.
+            evidence = {"sourceId": p["sourceId"], "catalogBytes": p["sizeInBytes"],
+                        "asset": rec, "catalogSizeMatches": matches}
+            (out / f"acquisition-{i}.json").write_text(
+                json.dumps(evidence, sort_keys=True, indent=2, allow_nan=False))
+            if not matches:
+                raise ValueError(f"Raster size differs from selected catalog: {p['sourceId']}; "
+                                 f"expected {p['sizeInBytes']}, received {rec['bytes']}")
             paths.append(path)
             records.append({"sourceId": p["sourceId"], "asset": rec})
         with rasterio.open(paths[0]) as a, rasterio.open(paths[1]) as b:
