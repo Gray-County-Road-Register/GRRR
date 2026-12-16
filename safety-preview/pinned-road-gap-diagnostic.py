@@ -1,0 +1,179 @@
+"""Adjacent-tile raw support diagnostic; no mosaicking or elevation qualification."""
+import hashlib
+import json
+import math
+import runpy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import rasterio
+from rasterio.crs import CRS
+from pyproj import network
+
+ROOT = Path(__file__).resolve().parent
+batch = runpy.run_path(str(ROOT / "pinned-tile-road-batch.py"))
+SOURCE = "63e73002d34efa0476ae83c9"
+URL = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x38y418_KS_StatewideFordGray_2018_A18.tif"
+SIZE = 255081340
+CATALOG = {"artifactId": 17004256154, "runId": 49803674977,
+           "artifactSHA256": "d4fc6f2a9444be9530456298430d197d9105a0114b7d6311a885aad09020ccda",
+           "retrievedAt": "2026-12-16T13:06:49.019Z"}
+EPS = 1e-7
+
+
+def partition(intervals, length):
+    if not math.isfinite(length) or length <= 0 or not intervals:
+        raise ValueError("Invalid profile length")
+    cursor = 0.
+    for i in intervals:
+        a, b = i["startM"], i["endM"]
+        if not (math.isfinite(a) and math.isfinite(b) and
+                abs(a-cursor) <= EPS and a < b <= length + EPS and
+                i["status"] in ("unknown", "raw-pixels")):
+            raise ValueError("Invalid profile partition")
+        cursor = b
+    if abs(cursor-length) > EPS:
+        raise ValueError("Incomplete profile")
+
+
+def intersect_unknown(old, candidate, length):
+    """Compare support only over the existing unknown intervals, not midpoints."""
+    partition(old, length)
+    partition(candidate, length)
+    j = 0
+    rows = []
+    for i in old:
+        if i["status"] != "unknown":
+            continue
+        a, b = i["startM"], i["endM"]
+        while j < len(candidate) and candidate[j]["endM"] <= a:
+            j += 1
+        k = j
+        while k < len(candidate) and candidate[k]["startM"] < b:
+            c = candidate[k]
+            lo, hi = max(a, c["startM"]), min(b, c["endM"])
+            if lo < hi:
+                rows.append({"startM": lo, "endM": hi,
+                             "candidateStatus": c["status"]})
+            k += 1
+    old_length = math.fsum(i["endM"]-i["startM"] for i in old if i["status"] == "unknown")
+    supported = math.fsum(i["endM"]-i["startM"] for i in rows if i["candidateStatus"] == "raw-pixels")
+    # Uncovered numerical slivers are not claimed as supported.
+    if supported > old_length + EPS or math.fsum(i["endM"]-i["startM"] for i in rows) > old_length + EPS:
+        raise ValueError("Support exceeds previous unknown")
+    return rows, min(supported, old_length), max(0., old_length-supported)
+
+
+def targets(prior):
+    second = batch["SECOND"]
+    if (prior["sourceId"] != second[0] or prior["asset"]["sha256"] != second[3] or
+            prior["selectionSHA256"] != second[4] or len(prior["roads"]) != second[5]):
+        raise ValueError("Unexpected prior source or selection")
+    selected = []
+    road_ids = set()
+    count = 0
+    total = []
+    for road in prior["roads"]:
+        if road["roadId"] in road_ids:
+            raise ValueError("Duplicate road")
+        road_ids.add(road["roadId"])
+        for piece in road["pieces"]:
+            payload = {k:v for k,v in piece.items() if k != "pieceSHA256"}
+            if batch["sha"](batch["canonical"](payload)) != piece["pieceSHA256"]:
+                raise ValueError("Piece checksum mismatch")
+            for n, part in enumerate(piece["parts"]):
+                p = part["profile"]
+                partition(p["intervals"], p["lengthM"])
+                unknown = [i for i in p["intervals"] if i["status"] == "unknown"]
+                if unknown:
+                    selected.append((road["roadId"], piece["vertexIndex"], n, part))
+                    count += len(unknown)
+                    total.extend(i["endM"]-i["startM"] for i in unknown)
+    if (len({t[0] for t in selected}) != 6 or count != 5204 or
+            not math.isclose(math.fsum(total), 5110.509505, abs_tol=1e-5, rel_tol=0)):
+        raise ValueError("Prior gap cohort changed; stop for review")
+    return selected
+
+
+def main(prior_path, out):
+    network.set_network_enabled(False)
+    raw = prior_path.read_bytes()
+    prior = json.loads(raw)
+    chosen = targets(prior)
+    out.mkdir(exist_ok=False)
+    rows = []
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "adjacent.tif"
+        asset = batch["mask"]["pilot"]["fetch_asset"](URL, path, batch["mask"]["CAP"])
+        (out / "acquisition.json").write_bytes(batch["canonical"]({
+            "sourceId": SOURCE, "catalog": CATALOG, "expectedBytes": SIZE, "asset": asset,
+            "status": "first-acquisition-not-yet-checksum-pinned"}))
+        if asset["bytes"] != SIZE:
+            raise ValueError("Adjacent source differs from catalog size")
+        with rasterio.open(path) as ds:
+            header = batch["mask"]["header"](ds)
+            old = prior["header"]
+            if ds.crs != CRS.from_wkt(old["crs"]):
+                raise ValueError("Different horizontal CRS")
+            col, row = ~ds.transform * (old["transform"][2], old["transform"][5])
+            if not all(math.isclose(v, round(v), abs_tol=EPS, rel_tol=0) for v in (col,row)):
+                raise ValueError("Different grid lattice")
+            for road, vertex, n, part in chosen:
+                p = part["profile"]
+                q = batch["adapter"]["pixel_profile"](ds, *part["endpoints"])
+                if abs(p["lengthM"]-q["lengthM"]) > EPS:
+                    raise ValueError("Profile length mismatch")
+                intervals, supported, unknown = intersect_unknown(p["intervals"], q["intervals"], p["lengthM"])
+                rows.append({"roadId":road,"vertexIndex":vertex,"partIndex":n,
+                             "candidateSupportedGridM":supported,"remainingUnknownGridM":unknown,
+                             "intervals":intervals})
+    result = {"status":"first-acquisition-candidate-support-only-not-accepted",
+              "sourceId":SOURCE,"asset":asset,"catalog":CATALOG,"header":header,
+              "priorResultSHA256":hashlib.sha256(raw).hexdigest(),
+              "priorSelectionSHA256":prior["selectionSHA256"],"parts":rows,
+              "candidateSupportedGridM":math.fsum(r["candidateSupportedGridM"] for r in rows),
+              "remainingUnknownGridM":math.fsum(r["remainingUnknownGridM"] for r in rows),
+              "roadGeometryVerified":False,"verticalDatumVerified":False,
+              "seamVerified":False,"gridToGroundApplied":False,
+              "continuousTerrainVerified":False,"visibilityAssessmentAuthorized":False,
+              "candidateChecksumPreviouslyPinned":False}
+    (out / "result.json").write_bytes(batch["canonical"](result))
+    print(json.dumps({k:result[k] for k in ("status","candidateSupportedGridM","remainingUnknownGridM")}))
+
+
+class Fixtures(unittest.TestCase):
+    def test_partial(self):
+        old = [{"startM":0,"endM":1,"status":"raw-pixels"},
+               {"startM":1,"endM":3,"status":"unknown"}]
+        new = [{"startM":0,"endM":2,"status":"raw-pixels"},
+               {"startM":2,"endM":3,"status":"unknown"}]
+        _, known, unknown = intersect_unknown(old,new,3)
+        self.assertEqual((known,unknown),(1,1))
+    def test_no_double_count(self):
+        old = [{"startM":0,"endM":1,"status":"unknown"},
+               {"startM":1,"endM":2,"status":"unknown"}]
+        new = [{"startM":0,"endM":2,"status":"raw-pixels"}]
+        self.assertEqual(intersect_unknown(old,new,2)[1:],(2,0))
+    def test_mask_remains_unknown(self):
+        rows = [{"startM":0,"endM":2,"status":"unknown"}]
+        self.assertEqual(intersect_unknown(rows,rows,2)[1:],(0,2))
+    def test_reject_gap(self):
+        old = [{"startM":0,"endM":2,"status":"unknown"}]
+        with self.assertRaises(ValueError):
+            intersect_unknown(old,[{"startM":1,"endM":2,"status":"raw-pixels"}],2)
+    def test_reject_overlap(self):
+        old = [{"startM":0,"endM":2,"status":"unknown"}]
+        with self.assertRaises(ValueError):
+            intersect_unknown(old,[{"startM":0,"endM":1.5,"status":"raw-pixels"},
+                                   {"startM":1,"endM":2,"status":"raw-pixels"}],2)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--test"]:
+        unittest.main(argv=[sys.argv[0]])
+    elif len(sys.argv) == 3:
+        main(Path(sys.argv[1]), Path(sys.argv[2]))
+    else:
+        raise SystemExit("Expected PRIOR_RESULT OUTPUT or --test")
