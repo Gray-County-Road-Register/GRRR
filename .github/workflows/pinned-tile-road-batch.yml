@@ -1,0 +1,50 @@
+name: Pinned one-tile road batch
+on:
+  push:
+    branches:
+      - 'feature/pinned-tile-road-batch'
+    paths:
+      - 'safety-preview/pinned-tile-road-batch.py'
+      - '.github/workflows/pinned-tile-road-batch.yml'
+  pull_request:
+    paths:
+      - 'safety-preview/pinned-tile-road-batch.py'
+      - '.github/workflows/pinned-tile-road-batch.yml'
+permissions:
+  contents: read
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - run: |
+          python safety-preview/terrain-profile.py --test
+          python safety-preview/pinned-tile-road-batch.py --test
+      - run: |
+          node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
+          node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
+      - name: Pinned nominal batch
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: python safety-preview/pinned-tile-road-batch.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/pinned-road-batch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-road-batch
+          path: |
+            ${{ runner.temp }}/pinned-road-batch/
+            ${{ runner.temp }}/road-terrain-plan.json
+            ${{ runner.temp }}/catalog.json
+          retention-days: 7
+          if-no-files-found: error
