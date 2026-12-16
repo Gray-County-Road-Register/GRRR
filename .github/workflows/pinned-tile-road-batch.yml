@@ -1,5 +1,11 @@
 name: Pinned one-tile road batch
 on:
+  push:
+    branches:
+      - 'feature/pinned-tile-road-batch'
+    paths:
+      - 'safety-preview/pinned-tile-road-batch.py'
+      - '.github/workflows/pinned-tile-road-batch.yml'
   pull_request:
     paths:
       - 'safety-preview/pinned-tile-road-batch.py'
