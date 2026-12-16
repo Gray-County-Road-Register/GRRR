@@ -684,3 +684,21 @@ test("POV speed follows braking, parked vehicles, edits and a near miss",()=>{
   assert.equal(f.povLine.textContent,"Past centerline");
   assert.equal(pending(),0);
 });
+
+
+test("replay separates the initial obstruction summary from current visibility",()=>{
+  const {fields:f}=simulatorUI(read("../safety/simulator/index.html"));
+  f.solarMode.click();
+  assert.equal(f.feedback.hidden,false);
+  assert.match(f.status.textContent,/block the view/);
+  f.hitDemo.click();
+  f.viewSight.click();
+  assert.equal(f.feedback.hidden,true);
+  assert.equal(f.povLine.textContent,"Eye line clear");
+  assert.match(f.sectionTitle.textContent,/starting positions/);
+  f.moment.click();
+  assert.equal(f.feedback.hidden,true);
+  f.endReplay.click();
+  assert.equal(f.feedback.hidden,false);
+  assert.equal(f.sectionTitle.textContent,"2. Side view along the sight line");
+});
