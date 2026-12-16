@@ -6,6 +6,7 @@ import runpy
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -131,6 +132,46 @@ def main(plan_path, out, second=False):
     (out / "result.json").write_bytes(canonical(result))
     print(json.dumps({"roads":len(rows),"pieces":sum(len(r["pieces"]) for r in rows),
                       **{k: math.fsum(r[k] for r in rows) for k in ("lengthGridM","knownGridM","unknownGridM")}}))
+
+
+class SelectionFixtures(unittest.TestCase):
+    def setUp(self):
+        def piece(ids):
+            return {"vertexIndex": 0, "startLonLat": [-100, 38],
+                    "endLonLat": [-100, 38.01], "insideCatalogQuery": True,
+                    "intervals": [{"start": 0, "end": 1, "sourceIds": ids}]}
+        self.plan = {"countyFips": "20069", "status": "catalog-rectangle-candidates-only",
+                     "candidateProducts": [{"sourceId": k, "downloadURL": k, "sizeInBytes": 1}
+                                           for k in ("a", "b")],
+                     "segments": [{"roadId": "shared", "pieces": [piece(["a", "b"])]},
+                                  {"roadId": "next", "pieces": [piece(["b"])]}]}
+        def config(k, road):
+            q = self.plan["segments"][road]
+            selected = [{"roadId": q["roadId"], "pieces": [
+                {key: q["pieces"][0][key] for key in ("vertexIndex", "startLonLat", "endLonLat")}]}]
+            return (k, k, 1, "pin", sha(canonical(selected)), 1, 1)
+        p = patch.dict(globals(), {"FIRST": config("a", 0), "SECOND": config("b", 1)})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_shared_road_excluded_from_second(self):
+        self.assertEqual([r["roadId"] for r in select(self.plan)], ["shared"])
+        self.assertEqual([r["roadId"] for r in select(self.plan, second=True)], ["next"])
+
+    def test_changed_prior_geometry_rejects_second(self):
+        self.plan["segments"][0]["pieces"][0]["endLonLat"] = [-100, 38.02]
+        with self.assertRaisesRegex(ValueError, "Frozen"):
+            select(self.plan, second=True)
+
+    def test_changed_second_source_size_rejected(self):
+        self.plan["candidateProducts"][1]["sizeInBytes"] = 2
+        with self.assertRaisesRegex(ValueError, "metadata changed"):
+            select(self.plan, second=True)
+
+    def test_second_interval_gap_rejected(self):
+        self.plan["segments"][1]["pieces"][0]["intervals"][0]["start"] = 0.1
+        with self.assertRaisesRegex(ValueError, "Noncontiguous"):
+            select(self.plan, second=True)
 
 
 class Fixtures(unittest.TestCase):
