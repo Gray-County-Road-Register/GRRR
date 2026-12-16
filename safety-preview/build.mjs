@@ -5,6 +5,9 @@ import {runInNewContext} from "node:vm";
 import {loadCrashes, mapRoads, nearestRoad, publishedObservations} from "./data.mjs";
 import {buildRoadLabels} from "../road-labels.mjs";
 
+import {validateHighways, addCorridor, summary, align, screen} from "./highways.mjs";
+import {loadProjects} from "./projects.mjs";
+
 const dir = dirname(fileURLToPath(import.meta.url));
 const release = process.argv[2] === "--release";
 const output = release ? resolve(dir, "../safety/index.html") : process.argv[2];
@@ -27,7 +30,7 @@ for (const [name, script, license] of libraries) {
   const code = await vendor(name + "/dist/" + script);
   scripts.push("/*! " + copyright + " */\n" + code.replace(/^\/\/# sourceMappingURL=.*$/gm, ""));
 }
-scripts.push(await read("segments.js"), await read("map.js"), release ? (await read("registry.js")).split("function drawThumbnail")[0] + "\ncreateSafetyMap(JSON.parse(document.getElementById('snapshot').textContent));" : await read("registry.js"));
+scripts.push(await read("segments.js"), await read("highway-map.js"), await read("map.js"), release ? (await read("registry.js")).split("function drawThumbnail")[0] + "\ncreateSafetyMap(JSON.parse(document.getElementById('snapshot').textContent));" : await read("registry.js"));
 const styles = [
   await vendor("leaflet/dist/leaflet.css"),
   await vendor("leaflet.markercluster/dist/MarkerCluster.css"),
@@ -40,12 +43,21 @@ for (const [i, feature] of collection.features.entries()) {
   const label = labels.get("ng911:" + feature.properties.NGSEGID.trim());
   roads[i].properties.display = label?.display || roads[i].properties.name;
 }
-const data = release ? JSON.parse(await read("release.json")) : await loadCrashes();
+const evidence = new WeakMap();
+const data = release ? JSON.parse(await read("release.json")) : await loadCrashes(fetch,{evidence});
+if (!release) {
+  const checkedAt = new Date().toISOString();
+  data.asOf = checkedAt.slice(0,10);
+  data.highways = {...screen(data.crashes,align(data.crashes,data.crashes,evidence),await loadProjects(),data.asOf),checkedAt};
+}
+validateHighways(data);
+addCorridor(data,collection);
 for (const point of data.crashes) Object.assign(point, nearestRoad(roads, point));
 let template = await read("index.html");
 if (release) {
   // Release builds only use sanitized KDOT data and local public roads.
   data.observations = [];
+  await writeFile(resolve(dir, "../safety/highways.json"), JSON.stringify(summary(data.highways)));
   const byRoad = Object.create(null);
   for (const point of data.crashes) {
     if (point.segment == null) continue;

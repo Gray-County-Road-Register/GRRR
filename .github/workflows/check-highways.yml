@@ -1,4 +1,4 @@
-name: Check public KDOT highway sources
+name: Verify highway maps in Chrome
 on:
   push:
     branches: ["grrr/highway-work-zones"]
@@ -15,4 +15,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node safety-preview/check-highways.mjs
+      - name: Verify offline map and registry JSON
+        run: |
+          set -euo pipefail
+          npm ci --prefix safety-preview --ignore-scripts --no-audit
+          node safety-preview/build.mjs --release
+          git diff --exit-code --stat safety
+          node safety-preview/check-highways.mjs
+          for width in 1280 390; do
+            google-chrome --headless --disable-gpu --disable-dev-shm-usage --window-size="$width,850" --virtual-time-budget=2400 --dump-dom "file://$PWD/smoke.html#work-zones" > "$RUNNER_TEMP/result-$width" 2>"$RUNNER_TEMP/errors-$width" || { tail -c 600 "$RUNNER_TEMP/errors-$width"; exit 1; }
+            grep -oE '<body>GRRR_[^<]+' "$RUNNER_TEMP/result-$width" | head -c 500 || true
+            grep -q '<body>GRRR_PASS' "$RUNNER_TEMP/result-$width" || { grep -oE '<title>[^<]*' "$RUNNER_TEMP/result-$width" | head -c 200; exit 1; }
+          done

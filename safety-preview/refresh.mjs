@@ -2,6 +2,9 @@ import {readFile, writeFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 import {loadCrashes} from "./data.mjs";
 
+import {align,screen,validateHighways} from "./highways.mjs";
+import {loadProjects} from "./projects.mjs";
+
 const release = new URL("release.json", import.meta.url);
 const years = rows => new Set(rows.map(c => c.year));
 const order = (a,b) => b.year-a.year || a.lat-b.lat || a.lng-b.lng ||
@@ -37,7 +40,8 @@ export function validate(next, previous, today) {
 
 export async function refresh(file=release, acquire=loadCrashes, timestamp) {
   const previous = JSON.parse(await readFile(file, "utf8"));
-  const next = await acquire();
+  const evidence = new WeakMap();
+  const next = await acquire(fetch,{evidence});
   const checkedAt = timestamp ?? new Date().toISOString();
   const today = checkedAt.slice(0,10);
   validate(next, previous, today);
@@ -45,6 +49,12 @@ export async function refresh(file=release, acquire=loadCrashes, timestamp) {
   const same = JSON.stringify([...previous.crashes].sort(order)) === JSON.stringify([...crashes].sort(order))
     && total===previous.total && missing===previous.missing && outside===previous.outside;
   const result = {asOf:today,checkedAt,total,missing,outside,crashes:same ? previous.crashes : crashes.sort(order)};
+  if (acquire === loadCrashes || previous.highways) {
+    // Link after ordering. Re-use a display multiset only if all rows agree.
+    const matched = align(result.crashes,crashes,evidence);
+    result.highways = {...screen(result.crashes,matched,await loadProjects(),today),checkedAt};
+    validateHighways(result, previous.highways && {...previous.highways,rows:previous.crashes});
+  }
   console.log(today, total, "county reports,", crashes.length, "mapped,", missing, "unlocated,", outside,
     "outside extent.", same ? "No change to crash records." : "Updated crash records.");
   await writeFile(file, JSON.stringify(result,null,1)+"\n");

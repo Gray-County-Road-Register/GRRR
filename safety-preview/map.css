@@ -147,3 +147,24 @@ details p{margin:9px 0}
   .town{font-size:11px}
 }
 @media(max-width:370px){.brand span{max-width:140px}.caption{font-size:10px}}
+
+#highway-panel{padding:12px 0 0}
+.highway-heading{gap:8px;font-weight:700;cursor:pointer;min-height:28px}
+.highway-heading i{width:21px;height:0;border-radius:0;border-top:4px dashed #bd5d10}
+#highway-controls{font-size:13px;color:#334e42}
+#highway-controls label{font-weight:650;margin-top:10px}
+#highway-controls select{margin:4px 0 6px;min-width:0;text-overflow:ellipsis;padding:8px 6px;font-size:14px}
+#highway-description{line-height:1.4;overflow-wrap:anywhere}
+#highway-description strong{display:block}
+#highway-controls p{margin:6px 0}
+#highway-controls a{color:#16594d;text-underline-offset:2px}
+#highway-controls details{margin-top:10px;padding-top:10px}
+#highway-counts{display:flex;gap:5px;margin-top:4px}
+#highway-counts button{display:flex;flex:1;flex-direction:column;padding:6px 1px;font-size:12px;border-radius:5px;background:#edf0e8;color:#214438;border:1px solid transparent}
+#highway-counts button[aria-pressed=true]{background:#fff2ce;border-color:#9c570f;color:#713a05}
+#highway-counts strong{font-size:19px;font-variant-numeric:tabular-nums}
+#highway-note{font-size:12px;color:#53655a}
+#highway-note a{display:inline-block}
+.point.flagged i{box-shadow:0 0 0 3px #3d271b,0 0 0 5px #ffe298}
+#filters{overflow-y:auto}
+@media(max-width:760px){#filters.open{padding-bottom:52px}#highway-controls select{font-size:16px}}

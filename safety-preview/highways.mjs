@@ -143,7 +143,7 @@ export function validateHighways({highways:h,crashes,asOf}, previous) {
     check(p.prior,span?.before,span?.before && day(Date.parse(p.start)-DAY));
     if (p.during?.some(i=>p.prior?.includes(i))) throw Error("Overlapping comparison groups");
   }
-  if (previous?.projects.some(p=>p.end >= first && !ids.has(p.id))) throw Error("Review lost KDOT project");
+  if (previous?.projects.some(p=>(!p.end || p.end >= first) && !ids.has(p.id))) throw Error("Review lost KDOT project");
 }
 
 // KDOT's linear reference leaves a 3.98-mile gap east of Cimarron. Bridge it ONLY

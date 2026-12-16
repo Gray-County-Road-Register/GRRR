@@ -54,6 +54,26 @@
       <button id="heat" aria-pressed="false">Heatmap</button>
     </div>
   </section>
+  <section id="highway-panel" aria-label="Highway work zones">
+    <label class="highway-heading"><input type="checkbox" id="highway-layer"><i aria-hidden="true"></i>Highway work zones</label>
+    <div id="highway-controls" hidden>
+      <label for="highway-project">Project limits</label>
+      <select id="highway-project"><option value="">All highway projects</option></select>
+      <div id="highway-description"></div>
+      <label for="highway-show">Crashes on map</label>
+      <select id="highway-show"></select>
+      <div id="highway-counts" aria-live="polite"></div>
+      <p id="highway-note"></p>
+      <details>
+        <summary>How the comparison works</summary>
+        <p>Amber dashes trace historical KDOT project limits. A dark ring marks a KDOT work-zone flag. A flag may also reflect maintenance, utility work or traffic approaching a work zone.</p>
+        <p>An overlap requires a state-system crash within 100 m of a mapped project line from its recorded start through its end. This uses the source point and calendar day. The public point is rounded. Cross roads and parallel roads can qualify.</p>
+        <p>Before covers the same number of days immediately preceding that project on the same lines. It can include other work. Traffic, season and reporting can change. Counts do not establish risk or cause.</p>
+        <p id="highway-coverage"></p>
+        <p><a href="https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Projects_KHUB/MapServer/2">KDOT project records</a> · <a href="https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents_State/MapServer/0">State crash records</a> · <a href="https://www.kandrive.gov/">Live conditions</a></p>
+      </details>
+    </div>
+  </section>
   <section class="layers">
     <label><input type="checkbox" id="junctions"><i class="junction"></i>Candidate intersections</label>
     <label><input type="checkbox" id="roads" checked><i class="road"></i>Road centerlines</label>
