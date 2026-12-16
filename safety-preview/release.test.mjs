@@ -590,3 +590,97 @@ test("both independent braking settings update the replay, arrival, baseline and
   assert.equal(+f.otherReaction.value,2.5);
   assert.equal(f.comparison.hidden,true);
 });
+
+
+test("driver cameras swap eye heights, both setback pairs and actual moving footprints",()=>{
+  const {camera,approach,response,stateAt}=simulatorModel();
+  const p={driver:3.5,other:7.6,edge:102,edgeOther:81,fenceX:50,fenceY:38};
+  const a=response(approach("car",25,300,1),0,true);
+  const b=response(approach("semi",35,410,2),0,false);
+  for(const time of [0,2,6,9]) {
+    const u=camera(p,a,b,time,false),v=camera(p,a,b,time,true);
+    assert.deepEqual([u.eye,u.targetEye,u.edge,u.end,u.wire,u.wireEnd],[3.5,7.6,102,81,50,38]);
+    assert.deepEqual([v.eye,v.targetEye,v.edge,v.end,v.wire,v.wireEnd],[7.6,3.5,81,102,38,50]);
+    assert.deepEqual(u.motion,stateAt(a,time));
+    assert.deepEqual(v.motion,stateAt(b,time));
+    assert.deepEqual(u.cross,v.motion);
+    assert.deepEqual(v.cross,u.motion);
+    assert.equal(u.front,v.motion.back-b.nose);
+    assert.equal(v.front,u.motion.back-a.nose);
+    assert.ok(Math.abs(u.rear-u.front-70)<1e-9);
+    assert.ok(Math.abs(v.far-v.near-6)<1e-9);
+    assert.equal(u.near,u.motion.back-b.width/2);
+  }
+  assert.equal(camera(p,a,b,9,false).motion.phase,"Stopped");
+  assert.ok(camera(p,a,b,9,true).motion.back<0);
+});
+
+test("driver pane follows first sight, seeks, switches seats and enlarges on a single clock",()=>{
+  const {fields:f,parts,step,pending}=simulatorUI(read("../safety/simulator/index.html"));
+  f.rate.value="1";
+  f.solarMode.click();
+  f.driverBrake.value="full";f.driverBrake.change();
+  f.povPlay.click();
+  step(1000);
+  assert.equal(f.povLine.textContent,"Eye line blocked");
+  assert.equal(f.povSpeed.textContent,"55 mph · View blocked");
+  f.povB.click();
+  assert.equal(f.direction.textContent,"from the left");
+  assert.equal(f.povSpeed.textContent,"55 mph · No braking");
+  f.look.click();
+  assert.equal(f.look.textContent,"Look left");
+  f.expand.click();
+  assert.equal(f.expand.textContent,"Split view");
+  assert.equal(pending(),1);
+  step(250);
+  assert.equal(f.elapsed.textContent,"1.25 s");
+  f.viewSight.click();
+  assert.equal(pending(),0);
+  assert.equal(f.povLine.textContent,"Eye line clear");
+  assert.equal(parts.visibleRay.visibility,"visible");
+  f.povA.click();
+  assert.equal(f.elapsed.textContent,"1.74 s");
+  assert.equal(f.povSpeed.textContent,"55 mph · Reacting");
+  assert.equal(f.look.textContent,"Look right");
+  f.seek.value=.25;f.seek.input();
+  assert.equal(f.povLine.textContent,"Eye line blocked");
+  assert.equal(f.povPlay.textContent,f.play.textContent);
+  f.povPlay.click();
+  step(8000);
+  assert.equal(pending(),0);
+  assert.equal(f.povPlay.textContent,"↻ Replay");
+  assert.equal(f.elapsed.textContent,"3.61 s");
+  f.povPlay.click();
+  assert.equal(pending(),1);
+  f.reset.click();
+  assert.equal(pending(),0);
+  assert.equal(f.direction.textContent,"from the right");
+  assert.equal(f.look.textContent,"Look ahead");
+  assert.equal(f.expand.textContent,"Enlarge");
+});
+
+test("POV speed follows braking, parked vehicles, edits and a near miss",()=>{
+  const {fields:f,step,pending}=simulatorUI(read("../safety/simulator/index.html"));
+  f.rate.value="1";
+  f.bare.click();
+  f.equal.click();
+  for(const id of ["driverMph","otherMph"]) { f[id].value=35;f[id].input() }
+  f.otherBrake.value="full";f.otherBrake.change();
+  f.povB.click();
+  f.povPlay.click();
+  step(3500);
+  assert.equal(f.povSpeed.textContent,"28 mph · Braking");
+  f.povA.click();
+  assert.equal(f.povSpeed.textContent,"35 mph · No braking");
+  f.otherType.value="bus";f.otherType.change();
+  assert.equal(pending(),0);
+  f.povB.click();
+  assert.match(f.povDriver.textContent,/Bus · 6.5 ft/);
+  f.otherMph.value=0;f.otherMph.input();
+  assert.equal(f.povSpeed.textContent,"0 mph · Stopped");
+  f.reset.click();
+  f.missDemo.click();
+  f.moment.click();
+  assert.equal(f.povLine.textContent,"Past centerline");
+  assert.equal(pending(),0);
+});
