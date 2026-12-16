@@ -42,6 +42,8 @@ export async function loadCrashes(fetcher = fetch, {evidence, stateOnly = false}
     const pending = new Set(batch);
     const data = await query({objectIds: batch.join(","), outFields: requested, returnGeometry: true, outSR: 4326});
     if (data.spatialReference?.wkid !== 4326) throw Error("Unexpected coordinate system");
+    // Stabilize the assignment of otherwise identical public display rows within each page.
+    if (evidence) data.features.sort((a,b)=>a.attributes.OBJECTID-b.attributes.OBJECTID);
     for (const {attributes: a, geometry} of data.features) {
       const key = String(a.ACCIDENT_KEY ?? "").trim();
       const severity = classes.get(a.ACC_SEVERITY + "/" + a.MOST_SERIOUS_INJURY);

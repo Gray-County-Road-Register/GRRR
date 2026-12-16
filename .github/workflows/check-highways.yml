@@ -21,9 +21,7 @@ jobs:
           npm ci --prefix safety-preview --ignore-scripts --no-audit
           node safety-preview/build.mjs --release
           git diff --exit-code --stat safety
-          node safety-preview/check-highways.mjs
-          for width in 1280 390; do
-            google-chrome --headless --disable-gpu --disable-dev-shm-usage --window-size="$width,850" --virtual-time-budget=2400 --dump-dom "file://$PWD/smoke.html#work-zones" > "$RUNNER_TEMP/result-$width" 2>"$RUNNER_TEMP/errors-$width" || { tail -c 600 "$RUNNER_TEMP/errors-$width"; exit 1; }
-            grep -oE '<body>GRRR_[^<]+' "$RUNNER_TEMP/result-$width" | head -c 500 || true
-            grep -q '<body>GRRR_PASS' "$RUNNER_TEMP/result-$width" || { grep -oE '<title>[^<]*' "$RUNNER_TEMP/result-$width" | head -c 200; exit 1; }
-          done
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit playwright-core@1.56.1
+          cp safety-preview/check-highways.mjs "$RUNNER_TEMP/check.mjs"
+          python -m http.server 8241 --bind 127.0.0.1 > "$RUNNER_TEMP/test-server.log" 2>&1 &
+          node "$RUNNER_TEMP/check.mjs"

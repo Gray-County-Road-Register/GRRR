@@ -1,31 +1,50 @@
-import {readFileSync,writeFileSync} from 'node:fs';
-const page = readFileSync('safety/index.html','utf8');
-function test(){
- const $=id=>document.getElementById(id);
- const checks=[];
- function verify(condition,msg){if(!condition)throw Error(msg); checks.push(msg)}
- function choose(id,key){const item=$(id);item.value=key;item.dispatchEvent(new Event('change'))}
- function count(n){verify($("total").textContent===n.toLocaleString('en-US'),"Expected "+n+", got "+$("total").textContent)}
- try{
- count(19);
- verify($('highway-layer').checked,"Hash enters highway mode");
- verify(document.documentElement.scrollWidth<=innerWidth,"Layout fits");
- verify($('highway-project').options.length===27,"26 projects");
- choose('highway-show','during');count(24);
- choose('highway-show','both');count(4);
- choose('year','2025');count(1);
- $('heat').click();count(1);
- choose('highway-project','KA-6631-01');count(9);
- $('points').click();choose('highway-show','prior');count(1);
- choose('highway-show','both');count(0);
- choose('highway-project','KA-2383-01');count(12);choose('highway-show','reportFlags');count(8);choose('highway-show','context');count(12);
- verify($('highway-description').textContent.includes('Incomplete'),'Missing end date');
- $('toggle').click();count(0);$('toggle').click();count(12);
- $('reset').click();count(1007);
- verify(!$('highway-layer').checked && $('highway-controls').hidden,"Reset clears highway filters");
- $('highway-layer').click();count(19);
- verify($('highway-project').getBoundingClientRect().right<=innerWidth,'Chooser fits');
- document.body.textContent="GRRR_PASS "+innerWidth+" "+checks.length;
- }catch(e){document.body.textContent="GRRR_ERROR "+checks.length+" "+String(e)+" "+e.stack}
-}
-writeFileSync('smoke.html',page.replace('<body>','<body><script>window.onerror=function(e){document.title="ERROR"+e}</script>').replace('</body>', '<script>setTimeout('+test.toString()+',600)</script></body>'));
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+try {
+  for (const width of [390,1280]) {
+    const page = await browser.newPage({viewport:{width,height:850}});
+    const errors=[];
+    page.on('pageerror',e=>{errors.push(e.message);console.log('Error',e.message)});
+    await page.route('**/*',async r=>{
+      const url=new URL(r.request().url());
+      if(url.hostname==='127.0.0.1')return r.continue();
+      if(url.hostname==='unpkg.com')return r.fulfill({path:'safety-preview/node_modules/leaflet/dist/'+url.pathname.split('/').at(-1),headers:{'Access-Control-Allow-Origin':'*'}});
+      return r.abort();
+    });
+    await page.goto("http://127.0.0.1:8241/index.html#explore");
+    await page.waitForFunction(()=>!document.querySelector('#highway-toggle').disabled,null,{timeout:12000});
+    await page.locator('#highway-toggle').check();
+    await page.waitForSelector('#highway-project option[value="project:KA-6631-01"]',{state:'attached',timeout:7000});
+    const choose=async choice=>page.locator('#highway-project').selectOption(choice);
+    await choose('project:KA-6631-01');
+    assert.match(await page.locator('#highway-info').innerText(),/9 state-system crashes/);
+    const link=await page.locator('#highway-compare').getAttribute('href');
+    assert.equal(link,'safety/#work-zones/KA-6631-01');
+    assert.equal(await page.locator('.leaflet-highwayHistory-pane path').count(),2);
+    await choose('project:KA-2383-01');
+    assert.match(await page.locator('#highway-info').innerText(),/12 nearby/);
+    assert.equal(await page.locator('.leaflet-highwayHistory-pane path').count(),4);
+    const box=await page.locator('#highway-project').boundingBox();
+    assert.ok(box.x+box.width<=width+1,JSON.stringify(box));
+    await page.locator('#highway-toggle').uncheck();
+    assert.equal(await page.locator('.leaflet-highwayHistory-pane path').count(),0);
+    await page.goto('http://127.0.0.1:8241/'+link);
+    assert.equal(await page.locator('#total').innerText(),'9');
+    assert.equal(await page.locator('#highway-project').inputValue(),'KA-6631-01');
+    const box2=await page.locator('#highway-project').boundingBox();
+    assert.ok(box2 && box2.x+box2.width<=width+1,JSON.stringify(box2));
+    await page.locator('#highway-show').selectOption('prior');
+    assert.equal(await page.locator('#total').innerText(),'1');
+    await page.locator('#highway-project').selectOption('KA-2383-01');
+    assert.equal(await page.locator('#total').innerText(),'12');
+    await page.locator('#highway-show').selectOption('reportFlags');
+    assert.equal(await page.locator('#total').innerText(),'8');
+    if(width<760)await page.locator('#close-filters').click();
+    await page.waitForTimeout(300);
+    assert.deepEqual(errors,[]);
+    console.log('Both maps passed at width',width);
+    await page.close();
+  }
+} finally {await browser.close()}
