@@ -89,6 +89,7 @@ function createSafetyMap(data) {
   }
 
   let filtered = [], density = false;
+  const highway = highwayControls(data,map,render,home,showFilters);
   const junctions = L.layerGroup();
   for (const node of data.junctions) {
     L.circleMarker(node, {radius: 5, weight: 1.5, color: "white", fillColor: "#2456aa", fillOpacity: 1})
@@ -115,6 +116,7 @@ function createSafetyMap(data) {
       "Approx. " + c.lat.toFixed(3) + ", " + c.lng.toFixed(3),
       "Nearest road · " + c.road,
       "Nearest candidate · " + nearest.name + " (" + Math.round(distance) + " m)",
+      ...highway.details(c),
       "KDOT · Distance from rounded point. Intersection involvement unconfirmed."
     ]);
   }
@@ -156,8 +158,12 @@ function createSafetyMap(data) {
 
   function render() {
     map.closePopup();
-    const selected = data.crashes.filter(c => !yearSelect.value || c.year === Number(yearSelect.value));
-    const active = data.crashes.filter(c => inputs.get(c.severity).input.checked);
+    const yearMatches = c => !yearSelect.value || c.year === Number(yearSelect.value);
+    const severityMatches = c => inputs.get(c.severity).input.checked;
+    highway.update(data.crashes.filter(c=>yearMatches(c) && severityMatches(c)));
+    const scope = data.crashes.filter(highway.matches);
+    const selected = scope.filter(yearMatches);
+    const active = scope.filter(severityMatches);
     filtered = selected.filter(c => inputs.get(c.severity).input.checked);
     panel.filter(filtered);
     for (const [key, {count}] of inputs) count.textContent = fmt(selected.filter(c => c.severity === key).length);
@@ -196,13 +202,20 @@ function createSafetyMap(data) {
     if (filtered.length && density) {
       heat = L.heatLayer(filtered.map(c => [c.lat, c.lng]), heatOptions).addTo(map);
     }
-    if (filtered.length && !density) clusters.addLayers(filtered.map(c => markers.get(c))).addTo(map);
+    if (filtered.length && !density) {
+      for (const c of filtered) {
+        const icon = markers.get(c).options.icon;
+        icon.options.className = "point" + (byId("highway-layer").checked && highway.flags.has(c) ? " flagged" : "") +
+          (highway.during(c) ? " in-work" : "");
+      }
+      clusters.addLayers(filtered.map(c => markers.get(c))).addTo(map);
+    }
     byId("points").setAttribute("aria-pressed", String(!density));
     byId("heat").setAttribute("aria-pressed", String(density));
     byId("status").textContent = fmt(filtered.length) + " mapped · " + (yearSelect.value || "All years");
     requestAnimationFrame(placeLabels);
-    byId("tip").textContent = !filtered.length ? "No matches · Change filters" :
-      density ? "Lower density   →   Higher density" : "Select a count to zoom in";
+    byId("tip").textContent = highway.caption() || (!filtered.length ? "No matches · Change filters" :
+      density ? "Lower density   →   Higher density" : "Select a count to zoom in");
   }
   byId("toggle").onclick = () => {
     const allOff = ![...inputs.values()].some(({input}) => input.checked);
@@ -222,10 +235,12 @@ function createSafetyMap(data) {
     byId("roads").checked = true;
     byId("junctions").checked = false;
     density = false;
+    highway.reset();
     panel.select(null);
     render();
     home();
   };
   render();
+  highway.openLink();
   return map;
 }

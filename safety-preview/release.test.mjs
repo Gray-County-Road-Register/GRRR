@@ -2,6 +2,7 @@ import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {runInNewContext} from "node:vm";
+import {summary,validateHighways,addCorridor} from "./highways.mjs";
 import {validate} from "./refresh.mjs";
 const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
 const source = JSON.parse(read("release.json"));
@@ -23,6 +24,17 @@ test("published records contain only approved display fields and derived matches
   }), source.crashes);
   assert.match(page, /connect-src 'none'/);
   assert.doesNotMatch(page, /Local preview|GRRR_CONFIG|supabase\.co|r2\.cloudflarestorage/i);
+});
+
+test("the registry and safety map publish the same validated highway counts",()=>{
+  validateHighways(source);
+  const release = structuredClone(source);
+  addCorridor(release,JSON.parse(read("../data/gray-roads.geojson")));
+  assert.deepEqual(release.highways,data.highways);
+  assert.deepEqual(JSON.parse(read("../safety/highways.json")),summary(data.highways));
+  for (const control of ["highway-layer","highway-project","highway-show","highway-counts"])
+    assert.ok(page.includes('id="'+control+'"'));
+  assert.match(read("../app.js"), /safety\/highways\.json/);
 });
 
 test("registry and safety map agree by public segment ID", () => {

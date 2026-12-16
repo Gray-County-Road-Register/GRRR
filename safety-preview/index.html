@@ -46,6 +46,59 @@
 </div>
 <aside id="filters">
   <div class="row"><h2>Map filters</h2><button id="close-filters">Done</button></div>
+  <section id="highway-panel" aria-label="Highway work zones">
+    <label class="highway-heading"><input type="checkbox" id="highway-layer"><i aria-hidden="true"></i>Highway work zones</label>
+    <div id="highway-controls" hidden>
+      <label for="highway-project">Project limits</label>
+      <select id="highway-project"><option value="">All highway projects</option></select>
+      <div id="highway-description"></div>
+      <label for="study-period">Comparison period</label>
+      <select id="study-period">
+        <option value="pair">Before + during · equal days</option>
+        <option value="triple">Before + during + after · equal days</option>
+        <option value="calendar">Custom month range</option>
+      </select>
+      <div id="study-months" hidden>
+        <div class="study-pair">
+          <div><label for="study-from">From month</label><input type="month" id="study-from" placeholder="YYYY-MM"></div>
+          <div><label for="study-to">Through month</label><input type="month" id="study-to" placeholder="YYYY-MM"></div>
+        </div>
+        <button id="study-full" type="button">Use full record</button>
+      </div>
+      <div class="study-pair">
+        <div><label for="study-radius">Within</label>
+          <select id="study-radius"><option value="50">50 m</option><option value="100" selected>100 m</option><option value="250">250 m</option><option value="500">500 m</option><option value="1000">1 km</option></select>
+        </div>
+        <div><label for="study-shift">Crash time</label>
+          <select id="study-shift">
+            <option value="">All hours</option>
+            <option value="0">00:00–05:59</option><option value="1">06:00–11:59</option>
+            <option value="2">12:00–17:59</option><option value="3">18:00–23:59</option>
+          </select>
+        </div>
+      </div>
+      <div id="study-summary" role="status">
+        <div id="study-title">Share during construction</div>
+        <div class="study-value"><strong id="study-share"></strong><span id="study-fraction"></span></div>
+        <div id="study-bar" aria-hidden="true"><span></span></div>
+        <p id="study-info"></p>
+      </div>
+      <label for="highway-show">Crashes on map</label>
+      <select id="highway-show"></select>
+      <div id="highway-counts" aria-live="polite"></div>
+      <p id="highway-note"></p>
+      <details>
+        <summary>How the comparison works</summary>
+        <p>Amber dashes trace historical KDOT project limits. A dark ring marks a KDOT work-zone flag. A flag may also reflect maintenance, utility work or traffic approaching a work zone.</p>
+        <p>A match requires a state-system crash within the selected distance of the same project line from its recorded start through its end. This uses the source point and calendar day. The public point is rounded. Cross roads and parallel roads can qualify.</p>
+        <p>The denominator counts distinct nearby crashes within the chosen periods. A crash counts once, with priority given to a match during any included project. Changing the displayed markers leaves that denominator fixed.</p>
+        <p>Before and after use as many calendar days as the project on either side. The custom range counts full months on those same roads, including months with no construction. Year, severity and crash time filter both counts. Missing hours count only under All hours. Dates describe the overall project, not daily work shifts.</p>
+        <p>Other projects may be active in the comparison period. Traffic, season and reporting can change. Counts do not establish risk or cause.</p>
+        <p id="highway-coverage"></p>
+        <p><a href="https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Projects_KHUB/MapServer/2">KDOT project records</a> · <a href="https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/Accidents_State/MapServer/0">State crash records</a> · <a href="https://www.kandrive.gov/">Live conditions</a></p>
+      </details>
+    </div>
+  </section>
   <section>
     <div class="row"><h2>Crash severity</h2><button id="toggle">Clear all</button></div>
     <div id="classes"></div>

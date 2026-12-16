@@ -296,6 +296,118 @@ function installRoadCursor(map){
  map.on("movestart",()=>{moving=true;container.style.cursor="";});
  map.on("moveend resize",()=>{moving=false;points=new WeakMap();schedule();});
 }
+function installHighwayHistory(map){
+ const toggle=$("highway-toggle"), chooser=$("highway-project"), info=$("highway-info");
+ const compare=$("highway-compare"), overview="safety/#work-zones";
+ // Keep the centerlines, road selection, photo markers and report pins above this layer.
+ const pane=map.createPane("highwayHistory");
+ pane.style.zIndex="390";
+ pane.style.pointerEvents="none";
+ const layer=L.layerGroup().addTo(map);
+ let snapshot;
+
+ function populate({projects}){
+  const groups=new Map();
+  for(const p of projects){
+   if(!groups.has(p.route))groups.set(p.route,[]);
+   groups.get(p.route).push(p);
+  }
+  chooser.replaceChildren(new Option("All highways",""));
+  for(const [route,group] of [...groups].sort(([a],[b])=>a.localeCompare(b,"en",{numeric:true}))){
+   const options=document.createElement("optgroup");
+   options.label=route;
+   if(group.length>1)options.append(new Option("All "+route+" projects","route:"+route));
+   for(const p of group.sort((a,b)=>(b.start||b.end||"").localeCompare(a.start||a.end||""))){
+    const year=p.start?.slice(0,4)||(p.end?"Ends "+p.end.slice(0,4):"Undated");
+    options.append(new Option([route,year,p.limits||p.title,p.id].filter(Boolean).join(" · "),"project:"+p.id));
+   }
+   chooser.append(options);
+  }
+ }
+
+ function draw(zoom){
+  layer.clearLayers();
+  compare.href=overview;
+  const projects=snapshot.projects.filter(p=>!chooser.value||p.route.split(" / ").some(route=>chooser.value==="route:"+route)||chooser.value==="project:"+p.id);
+  const latLngs=path=>path.map(([lng,lat])=>[lat,lng]);
+  const lines=projects.flatMap(p=>p.paths.map(latLngs));
+  const context=projects.flatMap(p=>(p.contextPaths||[]).map(latLngs));
+  const style={pane:"highwayHistory",interactive:false,lineCap:"butt",dashArray:"13 6",opacity:1};
+  L.polyline(lines,{...style,color:"#653610",weight:11}).addTo(layer);
+  L.polyline(lines,{...style,color:"#ffad37",weight:8}).addTo(layer);
+  if(context.length){
+   const gapStyle={...style,dashArray:"6 6"};
+   L.polyline(context,{...gapStyle,color:"#f6edff",weight:11}).addTo(layer);
+   L.polyline(context,{...gapStyle,color:"#7738a7",weight:8}).addTo(layer);
+  }
+  if(zoom)map.fitBounds([...lines,...context].flat(),{maxZoom:15,padding:[24,24]});
+  chooser.hidden=false;
+  info.replaceChildren();
+  if(projects.length===1){
+   const p=projects[0];
+   compare.href=overview+"/"+encodeURIComponent(p.id);
+   const dated=p.start&&p.end&&p.start<=p.end;
+   const period=dated?(p.basis==="actual"?"Recorded project dates":"Estimated notice window")+" · "+p.start+" – "+p.end
+    :"Start "+(p.start||"unknown")+" · End "+(p.end||"unknown");
+   const covered=dated&&Number.isInteger(p.count);
+   const flags=Number.isInteger(p.flagged)?"KDOT flagged "+p.flagged+" of these for work zones.":"KDOT work-zone flags unavailable.";
+   info.append(node("strong",[p.route,p.title,p.id].filter(Boolean).join(" · ")),
+    node("div",p.limits||""),node("div",period),
+    node("div",covered?p.count+" state-system "+(p.count===1?"crash":"crashes")+" within 100 m during this period. "+(p.count?flags:"")
+     :dated?"Crash comparison unavailable for this period.":"Crash comparison requires both dates."),
+    node("small","Project limits are historical. Overlap alone cannot establish cause or active work at the crash site."));
+   if(covered && Number.isInteger(p.beforeCount)){
+    const total=p.count+p.beforeCount;
+    info.append(node("div",total ? p.count+" of "+total+" nearby crashes ("+(100*p.count/total).toFixed(1)+"%) occurred during the project across equal before and during periods." : "No nearby crashes in the two equal periods."));
+   }
+   if(p.id==="KA-4454-01")info.append(node("small","KDOT omits part of this corridor. Only mapped sections count."));
+   if(p.id==="KA-4402-01")info.append(node("small","KDOT’s description says Haskell. The route code and mapped portion are in Gray County."));
+   if(context.length){
+    info.append(node("div","Purple dashes trace the approximate NG911 US‑50 corridor across a gap in the KDOT project line."));
+    if(Number.isInteger(p.contextFlags)&&p.contextPeriod){
+     info.append(node("div",p.contextPeriod+" · KDOT flagged "+p.contextFlags+" nearby work-zone "+(p.contextFlags===1?"crash":"crashes")+
+      ". This year-only comparison is excluded from the project date overlap count."));
+    }
+   }
+  }else{
+   info.append(node("strong",projects.length+" projects · As of "+snapshot.asOf),
+    node("div","Choose a project to see dates and nearby crashes. Amber dashes show historical project limits."+
+     (context.length?" Purple dashes trace an approximate US‑50 corridor.":"")+" See KanDrive for live closures."));
+  }
+ }
+
+ chooser.addEventListener("change",()=>draw(true));
+ toggle.disabled=false;
+ toggle.addEventListener("change",async()=>{
+  info.hidden=!toggle.checked;
+  if(!toggle.checked){
+   layer.clearLayers();
+   chooser.hidden=true;
+   compare.href=overview;
+   return;
+  }
+  try{
+   if(!snapshot){
+    info.textContent="Loading highway projects…";
+    toggle.disabled=true;
+    const data=await json("safety/highways.json");
+    if(!data.projects?.length)throw Error("No highway records");
+    populate(data);
+    snapshot=data;
+   }
+   draw(false);
+  }catch{
+   snapshot=null;
+   layer.clearLayers();
+   toggle.checked=false;
+   chooser.hidden=true;
+   info.textContent="Highway history unavailable. Check the box to retry.";
+  }finally{
+   toggle.disabled=false;
+  }
+ });
+ if(toggle.checked)toggle.dispatchEvent(new Event("change"));
+}
 async function loadRoads(){
  if(!window.L){$("map-status").textContent="Map library failed to load. Anonymous submissions are unavailable until the road map loads.";state.roadError=true;updateRegistryStats();renderRecentObservation();return;}
  state.map=L.map("map",{maxZoom:19}).setView([37.74,-100.43],10);
@@ -323,6 +435,7 @@ async function loadRoads(){
  if(!state.location)state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});renderRecentObservation();listRoads();refreshLabels();history();renderList();refreshPhotoMap();if(queuedPhotoGPS&&queuedPhotoGPS.revision===evidenceRevision&&queuedPhotoGPS.request===state.locationRequest){const q=queuedPhotoGPS;queuedPhotoGPS=null;applyEvidenceGPS(q.gps,q.revision,q.request);}
  $("map-status").textContent=roads.length.toLocaleString()+" provisional road features loaded from the validated public-release snapshot. Maintenance jurisdiction not verified.";
  }catch(e){state.roadReady=false;state.roadError=true;updateRegistryStats();renderRecentObservation();$("map-status").textContent="Road geometry unavailable or incomplete. No condition inference is possible. Try refreshing later.";listRoads();console.warn("Road source:",e);}
+ if(state.roadReady)installHighwayHistory(state.map);
 }
 $("search").addEventListener("input",listRoads);
 $("roads").addEventListener("change",()=>{const r=state.roads.find(r=>String(r.properties.OBJECTID)===$("roads").value);if(r){selectRoad(r,true);if(state.pickingReport)proposeReportRoad(r);}});

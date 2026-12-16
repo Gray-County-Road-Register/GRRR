@@ -38,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git add -- safety-preview/release.json safety/index.html safety/by-road.json
+          git add -- safety-preview/release.json safety/index.html safety/by-road.json safety/highways.json
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh public Gray County KDOT map'
             gh auth setup-git
@@ -54,8 +54,9 @@ jobs:
             if [[ "$(gh api "$api/latest" --jq '.commit + ":" + .status')" == "$sha:built" ]]; then
               base="https://gray-county-road-register.github.io/GRRR/safety"
               if curl -fsS --max-time 15 "$base/?rev=$sha" | cmp - safety/index.html &&
-                 curl -fsS --max-time 15 "$base/by-road.json?rev=$sha" | cmp - safety/by-road.json; then
-                echo "Verified both public files at $sha" >> "$GITHUB_STEP_SUMMARY"
+                 curl -fsS --max-time 15 "$base/by-road.json?rev=$sha" | cmp - safety/by-road.json &&
+                 curl -fsS --max-time 15 "$base/highways.json?rev=$sha" | cmp - safety/highways.json; then
+                echo "Verified all three public files at $sha" >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               fi
             fi
