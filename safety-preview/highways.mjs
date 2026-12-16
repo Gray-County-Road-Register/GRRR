@@ -147,7 +147,7 @@ export function validateHighways({highways:h,crashes,asOf}, previous) {
 }
 
 // KDOT's linear reference leaves a 3.98-mile gap east of Cimarron. Bridge it ONLY
-// for a separate, year-level corridor view. Never use this for the project screen.
+// for the separate corridor views. Never use this for the actual-date project screen.
 function corridor(projects,collection) {
   const p = projects.find(p=>p.id==="KA-2383-01");
   if (!p || p.end || p.paths.length !== 2) return;

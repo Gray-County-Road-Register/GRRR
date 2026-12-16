@@ -1,5 +1,4 @@
 import {readFileSync,writeFileSync} from "node:fs";
-import {runInNewContext} from "node:vm";
 
 const page = readFileSync("safety/index.html","utf8");
 const snapshot = JSON.parse(page.split('id="snapshot">')[1].split('</script>')[0]);
@@ -17,7 +16,7 @@ const report = `
  <div class="row"><b>GRAY COUNTY &nbsp; / &nbsp; ${h.checkedAt.slice(0,10)}</b><button id="close-sheet">Close ×</button></div>
  <h2 id="sheet-title">Highway projects and crashes</h2>
  <p>Choose a project to view it on the map. Each row compares the project period with the same number of days immediately before it. Both counts use state-system crashes within 100 m. Flagged counts only those during the project that KDOT coded for work zones.</p>
- <p class="corridor"><button data-project="KA-2383-01">US-50 east of Cimarron ↗</button> &nbsp; The separate corridor screen found ${h.us50.length} crashes, ${h.us50.filter(i=>flags.has(i)).length} flagged, between county engineer reports. The actual project end is unknown.</p>
+ ${h.us50 ? `<p class="corridor"><button data-project="KA-2383-01">US-50 east of Cimarron ↗</button> &nbsp; The separate corridor screen found ${h.us50.length} crashes, ${h.us50.filter(i=>flags.has(i)).length} flagged, between county engineer reports. The actual project end is unknown.</p>` : ""}
  <p>All years and severities. A dash means coverage is incomplete. Rows can overlap. Traffic and season can change, so a difference in counts alone cannot establish risk or cause.</p>
  <div class="table-wrap"><table>
  <thead><tr><th>Route and project</th><th>Limits and dates</th><th>Before</th><th>During</th><th>Flagged</th></tr></thead>
