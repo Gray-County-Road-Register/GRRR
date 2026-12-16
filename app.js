@@ -356,6 +356,10 @@ function installHighwayHistory(map){
     node("div",covered?p.count+" state-system "+(p.count===1?"crash":"crashes")+" within 100 m during this period. "+(p.count?flags:"")
      :dated?"Crash comparison unavailable for this period.":"Crash comparison requires both dates."),
     node("small","Project limits are historical. Overlap alone cannot establish cause or active work at the crash site."));
+   if(covered && Number.isInteger(p.beforeCount)){
+    const total=p.count+p.beforeCount;
+    info.append(node("div",total ? p.count+" of "+total+" nearby crashes ("+(100*p.count/total).toFixed(1)+"%) occurred during the project across equal before and during periods." : "No nearby crashes in the two equal periods."));
+   }
    if(p.id==="KA-4454-01")info.append(node("small","KDOT omits part of this corridor. Only mapped sections count."));
    if(p.id==="KA-4402-01")info.append(node("small","KDOT’s description says Haskell. The route code and mapped portion are in Gray County."));
    if(context.length){

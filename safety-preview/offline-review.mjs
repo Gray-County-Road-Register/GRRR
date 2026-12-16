@@ -10,16 +10,17 @@ const rows = projects.map(p=>`<tr>
 <td><button type="button" data-project="${esc(p.id)}">${esc(p.route)} · ${esc(p.id)} ↗</button><span>${esc(p.title)}</span></td>
 <td>${esc(p.limits)}<span>${p.start || "Start unknown"} – ${p.end || "end unknown"}</span></td>
 <td>${p.prior?.length??"—"}</td><td>${p.during?.length??"—"}</td>
+<td>${p.prior && p.prior.length+p.during.length ? (100*p.during.length/(p.prior.length+p.during.length)).toFixed(1)+"%" : "—"}</td>
 <td>${p.during?.filter(i=>flags.has(i)).length??"—"}</td></tr>`).join("");
 const report = `
 <dialog id="compare" aria-labelledby="sheet-title">
  <div class="row"><b>GRAY COUNTY &nbsp; / &nbsp; ${h.checkedAt.slice(0,10)}</b><button id="close-sheet">Close ×</button></div>
  <h2 id="sheet-title">Highway projects and crashes</h2>
- <p>Choose a project to view it on the map. Each row compares the project period with the same number of days immediately before it. Both counts use state-system crashes within 100 m. Flagged counts only those during the project that KDOT coded for work zones.</p>
+ <p>Choose a project to open its time filters. Each row compares the project period with the same number of days immediately before it. Both counts use state-system crashes within 100 m. Share is During divided by Before plus During. Flagged counts only those during the project that KDOT coded for work zones.</p>
  ${h.us50 ? `<p class="corridor"><button data-project="KA-2383-01">US-50 east of Cimarron ↗</button> &nbsp; The separate corridor screen found ${h.us50.length} crashes, ${h.us50.filter(i=>flags.has(i)).length} flagged, between county engineer reports. The actual project end is unknown.</p>` : ""}
- <p>All years and severities. A dash means coverage is incomplete. Rows can overlap. Traffic and season can change, so a difference in counts alone cannot establish risk or cause.</p>
+ <p>This table uses all years, hours and severities. A dash means missing coverage or no denominator. Rows can overlap. Traffic and season can change, so a difference in counts alone cannot establish risk or cause.</p>
  <div class="table-wrap"><table>
- <thead><tr><th>Route and project</th><th>Limits and dates</th><th>Before</th><th>During</th><th>Flagged</th></tr></thead>
+ <thead><tr><th>Route and project</th><th>Limits and dates</th><th>Before</th><th>During</th><th>Share</th><th>Flagged</th></tr></thead>
  <tbody>${rows}</tbody></table></div>
  <small>KA-4454-01 covers only the two supplied US-50 line sections. KDOT labels KA-4402-01 as Haskell County, though its measured route lies in Gray County.</small>
 </dialog>
@@ -42,20 +43,21 @@ const css=`
 #compare tr:nth-child(even){background:#f1f5ee}
 #compare td span{display:block;font-size:12px;color:#52695f;margin-top:3px}
 #compare :is(td,th):nth-child(n+3){text-align:center;font-weight:bold}
-#compare td:nth-child(4){background:#ffe6a769}
+#compare td:nth-child(5){background:#ffe6a769}
 @media(max-width:660px){
  .brand span{display:none}
  #compare{padding:13px}
  #compare h2{font-size:21px}
  #compare table,#compare tbody,#compare td{display:block}
  #compare thead{display:none}
- #compare tr{display:grid;grid-template-columns:repeat(3,1fr);padding:8px 4px}
+ #compare tr{display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px}
  #compare tr td{border:0;padding:4px}
  #compare td:nth-child(-n+2){width:auto;grid-column:1/-1}
  #compare td:nth-child(n+3)::before{display:block;color:#4b645d;font-size:11px;font-weight:500}
  #compare td:nth-child(3)::before{content:"Before"}
  #compare td:nth-child(4)::before{content:"During"}
- #compare td:nth-child(5)::before{content:"Flagged"}
+ #compare td:nth-child(5)::before{content:"Share"}
+ #compare td:nth-child(6)::before{content:"Flagged"}
  .table-wrap{max-height:none}
 }`;
 function comparison(){

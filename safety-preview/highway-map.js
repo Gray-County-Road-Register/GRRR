@@ -9,79 +9,77 @@ function highwayControls(data, map, render, home, showFilters) {
   const year = get("year");
   const group = L.layerGroup().addTo(map);
   const lookup = new Map(projects.map(p=>[p.id,p]));
-  const all = matched(projects.flatMap(p=>p.during || []));
-  const covered = projects.filter(p=>p.during).length;
-  const hits = new Map(projects.map(p=>[p,matched(p.during || [])]));
+  const first = Math.min(...data.crashes.map(c=>c.year))+"-01-01", through = data.asOf;
+  const calendar=get("study-months"), period=get("study-period"), radius=get("study-radius"), shift=get("study-shift");
+  const from=get("study-from"),to=get("study-to"), row=new Map(data.crashes.map((c,i)=>[c,i]));
+  const fullRange=()=>{from.value=first.slice(0,7);to.value=through.slice(0,7);};
+  for (const el of [from,to]) {el.min=first.slice(0,7);el.max=through.slice(0,7);}
+  fullRange();
   const ctx = projects.find(p=>p.contextPaths);
-  const period = p=>(p.start || "Start unknown") + " – " + (p.end || "end unknown");
-  let choices = {}, range;
+  const missingHours=h.study.calendar.filter(r=>r[2]===null).length;
+  let study, choices, range, caption="";
   for (const p of projects) {
-    const title = [p.route, (p.start || p.end).slice(0,4), p.title, p.id].join(" · ");
-    pick.add(new Option(title + (p.during ? "" : " (limited)"),p.id));
+    const status = p===ctx ? " · report period" : p.during ? "" : " · limited";
+    pick.add(new Option([p.route,(p.start || p.end).slice(0,4),p.title,p.id].join(" · ")+status,p.id));
   }
-  get("highway-coverage").textContent = "Checked " + h.checkedAt.slice(0,10) + ". " +
-    state.size + " mapped state-system crashes, " + h.undated.length + " missing a date. " +
-    covered + " of " + projects.length + " projects have both dates inside crash coverage. " +
-    "Project lines can have gaps. Missing matches do not rule out work.";
-
-  function configure(preferred) {
-    const p = lookup.get(pick.value);
-    const during = p ? hits.get(p) : all;
-    const both = new Set([...during].filter(c=>flags.has(c)));
+  get("highway-coverage").textContent = "Checked " + h.checkedAt.slice(0,10) + ". " + state.size +
+    " mapped state-system crashes. " + h.undated.length + " missing dates and " + missingHours +
+    " missing or unrecognized hours. " + projects.length + " projects. Gaps in the lines or dates can hide overlap.";
+  function describe(p) {
     const box = get("highway-description");
     box.replaceChildren();
-    const heading = document.createElement("strong");
-    heading.textContent = p ? p.title + " · " + p.id : covered + " comparable projects of " + projects.length;
-    box.append(heading);
-    choices = {county:["All county crashes",null]};
     if (!p) {
-      box.append("Counts include each crash once, even at overlapping projects.");
-      choices.state = ["State-system crashes",state];
-      choices.flags = ["KDOT work-zone flags",flags];
+      box.textContent=study.included.length+" of "+projects.length+" projects with full periods. Each crash counts once.";
+      return;
+    }
+    const title=document.createElement("strong");
+    title.textContent=p.route+" · "+p.id+" · "+p.title;
+    box.append(title,p.limits,document.createElement("br"));
+    if (p===ctx) {
+      const a = document.createElement("a"), b=document.createElement("a");
+      a.href="https://www.fordcounty.net/AgendaCenter/ViewFile/Minutes/_07012024-501#page=3";
+      a.textContent="July 1, 2024";
+      b.href="https://www.fordcounty.net/AgendaCenter/ViewFile/Minutes/_07072025-549#page=3";
+      b.textContent="July 7, 2025";
+      box.append("Actual end missing. Using engineer reports from ",a," to ",b," (end excluded). Purple dashes show estimated geometry.");
     } else {
-      box.append(p.limits,document.createElement("br"),period(p));
-      if (p.id==="KA-4454-01") box.append(document.createElement("br"),"KDOT line has a gap. Only mapped portions count.");
-      if (p.id==="KA-4402-01") box.append(document.createElement("br"),"Source text says Haskell. Route code and mapped segment are in Gray.");
+      box.append((p.start||"Start unknown")+" – "+(p.end||"end unknown"));
+      if (p.id==="KA-4454-01") box.append(" · Gaps excluded.");
+      if (p.id==="KA-4402-01") box.append(" · KDOT text says Haskell. Route code and line are in Gray.");
     }
-    if (!p || p.during) {
-      choices.during = ["Project overlaps",during];
-      choices.both = ["Overlaps with KDOT flag",both];
-      if (p?.prior) choices.prior = ["Before this project",matched(p.prior)];
-    } else {
-      const note = document.createElement("p");
-      note.textContent = p.start && p.end ? "Project dates extend beyond crash coverage." :
-        "Incomplete KDOT dates. No project overlap calculated.";
-      box.append(note);
-    }
-    if (p?.contextPaths) {
-      if (h.us50) {
-        choices.reports = ["Between engineer reports",matched(h.us50)];
-        choices.reportFlags = ["Flagged between reports",matched(h.us50.filter(i=>flags.has(data.crashes[i])))];
-      }
-      choices.context = ["Corridor flags · " + p.contextPeriod,matched(p.contextFlags)];
-      const note = document.createElement("p");
-      note.textContent = "Purple dashes trace the NG911 gap estimate. The separate US-50 screen uses 100 m from the combined line and July 1, 2024 through July 6, 2025. These reports do not establish daily closures.";
-      box.append(note);
-      const link = document.createElement("a");
-      link.href = "https://www.fordcounty.net/AgendaCenter/ViewFile/Minutes/_07072025-549#page=3";
-      link.textContent = "Four lanes open by July 7, 2025";
-      const first = document.createElement("a");
-      first.href = "https://www.fordcounty.net/AgendaCenter/ViewFile/Minutes/_07012024-501#page=3";
-      first.textContent = "Traffic shifted by July 1, 2024";
-      box.append(first,document.createElement("br"),link);
-    }
-    mode.replaceChildren(...Object.entries(choices).map(([key,[name]])=>new Option(name,key)));
-    mode.value = Object.hasOwn(choices,preferred) ? preferred :
-      choices.reports ? "reports" : p?.contextPaths ? "context" : choices.during ? "during" : "county";
   }
-
+  function configure(preferred) {
+    const p=lookup.get(pick.value);
+    const proxy=!!p && p===ctx;
+    calendar.hidden=period.value!=="calendar";
+    const id=proxy?"us50":pick.value;
+    study=selectStudy(h,{id,period:period.value,radius:Number(radius.value),from:from.value,to:to.value,
+      shift:shift.value,first,through,crashes:data.crashes});
+    describe(p);
+    choices = new Map([
+      ["near",["All nearby crashes",study.near]],
+      ["during",[proxy?"Between engineer reports":"During construction",study.during]],
+      ["outside",["Outside the period",study.outside]],
+      ["both",[proxy?"Flagged between reports":"During and KDOT flagged",study.both]],
+      ["flagged",["Nearby KDOT flags",study.flagged]]
+    ]);
+    if (p) {
+      choices.set("prior",["Before",study.before]);
+      if (period.value!=="pair") choices.set("after",["After",study.after]);
+    }
+    // These separate context views cover complete years, independent of projects.
+    if (!p) choices.set("flags",["All state flags · full years",new Set(h.flagged)]);
+    if (p?.contextFlags) choices.set("context",["Corridor flags · "+p.contextPeriod,new Set(p.contextFlags)]);
+    mode.replaceChildren(...[...choices].map(([key,[name]])=>new Option(name,key)));
+    mode.value=choices.has(preferred)?preferred:"near";
+  }
   function draw() {
     group.clearLayers();
     range = null;
     if (!check.checked) return;
     const selected = lookup.get(pick.value);
-    const visible = projects.filter(p=>(!selected || p===selected) &&
-      (!year.value || selected || (p.start && p.end && p.start.slice(0,4)<=year.value && p.end.slice(0,4)>=year.value)));
+    // Keep the geometry fixed when filtering to a month without construction.
+    const visible = selected ? [selected] : projects.filter(p=>study.included.includes(p.id));
     const layers = [];
     function plot(paths,color) {
       if (!paths.length) return;
@@ -92,82 +90,105 @@ function highwayControls(data, map, render, home, showFilters) {
       layers.push(layer);
     }
     plot(visible.flatMap(p=>p.paths),"#b6530a");
-    if (ctx && (selected===ctx || (!selected && (!year.value || (+year.value>=2022 && +year.value<=2025))))) {
-      if (!visible.includes(ctx)) plot(ctx.paths,"#b6530a");
-      plot(ctx.contextPaths,"#765193");
-    }
-    if (layers.length) range = L.featureGroup(layers).getBounds();
+    if (selected?.contextPaths) plot(selected.contextPaths,"#765193");
+    if (layers.length) range=L.featureGroup(layers).getBounds();
   }
 
   function update(eligible) {
-    get("highway-controls").hidden = !check.checked;
+    get("highway-controls").hidden=!check.checked;
+    caption="";
     draw();
     if (!check.checked) return;
-    const p = lookup.get(pick.value);
-    const counters = [];
-    const metrics = p ? [["prior","Before"],["during","During"],["both","Flagged"],["reports","In period"],["reportFlags","Flagged"]]
-      : [["flags","Flagged"],["during","Overlaps"],["both","Both"]];
-    for (const [id,name] of metrics) {
-      if (!choices[id]) continue;
-      const count = eligible.filter(c=>choices[id][1].has(c)).length;
-      const b = document.createElement("button");
-      b.setAttribute("aria-pressed",String(mode.value===id));
-      b.title = choices[id][0];
-      const strong = document.createElement("strong");
-      strong.textContent = count;
-      b.append(strong,name);
-      const index = counters.length;
-      b.onclick = ()=>{mode.value=id;render();get("highway-counts").children[index].focus({preventScroll:true});};
-      counters.push(b);
+    const p=lookup.get(pick.value);
+    const proxy=!!p && p===ctx;
+    const ids=new Set(eligible.map(c=>row.get(c)));
+    const share=measureShare(study,i=>ids.has(i));
+    const {total,during,percent,flagged}=share;
+    const subject=proxy?"between reports":"during construction";
+    get("study-title").textContent="Share "+subject;
+    get("study-share").textContent=percent;
+    get("study-fraction").textContent=study.error?"Unavailable":total?
+      during+" of "+total+" nearby crashes":"No nearby crashes";
+    get("study-summary").classList.toggle("problem",!!study.error);
+    get("study-bar").hidden=!total;
+    get("study-bar").firstElementChild.style.width=total?percent:"0%";
+    const info=[];
+    const span=study.periods.get(proxy?"us50":pick.value);
+    if (study.error) info.push(p && !proxy && !p.during?"Project dates are incomplete or outside coverage.":study.error);
+    else {
+      if (period.value==="calendar") info.push((from.value||from.min)+" to "+(to.value||to.max)+".");
+      else if (span) info.push(span.begin+" to "+(period.value==="triple"?span.finish:proxy?"2025-07-06":p.end)+" · "+span.days+" days per period.");
+      if (year.value) info.push("Limited to "+year.value+".");
+      if (during) info.push("KDOT flagged "+flagged+" of the "+during+" for work zones.");
+      if (!total) info.push("Try a wider range or change severity.");
+    }
+    get("study-info").textContent=info.join(" ");
+    const bypass=["flags","context"].includes(mode.value);
+    caption=bypass?"Full-year flags":total?percent+" "+subject:"No comparison";
+    const counters=[];
+    const metrics=p && period.value!=="pair"?[["prior","Before"],["during","During"],["after","After"]]:
+      [[p?"prior":"outside",p?"Before":"Outside"],["during","During"],["near","Nearby"]];
+    for (const [key,label] of metrics) {
+      const button=document.createElement("button"), strong=document.createElement("strong");
+      strong.textContent=String([...choices.get(key)[1]].filter(i=>ids.has(i)).length);
+      button.append(strong,label);
+      button.disabled=!!study.error;
+      button.setAttribute("aria-pressed",String(key===mode.value));
+      const index=counters.length;
+      button.onclick=()=>{mode.value=key;render();get("highway-counts").children[index].focus({preventScroll:true});};
+      counters.push(button);
     }
     get("highway-counts").replaceChildren(...counters);
-    const notes = [];
-    if (p?.during) {
-      const days = (Date.parse(p.end)-Date.parse(p.start))/86400000+1;
-      notes.push(p.prior ? days + " days in each period. Flagged is a subset of During." : "Earlier period unavailable.");
-    }
-    if (p?.contextPaths && mode.value==="context") notes.push("Whole-year flags use rounded points. The counts above cover only the engineer report period.");
-    if (year.value) notes.push("Counts limited to " + year.value + ". Clear year for full periods.");
-    notes.push("Historical limits. Overlap alone cannot establish cause.");
-    get("highway-note").textContent = notes.join(" ");
+    get("highway-note").textContent=bypass?
+      "Map shows full-year flags at the selected severity. The share above still uses the study filters." :
+      "Marker selection leaves the share unchanged. Amber rings mark matches. A match alone cannot establish cause.";
   }
-  function change(preferred) {
-    year.value = "";
+  function change(zoom=false, preferred=mode.value) {
     configure(preferred);
     render();
-    if (pick.value && range) map.fitBounds(range,{maxZoom:15,padding:[34,34],animate:false});
-    else home();
+    if (zoom) {
+      if (pick.value && range) map.fitBounds(range,{maxZoom:15,padding:[34,34],animate:false});
+      else home();
+    }
   }
-  check.onchange = ()=>{
-    if (!check.checked) { pick.value="";render();return; }
-    configure("flags");
-    render();
+  function reset(){
+    check.checked=false;pick.value="";period.value="pair";radius.value="100";shift.value="";fullRange();
+  }
+  check.onchange=()=>check.checked?change(false,"near"):render();
+  pick.onchange=()=>change(true,"near");
+  mode.onchange=render;
+  for (const control of [from,to,shift,radius,period]) control.onchange=()=>{
+    if (control===period && period.value==="calendar") year.value="";
+    change(false,["flags","context"].includes(mode.value)?"near":mode.value);
   };
-  mode.onchange = render;
-  pick.onchange = ()=>change();
+  get("study-full").onclick=()=>{fullRange();year.value="";change(false,"near");};
   function openLink() {
     const parts = location.hash.split("/");
-    if (parts[0] !== "#work-zones") return;
-    check.checked = true;
-    pick.value = lookup.has(parts[1]) ? parts[1] : "";
-    change(pick.value ? "" : "flags");
+    if (parts[0]!=="#work-zones") return;
+    reset();
+    year.value="";
+    check.checked=true;
+    pick.value=lookup.has(parts[1])?parts[1]:"";
+    change(true,"near");
     if (get("open-filters").offsetWidth) showFilters(true);
-    get("filters").scrollTop = 0;
+    get("filters").scrollTop=0;
   }
   window.addEventListener("hashchange",openLink);
   return {
-    update, openLink, flags,
-    reset(){check.checked=false;pick.value="";},
-    matches(c){return !check.checked || !choices[mode.value]?.[1] || choices[mode.value][1].has(c);},
+    update,openLink,flags,reset,
+    caption:()=>caption,
+    matches(c){return !check.checked || choices.get(mode.value)[1].has(row.get(c));},
+    during(c){return check.checked && study.during.has(row.get(c));},
     details(c){
       if (!check.checked) return [];
-      if (!state.has(c)) return ["Outside the state-system comparison."];
-      const lines = [flags.has(c) ? "KDOT work-zone flag" : "No KDOT work-zone flag"];
-      for (const p of projects) if (hits.get(p).has(c)) lines.push(p.route + " · " + p.title + " · " + p.id + " · " + period(p));
-      if (h.undated.includes(data.crashes.indexOf(c))) lines.push("Crash date unavailable.");
-      else if (!all.has(c)) lines.push("No overlap in the dated project inventory.");
-      if (h.us50?.includes(data.crashes.indexOf(c))) lines.push("US-50 corridor · between engineer reports");
-      if (ctx?.contextFlags.includes(data.crashes.indexOf(c))) lines.push("US-50 corridor flag · year-level context only");
+      const i=row.get(c);
+      const lines=[flags.has(c)?"KDOT work-zone flag":"No KDOT work-zone flag"];
+      for(const id of study.hits.get(i)||[]) {
+        const p=lookup.get(id);
+        lines.push(p ? p.route+" · "+p.title+" · "+id+" · "+p.start+" – "+p.end : "US-50 · between engineer reports");
+      }
+      if (study.outside.has(i)) lines.push("Nearby, outside the selected work period.");
+      if (h.undated.includes(i)) lines.push("Crash date unavailable.");
       return lines;
     }
   };

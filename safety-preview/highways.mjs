@@ -85,10 +85,12 @@ export function screen(rows, matched, projects, through) {
     return {...p,during,prior};
   });
   const highways = {state,flagged,undated,projects:result};
+  let us50Line;
   if (result.some(p=>p.id==="KA-2383-01" && !p.end) && first <= "2024-07-01" && through >= "2025-07-07") {
     const roads = JSON.parse(readFileSync(new URL("../data/gray-roads.geojson",import.meta.url)));
     const line = corridor(result,roads);
     if (line) {
+      us50Line = line;
       // Dates of the Ford County engineer updates, not asserted dates of lane closures.
       highways.us50 = state.filter(i=>{
         const {day,x,y} = matched.get(i);
@@ -96,7 +98,6 @@ export function screen(rows, matched, projects, through) {
       });
     }
   }
-  const us50Line = highways.us50 && corridor(result,JSON.parse(readFileSync(new URL("../data/gray-roads.geojson",import.meta.url))));
   highways.study = makeStudy(state,matched,result,first,through,us50Line);
   return highways;
 }
@@ -117,6 +118,7 @@ export function summary(highways) {
   return {asOf:highways.checkedAt.slice(0,10),
     projects:highways.projects.map(({during,prior,...project})=>({...project,
       ...(project.contextFlags ? {contextFlags:project.contextFlags.length} : {}),
+      beforeCount:prior?.length ?? null,
       count:during?.length ?? null,
       flagged:during?.filter(i=>flagged.has(i)).length ?? null
     }))};
@@ -175,6 +177,34 @@ export function validateHighways({highways:h,crashes,asOf}, previous) {
     check(p.during,span && p.start,p.end);
     check(p.prior,span?.before,span?.before && day(Date.parse(p.start)-DAY));
     if (p.during?.some(i=>p.prior?.includes(i))) throw Error("Overlapping comparison groups");
+  }
+  // Public study rows contain only time categories, distance bands and phases.
+  only(h.study,"calendar lines");
+  const {calendar,lines} = h.study;
+  if (!Array.isArray(calendar) || calendar.some(row=>!Array.isArray(row) || row.length!==3))
+    throw Error("Invalid time categories");
+  const dated = indices(calendar.map(row=>row[0]),state);
+  if (dated.size+unavailable.size!==state.size || calendar.some(([i,m,s])=>
+      unavailable.has(i) || !Number.isInteger(m) || m<1 || m>12 || ![null,0,1,2,3].includes(s) ||
+      crashes[i].year+"-"+String(m).padStart(2,"0")>asOf.slice(0,7))) throw Error("Incomplete crash calendar");
+  const selected = h.projects.filter(p=>p.during);
+  if (h.us50) selected.push({id:"us50",during:h.us50,start:"2024-07-01",end:"2025-07-06"});
+  if (Object.keys(lines).sort().join()!==selected.map(p=>p.id).sort().join()) throw Error("Study coverage mismatch");
+  const dates = new Map(calendar.map(([i,m])=>[i,crashes[i].year+"-"+String(m).padStart(2,"0")]));
+  for (const p of selected) {
+    const list = lines[p.id];
+    if (!Array.isArray(list) || list.some(r=>!Array.isArray(r) || r.length!==3))
+      throw Error("Invalid project phase rows");
+    indices(list.map(row=>row[0]),dated);
+    const a = p.start.slice(0,7), b = p.end.slice(0,7);
+    for (const [i,m,phase] of list) {
+      const when=dates.get(i);
+      if (!radii.includes(m) || ![-2,-1,0,1,2].includes(phase) ||
+          (phase<=0 && when>b) || (phase>=0 && when<a)) throw Error("Invalid distance or phase");
+    }
+    const at100 = phase=>list.filter(row=>row[1]<=100 && row[2]===phase).map(row=>row[0]).join();
+    if (at100(0)!==p.during.join() || (p.prior && at100(-1)!==p.prior.join()))
+      throw Error("100 m study does not reconcile with project totals");
   }
   if (previous?.projects.some(p=>(!p.end || p.end >= first) && !ids.has(p.id))) throw Error("Review lost KDOT project");
 }

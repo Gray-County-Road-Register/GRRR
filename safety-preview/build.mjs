@@ -30,7 +30,7 @@ for (const [name, script, license] of libraries) {
   const code = await vendor(name + "/dist/" + script);
   scripts.push("/*! " + copyright + " */\n" + code.replace(/^\/\/# sourceMappingURL=.*$/gm, ""));
 }
-scripts.push(await read("segments.js"), await read("highway-map.js"), await read("map.js"), release ? (await read("registry.js")).split("function drawThumbnail")[0] + "\ncreateSafetyMap(JSON.parse(document.getElementById('snapshot').textContent));" : await read("registry.js"));
+scripts.push(await read("segments.js"), (await read("study.mjs")).replace(/^export function /gm, "function "), await read("highway-map.js"), await read("map.js"), release ? (await read("registry.js")).split("function drawThumbnail")[0] + "\ncreateSafetyMap(JSON.parse(document.getElementById('snapshot').textContent));" : await read("registry.js"));
 const styles = [
   await vendor("leaflet/dist/leaflet.css"),
   await vendor("leaflet.markercluster/dist/MarkerCluster.css"),

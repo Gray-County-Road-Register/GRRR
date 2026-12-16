@@ -168,3 +168,28 @@ details p{margin:9px 0}
 .point.flagged i{box-shadow:0 0 0 3px #3d271b,0 0 0 5px #ffe298}
 #filters{overflow-y:auto}
 @media(max-width:760px){#filters.open{padding-bottom:52px}#highway-controls select{font-size:16px}}
+
+#highway-controls .study-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:8px}
+.study-pair div{min-width:0}
+#highway-controls .study-pair label{margin-top:3px}
+#study-months .study-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#study-months input{display:block;width:100%;min-width:0;height:36px;padding:5px 3px;font:inherit;font-size:12px;border:1px solid #adbaaf;background:white;color:#203c35;border-radius:5px}
+#study-full{text-decoration:underline;padding:7px 0}
+#study-summary{margin-top:5px;border:1px solid #c7d9cc;border-radius:7px;background:#edf4ea;padding:10px 11px;color:#153d34}
+#study-title{font-size:13px;font-weight:650}
+.study-value{display:flex;gap:11px;align-items:center;margin:5px 0}
+#study-share{font-size:28px;letter-spacing:-1px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
+#study-fraction{line-height:1.25;font-weight:550}
+#study-bar{background:#ccdbd3;overflow:hidden;border-radius:5px;height:7px}
+#study-bar span{display:block;height:100%;background:#b45412}
+#highway-controls #study-info{font-size:12px;margin:7px 0 0}
+#study-summary.problem{background:#fff4dc;border-color:#e7c493;color:#6f3710}
+#highway-description{font-size:12px}
+#highway-counts button{min-width:0;line-height:1.35}
+.point.in-work i{border-color:#ffdf72;outline:2px solid #a3420d}
+.point.flagged.in-work i{box-shadow:0 0 0 4px #3d271b}
+@media(max-width:760px){
+ #highway-controls select{font-size:14px;min-height:39px}
+ #highway-counts button{min-height:44px}
+ #safety-view .caption{flex-wrap:wrap;gap:3px}
+}

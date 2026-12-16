@@ -1,4 +1,4 @@
-name: Check construction time windows
+name: Verify highway maps in Chrome
 on:
   push:
     branches: ["grrr/highway-work-zones"]
@@ -15,4 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node safety-preview/check-highways.mjs
+      - name: Verify offline map and registry JSON
+        run: |
+          set -euo pipefail
+          npm ci --prefix safety-preview --ignore-scripts --no-audit
+          node safety-preview/build.mjs --release
+          git diff --exit-code --stat safety
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit playwright-core@1.56.1
+          node safety-preview/offline-review.mjs review.html
+          cp safety-preview/check-highways.mjs "$RUNNER_TEMP/check.mjs"
+          python -m http.server 8241 --bind 127.0.0.1 > "$RUNNER_TEMP/test-server.log" 2>&1 &
+          node "$RUNNER_TEMP/check.mjs"

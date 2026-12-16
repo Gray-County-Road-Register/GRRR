@@ -205,7 +205,8 @@ function createSafetyMap(data) {
     if (filtered.length && !density) {
       for (const c of filtered) {
         const icon = markers.get(c).options.icon;
-        icon.options.className = byId("highway-layer").checked && highway.flags.has(c) ? "point flagged" : "point";
+        icon.options.className = "point" + (byId("highway-layer").checked && highway.flags.has(c) ? " flagged" : "") +
+          (highway.during(c) ? " in-work" : "");
       }
       clusters.addLayers(filtered.map(c => markers.get(c))).addTo(map);
     }
@@ -213,8 +214,8 @@ function createSafetyMap(data) {
     byId("heat").setAttribute("aria-pressed", String(density));
     byId("status").textContent = fmt(filtered.length) + " mapped · " + (yearSelect.value || "All years");
     requestAnimationFrame(placeLabels);
-    byId("tip").textContent = !filtered.length ? "No matches · Change filters" :
-      density ? "Lower density   →   Higher density" : "Select a count to zoom in";
+    byId("tip").textContent = highway.caption() || (!filtered.length ? "No matches · Change filters" :
+      density ? "Lower density   →   Higher density" : "Select a count to zoom in");
   }
   byId("toggle").onclick = () => {
     const allOff = ![...inputs.values()].some(({input}) => input.checked);
