@@ -102,6 +102,16 @@ class RelativeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_offsets(tests)
 
+    def test_unbroken_chord_and_missing_origin(self):
+        for cells in ([], [(0,1,0,0),(2,4,0,0)], [(0,1,0,None)], [(0,2,0,0),(1,4,0,0)]):
+            with self.assertRaises(ValueError):
+                Chord(cells)
+        t=evaluate(fixture([None,0,0,0,0]))
+        self.assertFalse(t['summary']['originAvailable'])
+        self.assertEqual(t['summary']['knownRawIntervals'],4)
+        self.assertEqual(t['summary']['knownRelativeIntervals'],0)
+        self.assertEqual(t['summary']['endChangeWithAllowanceFt'],[None,None])
+
     def test_published_residual_pairing(self):
         ps = {k:('NVA',x,0.,0.,z,z) for k,x,z in [('a',0,.1),('b',1,.2),('c',251,.1),
                                                      ('d',251.2,.1),('e',1000,.3)]}

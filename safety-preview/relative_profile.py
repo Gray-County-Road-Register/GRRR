@@ -78,6 +78,15 @@ def relation(low, high):
 class Chord:
     """Closed intervals retain both sides at a boundary, including exact touches."""
     def __init__(self, cells):
+        if not cells:
+            raise ValueError('Empty chord')
+        previous = 0.
+        for a,b,lo,hi in cells:
+            if (not finite(a) or not finite(b) or a != previous or b <= a
+                    or ((lo,hi) != (None,None) and
+                        (not finite(lo) or not finite(hi) or lo > hi))):
+                raise ValueError('Invalid or noncontiguous chord')
+            previous = b
         self.cells = cells
         self.starts = [c[0] for c in cells]
         self.ends = [c[1] for c in cells]
@@ -199,17 +208,32 @@ def save(path, obj):
     path.write_text(json.dumps(obj, allow_nan=False, sort_keys=True, separators=(',', ':'))+'\n')
 
 
+def verify_offset(raw, i):
+    from relative_corridor import ZERO_SHA256, endpoints, interval_digest
+    xy = raw['nominalGridEndpoints']
+    digest = interval_digest([s['a'] for s in raw['spans']])
+    head = raw['headers'][0]
+    if (raw.get('lateralOffsetGridM') != i or len(xy) != 2
+            or any(not math.dist(a,b) <= 1e-7 for a,b in zip(xy, endpoints(i)))
+            or not abs(math.dist(*xy)-raw['lengthGridM']) <= 1e-7
+            or raw.get('referenceProfileSHA256') != PROFILE_SHA
+            or raw.get('sourceAIntervalsSHA256') != digest
+            or (i == 0 and digest != ZERO_SHA256)
+            or raw.get('sourceBExamined') is not False or len(raw['assets']) != 1
+            or head.get('shape') != [10012,10012] or head.get('nodata') != '-999999.0'
+            or head.get('units') not in ([None], ['m'], ['metre'], ['meter'])
+            or '26914' not in head.get('crs','')
+            or head['transform'][:2] != [1,0] or head['transform'][3:5] != [0,-1]):
+        raise ValueError('Unexpected grid, source, offset or data digest')
+
+
 def run(source, dest):
     dest.mkdir(parents=True, exist_ok=True)
     reports, eye = {}, {}
     for i in (-4,-2,0,2,4):
         data = (source / f'offset_{i}.json').read_bytes()
         raw = json.loads(data)
-        from relative_corridor import endpoints
-        xy = raw['nominalGridEndpoints']
-        if (raw.get('lateralOffsetGridM') != i or len(xy) != 2
-                or any(not math.dist(a,b) <= 1e-7 for a,b in zip(xy, endpoints(i)))):
-            raise ValueError('Offset or source positions changed')
+        verify_offset(raw, i)
         reports[i] = evaluate(raw)
         eye[i] = evaluate(raw, target=3.5)
         reports[i]['inputSHA256'] = sha256(data).hexdigest()

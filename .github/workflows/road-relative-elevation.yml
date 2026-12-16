@@ -46,7 +46,12 @@ jobs:
         run: |
           python safety-preview/relative_corridor.py "$RUNNER_TEMP/relative/raw"
           python safety-preview/relative_profile.py "$RUNNER_TEMP/relative/raw" "$RUNNER_TEMP/relative/model"
+          python safety-preview/relative_view.py "$RUNNER_TEMP/relative/model" "$RUNNER_TEMP/relative/GRRR-D-Road-Relative-Terrain.html"
+      - name: Sample published pairs in the ten eligible standard tiles
+        run: |
+          python safety-preview/relative_samples.py "$RUNNER_TEMP/project.pdf" "$RUNNER_TEMP/relative/samples.json"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: d-road-relative-evidence
           path: ${{ runner.temp }}/relative/
