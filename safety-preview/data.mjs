@@ -12,7 +12,7 @@ const classes = new Map([
 // Evidence is transient and keyed by object identity, never added to a published point.
 export async function loadCrashes(fetcher = fetch, {evidence, stateOnly = false} = {}) {
   const service = stateOnly ? layer.replace("Accidents/FeatureServer", "Accidents_State/MapServer") : layer;
-  const requested = evidence ? fields + ",ACC_MONTH_NUMBER,ACC_DAY_OF_MONTH,WORK_ZONE_ACCS,STATE_SYSTEM_IND" : fields;
+  const requested = evidence ? fields + ",ACC_MONTH_NUMBER,ACC_DAY_OF_MONTH,ACC_HOUR,WORK_ZONE_ACCS,STATE_SYSTEM_IND" : fields;
   async function query(options) {
     const url = new URL(service + "/query");
     url.search = new URLSearchParams({f: "json", where, ...options});
@@ -77,7 +77,9 @@ export async function loadCrashes(fetcher = fetch, {evidence, stateOnly = false}
               new Date(Date.UTC(point.year,month-1,date)).toISOString().slice(0,10) !== day)
             throw Error("Invalid crash calendar date");
         }
-        evidence.set(point, {day, x, y, state:a.STATE_SYSTEM_IND === "Y", flagged:a.WORK_ZONE_ACCS === 1});
+        const hour = String(a.ACC_HOUR ?? "").trim();
+        const shift = /^([01]?\d|2[0-3])$/.test(hour) ? Math.floor(+hour/6) : null;
+        evidence.set(point, {day, shift, x, y, state:a.STATE_SYSTEM_IND === "Y", flagged:a.WORK_ZONE_ACCS === 1});
       }
       crashes.push(point);
     }

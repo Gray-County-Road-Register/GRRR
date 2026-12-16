@@ -34,6 +34,37 @@ export function period(project, first, through) {
   return {days, before:before < first ? null : before};
 }
 
+// Narrower time and distance filters operate on these categories. Keep the
+// source location, calendar day and hour out of the published release.
+export const radii = [50,100,250,500,1000];
+
+export function makeStudy(state, matched, projects, first, through, us50Line) {
+  const calendar = [], lines = {};
+  for (const i of state) {
+    const {day,shift} = matched.get(i);
+    if (day && day <= through && day >= first) calendar.push([i,+day.slice(5,7),shift ?? null]);
+  }
+  function add(p, line) {
+    const span = period(p,first,through);
+    if (!span) return;
+    const after = day(Date.parse(p.end) + span.days * DAY);
+    const rows = [];
+    for (const [i] of calendar) {
+      const {day:date,x,y} = matched.get(i);
+      const distance = distanceToRoad(line,y,x);
+      const band = radii.find(m=>distance<=m);
+      if (!band) continue;
+      const phase = date < p.start ? (span.before && date >= span.before ? -1 : -2)
+        : date <= p.end ? 0 : date <= after ? 1 : 2;
+      rows.push([i,band,phase]);
+    }
+    lines[p.id] = rows;
+  }
+  for (const p of projects) if (p.during) add(p,{geometry:{type:"MultiLineString",coordinates:p.paths}});
+  if (us50Line) add({id:"us50",start:"2024-07-01",end:"2025-07-06"},us50Line);
+  return {calendar,lines};
+}
+
 export function screen(rows, matched, projects, through) {
   const first = startYear(rows);
   const state = [...matched.keys()].sort((a,b)=>a-b);
@@ -65,6 +96,8 @@ export function screen(rows, matched, projects, through) {
       });
     }
   }
+  const us50Line = highways.us50 && corridor(result,JSON.parse(readFileSync(new URL("../data/gray-roads.geojson",import.meta.url))));
+  highways.study = makeStudy(state,matched,result,first,through,us50Line);
   return highways;
 }
 
@@ -97,7 +130,7 @@ function validDate(s) {
 }
 
 export function validateHighways({highways:h,crashes,asOf}, previous) {
-  only(h,"checkedAt state flagged undated projects" + (h.us50 ? " us50" : ""));
+  only(h,"checkedAt state flagged undated projects study" + (h.us50 ? " us50" : ""));
   const first = startYear(crashes);
   const indices = (list, parent) => {
     if (!Array.isArray(list) || list.some((x,i)=> !Number.isInteger(x) || x < 0 || x >= crashes.length ||
