@@ -257,3 +257,16 @@ header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
 @media(max-width:820px){.overview-sidebar{grid-template-columns:minmax(0,1fr)}.category-overview{grid-column:auto}.recent-feature{grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr)}#explore .workspace{grid-template-columns:1fr}#explore .panel{border-left:0;border-top:1px solid #d8d3c5;padding:.8rem 0 0}#map{height:420px}}
 @media(max-width:699px){.hero-art{aspect-ratio:2400/325;max-height:none;object-fit:contain}.hero-brand-text{background:#eae5d7;color:#273c1d;padding:.45rem .5rem}.hero-brand-text h1{font-size:1.05rem}.hero-brand-text h1 span{display:inline;font-size:inherit;font-style:normal;color:inherit;text-shadow:none;letter-spacing:.04em}.hero-brand-text p{font-size:.77rem}.recent-feature{grid-template-columns:1fr}.category-overview .observation-legend{grid-template-columns:1fr}.anonymous-banner{padding:.8rem}.overview-sidebar{gap:.7rem}header .prairie-nav{gap:.2rem}header .prairie-nav a{padding:.35rem .45rem}}
 @media(max-width:360px){#map{height:350px}}
+/* Keep the map, safety tools and reporting links together as the menu wraps. */
+@media (max-width:94rem) {
+  header .prairie-nav{gap:.25rem}
+  header .prairie-nav a{padding-inline:.45rem;font-size:.9rem}
+}
+@media (max-width:78rem) {
+  header .prairie-nav{display:grid;grid-template-columns:repeat(5,auto);column-gap:clamp(.35rem,2vw,1.75rem);row-gap:.15rem}
+  header .prairie-nav a{white-space:normal;text-align:center;line-height:1.25}
+}
+@media (max-width:46rem) {
+  header .prairie-nav{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.5rem;padding:.35rem .55rem}
+  header .prairie-nav a{justify-content:flex-start;text-align:left;padding-inline:.35rem;font-size:.875rem}
+}
