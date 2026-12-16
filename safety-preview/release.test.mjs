@@ -42,9 +42,15 @@ test("registry and safety map agree by public segment ID", () => {
   assert.deepEqual(records, expected);
 });
 
-test("registry and rebuilt map link to the standalone hypothetical simulator", () => {
+test("registry header links to Road Safety and Simulator, with navigation between them", () => {
   const simulator = read("../safety/simulator/index.html");
-  assert.match(read("../index.html"), /href="safety\/simulator\/"/);
+  const menu = read("../index.html").match(/<header\b[^>]*>[\s\S]*?<nav\b[^>]*aria-label="Main"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(menu, "Registry header must include main navigation");
+  const links = [...menu.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+    .map(([,href,body])=>[href,body.replace(/<[^>]+>/g,"").trim()]);
+  assert.deepEqual(links.filter(([href])=>href.startsWith("safety/")), [
+    ["safety/", "Road Safety"], ["safety/simulator/", "Simulator"]
+  ]);
   assert.match(page, /id="simulator-link" href="simulator\/"/);
   assert.match(simulator, /href="\.\.\/"[^>]*aria-label="Back to the GRRR road safety map"/);
   assert.match(simulator, /Hypothetical corner/);

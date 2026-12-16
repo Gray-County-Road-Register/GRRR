@@ -7,7 +7,7 @@ assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
 assert(theme.includes("radial-gradient")&&theme.includes("--orange:")&&theme.includes("--grass:")&&theme.includes("--yellow:"));
 for(const category of ["surface","drainage","traffic","maintenance","improvement","safety"])assert(theme.includes("[data-category="+category+"]"));
 assert(app.includes("item.dataset.category=r.category"));
-assert(html.includes("style.css?v=20261205ac")&&html.includes('src="grrr-prairie-dashboard-header-hd.jpg?v=20261205ac"'));
+assert(html.includes("style.css?v=20261215nav")&&html.includes('src="grrr-prairie-dashboard-header-hd.jpg?v=20261205ac"'));
 const rgb=h=>h.match(/[0-9a-f]{2}/gi).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
 const lum=h=>rgb(h).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
@@ -21,7 +21,7 @@ let assetBytes=0;for(const name of files){const b=fs.readFileSync(name);assetByt
 assert(assetBytes<200000,"Active header asset exceeds 200 KB");
 assert(html.includes('src="grrr-prairie-dashboard-header-hd.jpg?v=20261205ac"')&&layout.includes('url("grrr-grass.jpg")')&&layout.includes('url("grrr-aggregate.jpg")'));
 assert(layout.includes("header.landscape-header::after{content:none}")&&layout.includes("margin-top:-10px"));
-for(const id of ["stat-roads","stat-observations","stat-photos","nav-map","nav-observations","find-road"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+for(const id of ["stat-roads","stat-observations","stat-photos","nav-map","nav-safety","nav-simulator","nav-observations","find-road"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 assert(!/@import|@font-face|animation:|backdrop-filter:/.test(layout));
 assert(contrast("ffffff","a44a10")>=4.5);
 const {default:vm}=await import("node:vm");
