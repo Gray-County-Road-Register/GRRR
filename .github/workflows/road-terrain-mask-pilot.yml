@@ -1,0 +1,42 @@
+name: Road terrain overlap mask pilot
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/terrain-road-mask-pilot.py'
+      - 'safety-preview/test_road_terrain_mask_pilot.py'
+      - '.github/workflows/road-terrain-mask-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  standard-overlap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - run: python safety-preview/test_road_terrain_mask_pilot.py
+      - name: Freeze bounded two-product road overlap and read masks
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
+          node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
+          python safety-preview/terrain-road-mask-pilot.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/road-mask"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: road-mask-pilot
+          path: |
+            ${{ runner.temp }}/road-mask/
+            ${{ runner.temp }}/catalog.json
+            ${{ runner.temp }}/road-terrain-plan.json
+          retention-days: 7
+          if-no-files-found: error
