@@ -470,7 +470,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <strong id="mowStatus"></strong></div><p id="planNote"></p></div></figcaption>
 </figure>
 <figure>
-<div class="viewbar"><h3>2. Side view along the sight line</h3>
+<div class="viewbar"><h3 id="sectionTitle">2. Side view along the sight line</h3>
 <div class="views" role="group" aria-label="Profile distance">
 <button id="fullView" aria-pressed="true">Full line</button><button id="nearView" aria-pressed="false">First 100 ft</button>
 </div></div>
@@ -1532,6 +1532,10 @@ $("povPlay").addEventListener("click",()=>{
 });
 function footage(active) {
   $("screens").setAttribute("data-replay",String(active));
+  // The summary and side section describe the initial geometry. During
+  // replay only the moving ray and driver pane report current visibility.
+  $("feedback").hidden=active;
+  $("sectionTitle").textContent=active?"2. Side view at the starting positions":"2. Side view along the sight line";
   if(!active) setLarge(false);
   for(const id of ["clocks","timeRow","transport","movieInfo"]) $(id).hidden=!active;
   for(const id of ["demos","stillInfo"]) $(id).hidden=active;
@@ -1674,8 +1678,14 @@ $("play").addEventListener("click",()=>{
 $("endReplay").addEventListener("click",draw);
 $("restart").addEventListener("click",()=>{freeze(0);resume()});
 $("seek").addEventListener("input",()=>freeze(+$("seek").value));
-$("viewSight").addEventListener("click",()=>freeze(film.seen));
-$("moment").addEventListener("click",()=>freeze(film.run.moment));
+function showMoment(time) {
+  freeze(time);
+  // Either jump button can be outside the camera viewport on a short screen.
+  if(!enlarged) $("screens").scrollIntoView?.({block:"nearest"});
+  $("povPane").scrollIntoView?.({block:"nearest"});
+}
+$("viewSight").addEventListener("click",()=>showMoment(film.seen));
+$("moment").addEventListener("click",()=>showMoment(film.run.moment));
 window.addEventListener("pagehide",()=>{if(film) freeze(film.time)});
 window.addEventListener("visibilitychange",()=>{if(document.hidden && film) freeze(film.time)});
 function exampleRun(near) {
