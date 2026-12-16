@@ -75,7 +75,7 @@ jobs:
             printf '%s\n' "$rc" > "$out/$name.exit"
           }
           date -u +%FT%TZ > "$out/retrieved-at.txt"
-          probe object-head --head --max-filesize 1048576 "https://prd-tnm.s3.amazonaws.com/$key"
+          probe object-head --head "https://prd-tnm.s3.amazonaws.com/$key"
           probe object-list --max-filesize 1048576 --get --data-urlencode 'list-type=2' \
             --data-urlencode 'max-keys=2' --data-urlencode "prefix=$key" https://prd-tnm.s3.amazonaws.com/
           probe sciencebase --max-filesize 4194304 \
