@@ -456,3 +456,137 @@ test("playback uses elapsed time, pauses, seeks and cancels on edits",()=>{
   f.otherMph.value="0"; f.otherMph.input();
   assert.equal(f.play.disabled,true);
 });
+
+test("first mutual sight uses both moving positions, including terrain, weeds and fence debris",()=>{
+  const {approach,firstSight,ray}=simulatorModel();
+  const a=approach("car",55,300),b=approach("car",35,250);
+  const field={edge:30,edgeOther:30,crop:10,bank:0};
+  const equalTime=firstSight(field,a,a);
+  assert.ok(Math.abs(equalTime-240/a.v)<1e-6);
+  const skew={...field,edge:35,edgeOther:55};
+  const t=firstSight(skew,a,b);
+  assert.ok(Math.abs(35/(b.feet-b.v*t)+55/(a.feet-a.v*t)-1)<1e-6);
+  assert.equal(ray({...skew,back:a.feet-a.v*t},b.feet-b.v*t).status,"clear");
+  assert.equal(firstSight({...field,crop:0},a,b),0);
+  assert.ok(Math.abs(firstSight({...field,crop:0,bank:5},a,a)-234/a.v)<1e-6);
+  const solar={...field,kind:"solar",edge:100,edgeOther:100,fenceX:80,fenceY:80,crop:15,gap:4};
+  assert.equal(firstSight(solar,a,a),0);
+  for(const extra of [{weeds:4},{debris:4}]) {
+    assert.ok(Math.abs(firstSight({...solar,...extra},a,a)-140/a.v)<1e-6);
+  }
+  const parked=approach("car",0,300);
+  assert.equal(firstSight(field,parked,parked),null);
+  assert.ok(Math.abs(firstSight(field,a,parked)-(300-30/.9)/a.v)<1e-6);
+});
+
+test("first sight captures an opening that closes again before the intersection",()=>{
+  const {approach,firstSight,ray,response,stateAt}=simulatorModel();
+  const p={kind:"solar",bank:-4,edge:162,edgeOther:83,crop:10.25,gap:7,
+    driver:4.8,other:9.3,fenceX:159,fenceY:17,debris:4.5,weeds:7.75};
+  const a=approach("pickup",80,164,.7),b=approach("van",54,789);
+  const visible=t=>ray({...p,back:a.feet-a.v*t},b.feet-b.v*t).status;
+  const seen=firstSight(p,a,b);
+  assert.equal(visible(0),"intercepted");
+  assert.ok(Math.abs(seen-.49537136)<1e-6);
+  assert.equal(visible(seen),"clear");
+  assert.equal(visible(1.2),"intercepted");
+  assert.equal(stateAt(response(a,seen,true),1.2).phase,"Braking");
+});
+
+test("each full response coasts through reaction and lag, brakes to rest and stays there",()=>{
+  const {approach,response,stateAt,positions,encounter,replay}=simulatorModel();
+  const car=approach("car",35,300),stop=response(car,0,true);
+  assert.equal(stop.brakeAt,2.5);
+  assert.equal(stop.eta,null);
+  assert.equal(stateAt(stop,1).phase,"Reacting");
+  assert.equal(stateAt(stop,2.5).v,car.v);
+  assert.ok(Math.abs(stateAt(stop,3.5).v-(car.v-32.174*.30))<1e-9);
+  assert.equal(stateAt(stop,stop.stopAt+200).v,0);
+  assert.ok(Math.abs(positions(stop,car,20).y-(300-car.stop))<1e-9);
+  const air=response(approach("semi",45,600,1.2),.8,true);
+  assert.equal(air.brakeAt,2.5);
+  assert.equal(stateAt(air,.7).phase,"View blocked");
+  assert.equal(stateAt(air,2.25).phase,"Brake lag");
+  assert.equal(stateAt(air,2.6).phase,"Braking");
+  assert.equal(stateAt(response(car,null,true),10).v,car.v);
+  assert.equal(stateAt(response(car,0,false),10).v,car.v);
+  assert.equal(replay(car,car).outcome,"collision");
+  assert.equal(replay(stop,car).outcome,"miss");
+  assert.ok(replay(stop,stop).end>=stop.stopAt);
+  assert.equal(encounter(stop,car).impact,null);
+  const fast=approach("car",40,300),slower=response(fast,0,true);
+  assert.equal(replay(slower,fast).outcome,"near");
+  assert.equal(replay(fast,slower).outcome,"near");
+  assert.equal(replay(slower,slower).outcome,"collision");
+  assert.ok(Math.abs(stateAt(slower,slower.eta).back)<1e-7);
+  for(const secs of [NaN,-1,5.1]) assert.throws(()=>approach("car",55,300,secs));
+});
+
+test("a vehicle stopped on a boundary still occupies the other path",()=>{
+  const {approach,response,encounter,replay}=simulatorModel();
+  const d=approach("car",35,300).stop;
+  const late=approach("car",15,500);
+  for(const extra of [9,0,-12]) {
+    const stopped=response(approach("car",35,d+extra),0,true);
+    assert.ok(stopped.stopAt<late.eta);
+    assert.equal(encounter(stopped,late).impact,(500-9)/late.v);
+    assert.equal(replay(stopped,late).outcome,"collision");
+  }
+  for(const extra of [9.01,-12.01]) {
+    const clear=response(approach("car",35,d+extra),0,true);
+    assert.equal(encounter(clear,late).impact,null);
+    assert.ok(Number.isFinite(replay(clear,late).end));
+  }
+});
+
+test("both independent braking settings update the replay, arrival, baseline and reset",()=>{
+  const {fields:f,parts,step,pending}=simulatorUI(read("../safety/simulator/index.html"));
+  const select=(id,value)=>{f[id].value=value;f[id].change()};
+  f.rate.value="1";
+  f.solarMode.click();
+  select("driverBrake","full");
+  f.hitDemo.click();
+  assert.match(f.sightTime.textContent,/1\.74 s/);
+  assert.match(f.driverRange.textContent,/Contact before slowing/);
+  assert.match(f.phaseA.textContent,/View blocked · 1\.74 s/);
+  assert.equal(parts.visibleRay.visibility,"hidden");
+  f.viewSight.click();
+  assert.equal(pending(),0);
+  assert.equal(parts.visibleRay.visibility,"visible");
+  assert.match(f.phaseA.textContent,/Reacting · 2\.50 s/);
+  assert.equal(f.phaseB.textContent,"No braking");
+  f.endReplay.click();
+  f.reset.click();
+  f.bare.click();
+  f.equal.click();
+  for(const id of ["driverMph","otherMph"]) { f[id].value="35";f[id].input() }
+  select("otherBrake","full");
+  assert.match(f.impact.textContent,/No overlap/);
+  assert.match(f.comparison.textContent,/contact at/);
+  assert.equal(f.otherArrival.textContent,"Stops");
+  f.play.click();
+  step(3500);
+  assert.equal(f.phaseB.textContent,"Braking");
+  assert.equal(parts.rigBLights.visibility,"visible");
+  assert.equal(parts.rigALights.visibility,"hidden");
+  assert.match(f.clockB.textContent,/28 mph/);
+  assert.match(f.clockA.textContent,/35 mph/);
+  select("driverBrake","full");
+  assert.equal(pending(),0);
+  f.play.click();
+  step(12000);
+  assert.equal(f.phaseA.textContent,"Stopped");
+  assert.equal(f.phaseB.textContent,"Stopped");
+  assert.equal(parts.contact.visibility,"hidden");
+  f.driverReaction.validity={valid:true};
+  f.driverReaction.value="1.2";
+  f.driverReaction.input();
+  select("otherBrake","none");
+  f.swap.click();
+  assert.equal(f.otherBrake.value,"full");
+  assert.equal(+f.otherReaction.value,1.2);
+  f.reset.click();
+  assert.equal(f.otherBrake.value,"none");
+  assert.equal(+f.otherReaction.value,2.5);
+  assert.equal(f.comparison.hidden,true);
+});
