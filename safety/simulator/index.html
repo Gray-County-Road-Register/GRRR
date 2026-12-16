@@ -195,7 +195,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 #movieBar #play:hover{background:#084535}
 #play:disabled{opacity:.65;cursor:default}
 #demos{color:var(--muted);font-size:13px}
-#stage{position:relative;scroll-margin-block:102px 64px}
+#stage{position:relative;scroll-margin-block:156px 64px}
 #clocks,#timeRow{position:absolute;inset-inline:0;background:#0e302eef;color:white;font-variant-numeric:tabular-nums}
 #clocks{top:0;border-radius:9px 9px 0 0;font-size:13px;line-height:1.35;padding:7px 10px;flex-wrap:nowrap}
 #clocks span{border-left:4px solid #62d9fa;padding-left:8px}
@@ -222,6 +222,22 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
  #clocks b{font-size:12px}
  #movieResult{font-size:13px}
 }
+/* Driver response and the moving sight line */
+.response{display:grid;grid-template-columns:minmax(0,1fr) 103px;gap:8px;margin:5px 0 8px}
+.response label{font-size:12px;font-weight:650;color:#35584e;display:block}
+.response select,.response input{display:block;width:100%;border:1px solid #b9cec2;border-radius:7px;background:white;padding:6px 7px;font-size:14px;min-height:36px;color:#18463b;font-weight:600;margin-top:3px}
+.response select[data-full=true]{background:#e0f1e8;border-color:#478975}
+#sightBar{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#e9f2f8;border-left:4px solid #16578a;color:#184568;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:9px}
+#sightBar b{font-size:14px}
+#sightBar span{display:block;font-variant-numeric:tabular-nums}
+#viewSight{font-size:13px}
+#comparison{font-size:13px;margin-top:6px;padding-top:6px;border-top:1px solid #ffffff52}
+#clocks em{display:block;color:#fff0ad;font-style:normal;font-size:12px}
+#clocks em[data-phase=Braking]{font-weight:800;color:#ffca84}
+#movieResult strong{font-variant-numeric:tabular-nums}
+@media(max-width:960px){.response{grid-template-columns:minmax(0,1fr) 91px;gap:5px}}
+@media(max-width:600px){.response{grid-template-columns:1fr;gap:6px}.response select,.response input{font-size:13px;padding-inline:4px}.response input{font-size:16px}}
+@media(max-width:355px){.response select{font-size:12px;padding-inline:1px}.response label{font-size:11px}.response{grid-template-columns:minmax(0,1fr)}}
 </style></head>
 <body><main>
 <!-- Generated illustrations. Keep the original bitmaps in one place so moving a slider
@@ -257,12 +273,16 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <aside id="inputs">
 <div id="basicPanel">
 <div class="row"><h2>Approaching vehicles</h2><button id="swap" aria-label="Swap vehicles, eye heights and speeds">⇄ Swap</button></div>
-<p class="help" id="speedHelp">Set either speed to 0 to stop. Each scene remembers its own starting distances.</p>
+<p class="help" id="speedHelp">Full braking starts after the drivers can see each other and the selected reaction time has passed. Set speed to 0 to park.</p>
 <div id="vehicles"><section class="driverBox" aria-label="Your vehicle">
 <div class="driverTop"><label for="driverType">Your vehicle</label><span id="driverPosition"></span></div>
 <div class="carControls"><select id="driverType"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select>
 <div class="value"><input type="number" id="driverMphValue" min="0" max="85" step="1" value="55" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
 <input type="range" id="driverMph" min="0" max="85" step="1" value="55" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp">
+<div class="response">
+<label>Braking<select id="driverBrake" aria-label="Your braking" aria-describedby="speedHelp"><option value="none">No braking</option><option value="full">Full braking</option></select></label>
+<label>Reaction (s)<input type="number" id="driverReaction" aria-label="Your reaction time in seconds" min="0" max="5" step=".1" value="2.5"></label>
+</div>
 <div class="driveStats"><span>To crossing<strong id="driverArrival"></strong></span><span>Gravel stop<strong id="driverStop"></strong></span></div>
 <p class="stopInfo" id="driverRange"></p>
 </section><section class="driverBox" aria-label="Other vehicle">
@@ -270,6 +290,10 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <div class="carControls"><select id="otherType"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select>
 <div class="value"><input type="number" id="otherMphValue" min="0" max="85" step="1" value="55" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
 <input type="range" id="otherMph" min="0" max="85" step="1" value="55" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp">
+<div class="response">
+<label>Braking<select id="otherBrake" aria-label="Other driver’s braking" aria-describedby="speedHelp"><option value="none">No braking</option><option value="full">Full braking</option></select></label>
+<label>Reaction (s)<input type="number" id="otherReaction" aria-label="Other driver’s reaction time in seconds" min="0" max="5" step=".1" value="2.5"></label>
+</div>
 <div class="driveStats"><span>To crossing<strong id="otherArrival"></strong></span><span>Gravel stop<strong id="otherStop"></strong></span></div>
 <p class="stopInfo" id="otherRange"></p>
 </section></div>
@@ -353,8 +377,8 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <p id="range"></p>
 </details>
 </div>
-<div id="impactBox" aria-live="polite"><div class="kicker">Time to impact</div><strong id="impact"></strong><p id="arrivalGap"></p></div>
-<p class="help">Assumes straight travel at constant speeds with no braking. Gravel stops include reaction time on a dry, level road.</p>
+<div id="impactBox" aria-live="polite"><div class="kicker">Time to impact</div><strong id="impact"></strong><p id="arrivalGap"></p><p id="comparison" hidden></p></div>
+<p class="help">Gravel stop is measured from first sight, including reaction time. Buses and semis add 0.5 s of brake lag. Assumes dry, level gravel.</p>
 <button id="equal">Start both 300 ft back</button>
 <div class="mobile"><a id="jump" href="#drawings">See drawings ↓</a></div>
 <button id="toggleSettings">Adjust distances and terrain</button>
@@ -370,21 +394,22 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </div></div>
 <div id="movieBar">
 <button id="play" aria-controls="plan">▶ Play crossing</button>
-<div id="demos"><span>55 mph examples</span><button id="hitDemo" title="Set both vehicles 300 ft back at 55 mph">Collision</button><button id="missDemo" title="Set both speeds to 55 mph and stagger the starts for a 0.20 s gap">Near miss</button></div>
+<div id="demos"><span>55 mph setups</span><button id="hitDemo" title="Set both vehicles 300 ft back at 55 mph">Collision</button><button id="missDemo" title="Set both speeds to 55 mph for a 0.20 s gap before braking">Near miss</button></div>
 <div id="transport" hidden>
 <button id="restart">Restart</button>
 <select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="8">8×</option></select>
 <button id="endReplay">Exit replay</button>
 </div></div>
+<div id="sightBar"><div><b id="sightTime"></b><span id="sightPositions"></span></div><button id="viewSight" hidden>View first sight</button></div>
 <div id="stage">
 <svg class="chart" id="plan" role="img" aria-label="Top view of the road corner"></svg>
-<div id="clocks" hidden><span><small id="nameA"></small><b id="clockA"></b></span><span><small id="nameB"></small><b id="clockB"></b></span></div>
+<div id="clocks" hidden><span><small id="nameA"></small><b id="clockA"></b><em id="phaseA"></em></span><span><small id="nameB"></small><b id="clockB"></b><em id="phaseB"></em></span></div>
 <strong id="finishLabel" hidden></strong>
 <div id="timeRow" hidden><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="Replay time in seconds"><span id="duration"></span></div>
 </div>
 <figcaption>
 <div id="movieInfo" hidden><div id="movieResult"><strong id="outcome" role="status"></strong><button id="moment">View gap</button></div>
-<p id="movieNote">Both speeds stay constant. The camera zooms in. Drag the timeline to pause at any point. A near miss here means a gap of one second or less between one vehicle leaving the other’s path and the second entering. The side view shows the starting positions.</p></div>
+<p id="movieNote">The blue line shows when the drivers can see each other on approach. Red tail lights mark braking. Full braking follows the first clear view, even if the view closes again. Drag the timeline to pause at any point. A near miss here means a gap of one second or less between one vehicle leaving the other’s path and the second entering. The side view shows the starting positions.</p></div>
 <div id="stillInfo"><div id="mowKey"><span><i></i>ROW / mow zone</span> · 30 ft either side of centerline
 <strong id="mowStatus"></strong></div><p id="planNote"></p></div></figcaption>
 </figure>
@@ -398,9 +423,9 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </figure>
 <details class="estimate"><summary>How the timing and gravel stops work</summary>
 <p id="driverBreakdown"></p><p id="otherBreakdown"></p>
-<p>The time to the crossing uses each driver’s eye position. For stopping comparisons the near edge of the crossing lane is one half of the other vehicle’s width from the crossing. The time to impact assumes no braking or steering and uses the first overlap of two rectangular vehicles at right angles. Vehicle dimensions and eye offsets are examples. The still drawing uses enlarged icons. In the replay, the colored outlines show the modeled vehicle dimensions. The camera zooms toward the crossing. Both examples set the speeds to 55 mph and change the starting distances.</p>
-<p>Stopping distance adds reaction travel, brake lag and braking distance. For speed v in ft/s the braking term is v² divided by (2 × 32.174 × friction). We use <a href="https://mutcd.fhwa.dot.gov/pdfs/11th_Editionr1/Chapter2cr1.pdf#page=8">2.5 seconds to react</a> and an example <a href="https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/2005%20CDL%20DRIVER%20MANUAL%20FINAL%20July%202010.pdf#page=73">0.5-second air-brake delay</a> for buses and semis.</p>
-<p>The estimate uses 0.30, the midpoint of the <a href="https://arlweb.msha.gov/readroom/coal%20handbook/PH99-I-4%20Haul%20Road%20Inspection%20Handbook.pdf#page=55">MSHA dry loose-gravel friction range of 0.20–0.40</a>. The short and long estimates vary traction alone. Road grade, moisture, gravel depth, tires, brakes, driver response and loading can change the result considerably. No local stopping tests are assumed.</p></details>
+<p>The time to the crossing uses each driver’s eye position. For stopping comparisons the near edge of the crossing lane is one half of the other vehicle’s width from the crossing. First sight is the earliest unobstructed line between both drivers’ eyes from the selected starting positions. It counts as immediate when clear at the start. Touching an obstruction counts as blocked. The reaction interval starts at first sight and includes the time to notice and respond. In a real crossing, a driver might notice part of the other vehicle earlier or fail to see it in time. No braking keeps the starting speed. Full braking uses a constant deceleration until stopped. Impact occurs when the two rectangular vehicles first touch, with no steering. Vehicle dimensions and eye offsets are examples. The still drawing uses enlarged icons. In the replay, the colored outlines show the modeled vehicle dimensions. The camera zooms toward the crossing. The 55 mph examples set starting distances for a collision or near miss without braking. They keep your braking choices, which can change the outcome.</p>
+<p>Stopping distance adds reaction travel, brake lag and braking distance. For speed v in ft/s the braking term is v² divided by (2 × 32.174 × friction). Each driver starts with the <a href="https://safety.fhwa.dot.gov/speedmgt/ref_mats/fhwasa10001/fhwasa10001.pdf#page=18">2.5-second design assumption</a> for perception and reaction and an example <a href="https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/2005%20CDL%20DRIVER%20MANUAL%20FINAL%20July%202010.pdf#page=73">0.5-second air-brake delay</a> for buses and semis.</p>
+<p>The estimate uses 0.30, the midpoint of the <a href="https://www.compliancetrainingonline.com/sites/cto/files/2026-01/MSHA_PH99-I-4.pdf#page=55">MSHA dry loose-gravel friction range of 0.20–0.40</a>. The short and long estimates vary traction alone. Road grade, moisture, gravel depth, tires, brakes, driver response and loading can change the result considerably. No local stopping tests are assumed.</p></details>
 <div id="demo"><h3 id="demoTitle">Try the same crop at two elevations</h3>
 <p class="help" id="demoText">Start with a 4 ft crop on level ground. Lower the field 2 ft and watch the crop tops drop below the blue line.</p>
 <div class="badges"><button id="flatDemo">Level field · 4 ft crop</button><button id="lowDemo">Lower field · 4 ft crop</button></div></div>
@@ -445,22 +470,55 @@ const sight = (() => {
     car:[15,6,6,0],suv:[16,6.5,6,0],pickup:[20,7,7,0],van:[19,7,5,0],
     bus:[40,8.5,3,.5],semi:[70,8.5,7,.5],tractor:[16,8,9,0],custom:[15,6,6,0]
   };
-  function approach(type,mph,feet) {
+  const grip=.30,decel=32.174*grip;
+  function approach(type,mph,feet,reactionSec=2.5) {
+    if(!Number.isFinite(reactionSec) || reactionSec<0 || reactionSec>5) throw Error("Invalid reaction time");
     if (!Object.hasOwn(sizes,type) || !Number.isFinite(mph) || mph<0 || mph>85 ||
         !Number.isFinite(feet) || feet<0) throw Error("Invalid vehicle approach");
     const [length,width,nose,lag]=sizes[type];
-    const v=mph*5280/3600, reaction=v*2.5, delay=v*lag;
+    const v=mph*5280/3600, reaction=v*reactionSec, delay=v*lag;
     const brake=mu=>v*v/(2*32.174*mu);
     const stop=mu=>reaction+delay+brake(mu);
     return {type,mph,feet,length,width,nose,lag,v,eta:v?feet/v:null,
-      reaction,delay,braking:brake(.30),stop:stop(.30),short:stop(.40),long:stop(.20)};
+      reactionSec,reaction,delay,braking:brake(grip),stop:stop(grip),short:stop(.40),long:stop(.20)};
   }
-  // Each rectangle occupies the other vehicle's path during this interval.
+  // All times start at the chosen positions. A clear ray starts both
+  // reaction clocks. A later obstruction does not cancel a response.
+  function response(car,seen,full) {
+    if(!full || !car.v || seen===null) return {...car,seen,full};
+    const brakeAt=seen+car.reactionSec+car.lag;
+    const next={...car,seen,full,brakeAt,stopAt:brakeAt+car.v/decel,
+      travel:seen*car.v+car.stop};
+    next.eta=reach(next,car.feet);
+    return next;
+  }
+  function stateAt(car,t) {
+    const dt=car.brakeAt==null?0:Math.max(0,t-car.brakeAt);
+    const stopped=!car.v || (car.stopAt!=null && t>=car.stopAt);
+    const v=stopped?0:Math.max(0,car.v-decel*dt);
+    const travel=stopped?(car.travel??0):car.v*t-.5*decel*dt*dt;
+    const phase=stopped?"Stopped":!car.full?"No braking":
+      car.seen===null || t<car.seen?"View blocked":
+      t<car.seen+car.reactionSec?"Reacting":t<car.brakeAt?"Brake lag":"Braking";
+    return {back:car.feet-travel,v,mph:v*3600/5280,phase};
+  }
+  // Invert distance along the path. A stopped rectangle remains where
+  // it came to rest, including when it is still occupying the crossing.
+  function reach(car,d) {
+    if(d<=0) return 0;
+    if(!car.v) return null;
+    if(car.brakeAt==null || d<=car.v*car.brakeAt) return d/car.v;
+    if(d>car.travel+1e-9) return null;
+    if(d>=car.travel-1e-9) return car.stopAt;
+    const extra=d-car.v*car.brakeAt;
+    return car.brakeAt+2*extra/(car.v+Math.sqrt(Math.max(0,car.v*car.v-2*decel*extra)));
+  }
   function interval(car,cross) {
-    const entry=car.feet-car.nose-cross.width/2;
+    const entry=reach(car,car.feet-car.nose-cross.width/2);
+    if(entry===null) return null;
     const exit=car.feet+car.length-car.nose+cross.width/2;
-    if (!car.v) return entry<=0 && exit>=0?[0,Infinity]:null;
-    return [Math.max(0,entry/car.v),exit/car.v];
+    const stays=car.travel!=null && car.travel<=exit+1e-9;
+    return [entry,stays?Infinity:reach(car,exit)??Infinity];
   }
   // Impact requires overlap on both axes at the same instant.
   function encounter(a,b) {
@@ -476,7 +534,10 @@ const sight = (() => {
   function replay(a,b) {
     const {impact,separation}=encounter(a,b);
     const speed=Math.max(a.v,b.v);
-    const clearAt=(car,cross)=>car.v?interval(car,cross)[1]:0;
+    const clearAt=(car,cross)=>{
+      const exit=interval(car,cross)?.[1];
+      return Number.isFinite(exit)?exit:(car.stopAt??0);
+    };
     const lastExit=Math.max(clearAt(a,b),clearAt(b,a));
     const end=impact??(speed?lastExit+Math.min(.16,10/speed):0);
     const near=impact===null && separation!==null && separation<=1+1e-9;
@@ -486,11 +547,78 @@ const sight = (() => {
     return {end,moment,outcome,separation};
   }
   function positions(a,b,time) {
-    const y=a.feet-a.v*time,x=b.feet-b.v*time;
+    const y=stateAt(a,time).back,x=stateAt(b,time).back;
     // The center of the shared edge (or overlap when already in contact).
     const cx=(Math.max(-a.width/2,x-b.nose)+Math.min(a.width/2,x-b.nose+b.length))/2;
     const cy=(Math.max(-b.width/2,y-a.nose)+Math.min(b.width/2,y-a.nose+a.length))/2;
     return {x,y,cx,cy};
+  }
+  // Both drivers coast up to the first open eye-to-eye ray. Find every
+  // possible change of visibility, including a brief view UNDER a panel.
+  // Until then x and y are linear in normalized time. Every profile knot
+  // u=N/D has linear N,D. Exchanging knot order or crossing a surface at a
+  // knot therefore gives a quadratic after clearing the denominators.
+  function firstSight(p,a,b) {
+    const g=geometry({...p,back:a.feet},b.feet);
+    const horizon=Math.min(a.eta??Infinity,b.eta??Infinity,encounter(a,b).impact??Infinity);
+    const visible=t=>{
+      const y=a.feet-a.v*t,x=b.feet-b.v*t;
+      return y<=0 || x<=0 || ray({...p,back:y},x).status==="clear";
+    };
+    if(visible(0)) return 0;
+    if(!Number.isFinite(horizon) || !horizon) return null;
+    const cuts=new Set([0,1]);
+    const add=t=>{if(t>0 && t<1) cuts.add(t)};
+    function roots(f) {
+      const c=f(0),delta=f(1)-c;
+      const m=2*delta-4*(f(.5)-c),k=delta-m;
+      if(Math.abs(m)<1e-13*Math.abs(k)) {add(-c/k);return}
+      if(!m) return;
+      const disc=k*k-4*m*c;
+      if(disc<0) return;
+      const q=-.5*(k+(k<0?-1:1)*Math.sqrt(disc));
+      add(q/m);
+      if(q) add(c/q);
+    }
+    const x=t=>b.feet-b.v*horizon*t, y=t=>a.feet-a.v*horizon*t;
+    const knots=[t=>[0,1],t=>[1,1],t=>[y(t),x(t)+y(t)]];
+    for(const d of new Set([toe,toe+run,g.edge,g.fenceX])) knots.push(t=>[d,x(t)]);
+    for(const d of new Set([toe,toe+run,g.edgeOther,g.fenceY])) knots.push(t=>[y(t)-d,y(t)]);
+    const heights=new Set([0,g.crop,g.gap,g.weeds,g.debris]);
+    for(let i=0;i<knots.length;i++) {
+      const knot=knots[i];
+      for(let j=0;j<i;j++) roots(t=>{
+        const [n,d]=knot(t),[u,v]=knots[j](t);
+        return n*v-u*d;
+      });
+      // The ray and each obstacle band are linear between neighboring
+      // knots. Test both slopes and flats, then let profile discard roots
+      // outside the actual obstacle, fence or terrain segment.
+      for(const h of heights) {
+        const above=(n,d)=>(g.driver-h)*d+(g.other-g.driver)*n;
+        roots(t=>above(...knot(t)));
+        if(!g.bank) continue;
+        roots(t=>{const [n,d]=knot(t);return above(n,d)-g.bank*d});
+        for(const axis of [x,y]) roots(t=>{
+          const [n,d]=knot(t),depth=(axis===x?n:d-n)*axis(t);
+          return run*above(n,d)-g.bank*(depth-toe*d);
+        });
+      }
+    }
+    const times=[...cuts].sort((l,r)=>l-r);
+    let blocked=0;
+    for(let i=1;i<times.length;i++) {
+      let open=horizon*(times[i-1]+times[i])/2;
+      if(!visible(open)) {blocked=open;continue}
+      // Grazing still counts as blocked. Return a point just inside the
+      // first open interval rather than rounding down to the tangent.
+      while(open-blocked>1e-8) {
+        const mid=(open+blocked)/2;
+        if(visible(mid)) open=mid; else blocked=mid;
+      }
+      return open;
+    }
+    return null;
   }
   function footprint(back,station,x,y) {
     const enter=station>0?x/station:Infinity, leave=1-y/back;
@@ -692,7 +820,7 @@ const sight = (() => {
     }
     return result.seasonal ? [bounds.minDays,bounds.maxDays] : [0,0];
   }
-  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,encounter,replay,positions};
+  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,firstSight,response,stateAt,encounter,replay,positions};
 })();
 </script>
 <script>
@@ -703,6 +831,7 @@ const solarDefaults={bank:0,crop:15,edge:80,edgeOther:80,back:300,distance:300,
   fenceX:80,fenceY:80,weeds:1.5,debris:2};
 const cropDefaults={...defaults,distance:610};
 const controls=Object.keys(solarDefaults);
+const reactions={driver:2.5,other:2.5};
 const speeds=["driverMph","otherMph"];
 let scenes={crop:{...cropDefaults},solar:{...solarDefaults}};
 let advanced=false;
@@ -807,35 +936,60 @@ function roads(w,h,x0,y0,roadWidth) {
 const seconds=t=>t===null?"Stopped":t.toFixed(2)+" s";
 const gapTime=t=>t>0 && t<.005?"<0.01 s":seconds(t);
 const feetRounded=n=>Math.round(n)+" ft";
+const arrival=car=>car.eta!==null?seconds(car.eta):car.v?"Stops":"Stopped";
+const liveSpeed=(car,t)=>Math.round(sight.stateAt(car,t).mph)+" mph";
 function traffic(p) {
-  const a=sight.approach(drivers.driver.type,+$("driverMph").value,p.back);
-  const b=sight.approach(drivers.other.type,+$("otherMph").value,p.distance);
-  const event=sight.encounter(a,b);
+  const moving=(id,feet)=>sight.approach(drivers[id].type,+$(id+"Mph").value,feet,reactions[id]);
+  const startA=moving("driver",p.back),startB=moving("other",p.distance);
+  const seen=sight.firstSight(p,startA,startB);
+  const a=sight.response(startA,seen,$("driverBrake").value==="full");
+  const b=sight.response(startB,seen,$("otherBrake").value==="full");
+  const event=sight.encounter(a,b),hit=event.impact;
+  const base=sight.encounter(startA,startB);
+  $("sightTime").textContent=seen===null?"No clear view before "+(hit===null?"the replay ends":"contact"):
+    seen===0?"First sight at the start · 0.00 s":"First sight at "+seconds(seen);
+  $("sightPositions").textContent=seen===null?"Neither driver gets a visual cue.":
+    "You "+ft(a.feet-a.v*seen)+" back · Other "+ft(b.feet-b.v*seen)+" back"+
+    (hit===null?"":" · "+seconds(hit-seen)+" to contact");
   for(const [id,car,cross] of [["driver",a,b],["other",b,a]]) {
     const name=vehicleTypes[car.type][0];
+    $(id+"Brake").setAttribute("data-full",String(car.full));
     $(id+"Position").textContent=ft(car.feet)+" back";
-    $(id+"Arrival").textContent=seconds(car.eta);
+    $(id+"Arrival").textContent=arrival(car);
     $(id+"Stop").textContent=feetRounded(car.stop);
-    const margin=car.feet-car.nose-cross.width/2-car.stop;
-    const delta=Math.abs(margin)<.5?"At the crossing lane":feetRounded(Math.abs(margin))+
-      (margin>=0?" short of the crossing lane":" past the near edge of the crossing lane");
-    $(id+"Range").textContent=car.v?"Range "+Math.round(car.short)+"–"+feetRounded(car.long)+
-      ". "+delta+" if reacting now.":"Already stopped. No braking distance.";
+    const margin=car.feet-car.nose-cross.width/2-(car.travel??car.stop);
+    const delta=Math.abs(margin)<.005?"at the near edge":ft(Math.abs(margin))+
+      (margin>0?" short of the other path":" beyond the near edge");
+    const range="Range "+Math.round(car.short)+"–"+feetRounded(car.long)+". ";
+    let note;
+    if(!car.v) note="Already stopped.";
+    else if(!car.full) note=range+"Speed stays constant.";
+    else if(seen===null) note="No visual cue to brake.";
+    else if(hit!==null && hit<=car.brakeAt) note="Contact before slowing. Needs "+seconds(car.reactionSec+car.lag)+" after first sight.";
+    else if(hit!==null) note="Braking at "+seconds(car.brakeAt)+" · "+liveSpeed(car,hit)+" at contact.";
+    else if(car.brakeAt>=((car.feet+car.length-car.nose+cross.width/2)/car.v)) note="Clears the crossing before slowing.";
+    else note="Braking at "+seconds(car.brakeAt)+". Stops "+delta+".";
+    $(id+"Range").textContent=note;
     $(id+"Breakdown").textContent=(id==="driver"?"You":"Other driver")+" · "+name+" at "+car.mph+
-      " mph. "+ft(car.reaction)+" reaction + "+ft(car.delay)+" brake lag + "+ft(car.braking)+
-      " braking ≈ "+feetRounded(car.stop)+". Modeled size "+ft(car.length)+" × "+ft(car.width)+
-      ", eyes "+ft(car.nose)+" behind the front.";
+      " mph. "+(seen===null?"No clear view. ":ft(car.v*seen)+" before first sight. ")+
+      "Potential stop from sight · "+ft(car.reaction)+" reaction ("+seconds(car.reactionSec)+") + "+ft(car.delay)+
+      " brake lag + "+ft(car.braking)+" braking ≈ "+feetRounded(car.stop)+". "+range+
+      "Modeled size "+ft(car.length)+" × "+ft(car.width)+", eyes "+ft(car.nose)+" behind the front.";
   }
-  $("impactBox").setAttribute("data-hit",String(event.impact!==null));
-  $("impact").textContent=event.impact===null?"No overlap predicted":
-    event.impact===0?"Already overlapping":seconds(event.impact)+" to first contact";
+  $("impactBox").setAttribute("data-hit",String(hit!==null));
+  $("impact").textContent=hit===null?"No overlap predicted":hit===0?"Already overlapping":seconds(hit)+" to first contact";
   const first=a.eta<b.eta?"You arrive":"The other driver arrives";
-  $("arrivalGap").textContent=event.difference===null?
-    (a.v||b.v?"One vehicle is stopped.":"Both vehicles are stopped."):
-    event.difference<.005?"Both drivers reach the crossing together.":
-    first+" "+seconds(event.difference)+" earlier."+
-    (event.impact===null && event.separation!==null?" Clearance between vehicles is "+gapTime(event.separation)+".":"");
-  return {a,b,event};
+  const gap=hit===null && event.separation!==null?" Clearance between vehicles is "+gapTime(event.separation)+".":"";
+  const arrivalNote=event.difference===null?
+    (!a.v && !b.v?"Both vehicles are stopped.":a.eta===null && b.eta===null?"Neither driver reaches the center.":
+      (a.eta===null?"Your vehicle":"The other vehicle")+" stays short of the center."):
+    event.difference<.005?"Both drivers reach the crossing together.":first+" "+seconds(event.difference)+" earlier.";
+  $("arrivalGap").textContent=hit!==null && (a.full || b.full)?
+    "At contact · You "+liveSpeed(a,hit)+" · Other "+liveSpeed(b,hit):arrivalNote+gap;
+  $("comparison").hidden=!a.full && !b.full;
+  $("comparison").textContent="Without braking · "+(base.impact!==null?
+    "contact at "+seconds(base.impact):base.separation!==null?gapTime(base.separation)+" gap":"no contact");
+  return {a,b,event,seen};
 }
 function landscape(p,w,h,x0,y0,scale,roadWidth) {
   const solar=p.kind==="solar",xCrop=x0+p.edge*scale,yCrop=y0+p.edgeOther*scale;
@@ -892,6 +1046,7 @@ function footage(active) {
   for(const id of ["clocks","timeRow","transport","movieInfo"]) $(id).hidden=!active;
   for(const id of ["demos","stillInfo"]) $(id).hidden=active;
   $("finishLabel").hidden=true;
+  $("viewSight").hidden=!active || snapshot.seen===null;
 }
 function halt() {
   if(film?.frame!=null) cancelAnimationFrame(film.frame);
@@ -912,13 +1067,16 @@ function rig(id,car,colour) {
   return '<g class="rig" id="'+id+'">'+
     texture(car.type==="custom"?"car":car.type,-car.width/2,-car.nose,car.width,car.length)+
     rect(-car.width/2,-car.nose,car.width,car.length,"none",0,'stroke="'+colour+'"')+
+    '<g id="'+id+'Lights" visibility="hidden">'+[-1,1].map(side=>
+      dot(side*car.width*.34,car.length-car.nose-.65,.92,"#59130e")+
+      dot(side*car.width*.34,car.length-car.nose-.65,.66,"#ff3923")).join("")+'</g>'+
     '<path id="'+id+'Tail" fill="'+colour+'" d="M-7 6 0 0 7 6 7 10 0 5 -7 10Z"/></g>';
 }
 function renderStage() {
   const {p,a,b}=film;
   const width=Math.max(250,$("plan").clientWidth||680),height=400;
   const close=Math.min(width,height)/103;
-  const spaceX=width/2-21,spaceY=height/2-72;
+  const spaceX=width/2-21,spaceY=height/2-87;
   // Ease into the crossing as the trailing ends approach. A parked vehicle
   // well outside the crossing must not hold the camera at a distant zoom.
   function zoom(x,y) {
@@ -934,6 +1092,7 @@ function renderStage() {
   el.innerHTML=landscape(p,ox*2,oy*2,ox,oy,1,17)+
     '<g transform="translate('+ox+' '+oy+')">'+
     rect(-a.width/2,-b.width/2,a.width,b.width,"#fffc",0,'fill-opacity=".28" stroke="white" stroke-dasharray="2 1" stroke-width=".4"')+
+    '<line id="visibleRay" stroke="#004994" stroke-width="2.5" vector-effect="non-scaling-stroke"/>'+
     rig("rigA",a,"#62d9fa")+rig("rigB",b,"#ffbe50")+
     '<g id="contact">'+'<circle r="9" fill="none" stroke="white" stroke-width="4"/>'+
     '<circle r="9" fill="none" stroke="#c53610" stroke-width="2.5"/>'+dot(0,0,2.5,"#f14315")+'</g></g>';
@@ -946,12 +1105,26 @@ function paintFrame(time) {
   const s=zoom(x,y),w=width/s,h=height/s;
   $("plan").setAttribute("viewBox",[ox-w/2,oy-h/2,w,h].join(" "));
   const done=t>=run.end;
+  const clear=film.seen!==null && t>=film.seen && x>0 && y>0 &&
+    sight.ray({...film.p,back:y},x).status==="clear";
+  const ray=$("visibleRay");
+  ray.setAttribute("visibility",clear?"visible":"hidden");
+  if(clear) {
+    ray.setAttribute("y1",y);
+    ray.setAttribute("x2",x);
+  }
   for(const [key,car,dx,dy,angle] of [["A",a,0,y,0],["B",b,x,0,-90]]) {
     const id="rig"+key;
     $(id).setAttribute("transform","translate("+dx+" "+dy+") rotate("+angle+")");
     $(id+"Tail").setAttribute("transform","translate(0 "+(car.length-car.nose+3/s)+") scale("+1/s+")");
-    const left=car.eta===null?"Stopped":t>car.eta?"Passed":seconds(car.eta-t);
-    $("clock"+key).textContent=car.mph+" mph · "+left;
+    const {mph,phase}=sight.stateAt(car,t);
+    $(id+"Lights").setAttribute("visibility",car.brakeAt!=null && t>=car.brakeAt?"visible":"hidden");
+    const left=car.eta===null?(mph?"Will stop":feetRounded(dx+dy)+" back"):t>car.eta?"Passed":seconds(car.eta-t);
+    $("clock"+key).textContent=Math.round(mph)+" mph · "+left;
+    const countdown=phase==="Reacting"?car.seen+car.reactionSec:
+      phase==="Brake lag"?car.brakeAt:phase==="View blocked"?car.seen:null;
+    $("phase"+key).textContent=countdown==null?phase:phase+" · "+seconds(countdown-t);
+    $("phase"+key).setAttribute("data-phase",phase);
   }
   $("contact").setAttribute("visibility",done && run.outcome==="collision"?"visible":"hidden");
   if(done) $("contact").setAttribute("transform","translate("+cx+" "+cy+") scale("+1/s+")");
@@ -1010,6 +1183,7 @@ $("play").addEventListener("click",()=>{
 $("endReplay").addEventListener("click",draw);
 $("restart").addEventListener("click",()=>{freeze(0);resume()});
 $("seek").addEventListener("input",()=>freeze(+$("seek").value));
+$("viewSight").addEventListener("click",()=>freeze(film.seen));
 $("moment").addEventListener("click",()=>freeze(film.run.moment));
 window.addEventListener("pagehide",()=>{if(film) freeze(film.time)});
 window.addEventListener("visibilitychange",()=>{if(document.hidden && film) freeze(film.time)});
@@ -1033,7 +1207,7 @@ function plan(p,r,section,{a,b,event}) {
   $("bothView").setAttribute("aria-pressed",String(!cornerDetail));
   const note="C = "+ft(p.edge)+" from your road. E = "+ft(p.edgeOther)+" from the other road. D is your distance back.";
   const description=vehicleTypes[drivers.driver.type][0]+" at "+ft(p.back)+" back. The other vehicle is "+ft(T)+" from the crossing. "+note;
-  const clock=car=>car.mph+" mph · "+seconds(car.eta);
+  const clock=car=>car.mph+" mph · "+arrival(car);
   let exitOffscreen=false;
   chart("plan",cornerDetail?400:370,description+" You "+clock(a)+". Other "+clock(b)+"."+(solar?"":" Hatching marks the 60 ft right-of-way."),(w,h)=>{
     // One scale in feet for BOTH roads. Zoom by clipping, never by stretching an axis.
@@ -1492,10 +1666,16 @@ for(const who of ["driver","other"]) {
     showDriver(who);
     draw();
   });
+  $(who+"Brake").addEventListener("change",draw);
+  numeric(who+"Reaction",()=>reactions[who],v=>{reactions[who]=v});
   numeric(who+"Eye",()=>drivers[who].height,v=>{drivers[who].height=v});
 }
 $("swap").addEventListener("click",()=>{
   [drivers.driver,drivers.other]=[drivers.other,drivers.driver];
+  [reactions.driver,reactions.other]=[reactions.other,reactions.driver];
+  $("driverReaction").value=reactions.driver;
+  $("otherReaction").value=reactions.other;
+  [$("driverBrake").value,$("otherBrake").value]=[$("otherBrake").value,$("driverBrake").value];
   const old=$("driverMph").value;
   setValue("driverMph",$("otherMph").value);
   setValue("otherMph",old);
@@ -1515,6 +1695,10 @@ $("lowDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15,4):loa
 $("reset").addEventListener("click",()=>{
   cornerDetail=true; nearProfile=false;
   $("rate").value="1";
+  for(const id of ["driver","other"]) {
+    $(id+"Brake").value="none";
+    $(id+"Reaction").value=reactions[id]=2.5;
+  }
   $("year").value="2024";
   kind="crop"; gap=0; $("gapValue").value="0";
   scenes={crop:{...cropDefaults},solar:{...solarDefaults}};
