@@ -10,6 +10,9 @@ from pathlib import Path
 
 import rasterio
 from rasterio.crs import CRS
+from rasterio.io import MemoryFile
+from rasterio.transform import from_origin
+import numpy as np
 from pyproj import network
 
 ROOT = Path(__file__).resolve().parent
@@ -97,6 +100,28 @@ def targets(prior):
     return selected
 
 
+def grid_relation(old, ds):
+    """Same horizontal CRS and standard grid required; origin offset is evidence.
+
+    Independently traverse the candidate's native pixels along the same XY ray.
+    A fractional offset prohibits cell-to-cell comparison or mosaicking, not
+    a candidate-only mask diagnostic. Never resample or combine elevations.
+    """
+    header = batch["mask"]["header"](ds)
+    if ds.crs != CRS.from_wkt(old["crs"]):
+        raise ValueError("Different horizontal CRS")
+    col, row = ~ds.transform * (old["transform"][2], old["transform"][5])
+    if not all(math.isfinite(v) for v in (col, row)):
+        raise ValueError("Nonfinite grid offset")
+    residual = [v-round(v) for v in (col, row)]
+    return {"priorHeader": old, "candidateHeader": header,
+            "priorOriginInCandidatePixels": [col, row],
+            "fractionalPixelOffset": residual,
+            "sameLattice": all(abs(v) <= EPS for v in residual),
+            "nativeGridSupportOnly": True, "mosaicAuthorized": False,
+            "cellComparisonAuthorized": False}
+
+
 def main(prior_path, out):
     network.set_network_enabled(False)
     raw = prior_path.read_bytes()
@@ -113,13 +138,12 @@ def main(prior_path, out):
         if asset["bytes"] != SIZE:
             raise ValueError("Adjacent source differs from catalog size")
         with rasterio.open(path) as ds:
-            header = batch["mask"]["header"](ds)
-            old = prior["header"]
-            if ds.crs != CRS.from_wkt(old["crs"]):
-                raise ValueError("Different horizontal CRS")
-            col, row = ~ds.transform * (old["transform"][2], old["transform"][5])
-            if not all(math.isclose(v, round(v), abs_tol=EPS, rel_tol=0) for v in (col,row)):
-                raise ValueError("Different grid lattice")
+            relation = grid_relation(prior["header"], ds)
+            header = relation["candidateHeader"]
+            (out / "grid-relation.json").write_bytes(batch["canonical"](relation))
+            print(json.dumps({k:relation[k] for k in ("sameLattice","fractionalPixelOffset")}))
+            # Even when origins differ, distance intervals share the same XY ray.
+            # These are unaccepted candidate mask observations, not seam repair.
             for road, vertex, n, part in chosen:
                 p = part["profile"]
                 q = batch["adapter"]["pixel_profile"](ds, *part["endpoints"])
@@ -131,6 +155,7 @@ def main(prior_path, out):
                              "intervals":intervals})
     result = {"status":"first-acquisition-candidate-support-only-not-accepted",
               "sourceId":SOURCE,"asset":asset,"catalog":CATALOG,"header":header,
+              "gridRelation":relation,"coverageQualificationAuthorized":False,
               "priorResultSHA256":hashlib.sha256(raw).hexdigest(),
               "priorSelectionSHA256":prior["selectionSHA256"],"parts":rows,
               "candidateSupportedGridM":math.fsum(r["candidateSupportedGridM"] for r in rows),
@@ -144,6 +169,25 @@ def main(prior_path, out):
 
 
 class Fixtures(unittest.TestCase):
+    def test_native_shifted_grid_support(self):
+        with MemoryFile() as mf:
+            with mf.open(driver="GTiff", width=4, height=3, count=1,
+                         dtype="float32", crs="EPSG:26914",
+                         transform=from_origin(.25, 3.25, 1, 1), nodata=-9999) as ds:
+                ds.write(np.ones((3, 4), dtype="float32"), 1)
+                old = {"crs": ds.crs.to_wkt(), "transform": list(from_origin(0, 3, 1, 1))}
+                relation = grid_relation(old, ds)
+                self.assertFalse(relation["sameLattice"])
+                self.assertEqual(relation["fractionalPixelOffset"], [-.25,.25])
+                self.assertFalse(relation["mosaicAuthorized"])
+                self.assertFalse(relation["cellComparisonAuthorized"])
+                p = batch["adapter"]["pixel_profile"](ds, (.5, 1.5), (2.5, 1.5))
+                unknown = [{"startM":0,"endM":2,"status":"unknown"}]
+                self.assertAlmostEqual(intersect_unknown(unknown,p["intervals"],2)[1],2)
+                ds.write(np.full((3,4),-9999,dtype="float32"),1)
+                q = batch["adapter"]["pixel_profile"](ds, (.5, 1.5), (2.5, 1.5))
+                self.assertEqual(intersect_unknown(unknown,q["intervals"],2)[1:],(0,2))
+
     def test_partial(self):
         old = [{"startM":0,"endM":1,"status":"raw-pixels"},
                {"startM":1,"endM":3,"status":"unknown"}]
