@@ -100,18 +100,6 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 }
 @media(max-width:400px){aside,.panel{padding:12px}.name{font-size:14px;gap:5px}.value input{width:58px}.speed button{font-size:14px}.badges button{font-size:12px}.brand,.flag{font-size:9px}.key{width:21px;height:21px}}
 [hidden]{display:none!important}
-#vehicles{margin-bottom:16px;padding:14px 20px;background:#fafffa}
-.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:end}
-.vehicle{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
-.vehicle label{display:block;font-size:14px;font-weight:680}
-.vehicle select{display:block;width:100%;margin-top:5px;height:39px;font-size:16px}
-.vehicle .value{height:39px;margin-top:5px}
-#swap{height:39px;display:flex;gap:6px;align-items:center}#swap b{font-size:20px}
-#eyeHelp{margin-top:9px}
-.kind{display:flex;gap:5px;border-radius:9px;background:#ebf0e9;padding:4px;margin-top:12px}
-.kind button{flex:1;border-color:transparent;background:transparent;font-size:15px;min-height:38px}
-.kind button[aria-pressed=true]{background:#116451;color:white}
-.kind #solarMode[aria-pressed=true]{background:#354979}
 #gapWrap{background:#edf1fa;margin-top:10px;padding:10px 11px;border-radius:9px;color:#243d70}
 #gapWrap label{font-weight:650;font-size:14px}
 #gapHelp{font-size:13px;color:#395177}
@@ -122,14 +110,82 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 #heightPresets button{padding:6px 1px}
 .solarSwatch{background:repeating-linear-gradient(90deg,#1d375c 0 6px,#c8d4e6 6px 7px)}
 .formula .solarKey{background:#354979}
-@media(max-width:840px){.pair{gap:10px}.vehicle{gap:6px}#vehicles{padding:12px}}
-@media(max-width:670px){
- .pair{grid-template-columns:1fr 1fr;gap:8px 12px}.vehicle{display:block;min-width:0}
- .vehicle select{font-size:14px;padding:4px}.vehicle label{font-size:13px}
- .vehicle>div{margin-top:7px}.vehicle .value input{width:100%;min-width:0}
- #swap{grid-row:2;grid-column:1/-1;justify-content:center;height:34px}
- #eyeHelp{font-size:13px}
+
+.toolbar,.driverTop,.carControls,.driveStats,#solarHeights{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.toolbar{justify-content:flex-start;flex-wrap:wrap;margin:0 0 15px}
+.toolbar .views button{padding:8px 16px;font-size:15px}
+#reset{margin-left:auto}
+.toolbar #solarMode[aria-pressed=true]{background:#304e79}
+#vehicles{margin:0;padding:0;background:none}
+#inputs{padding:16px}
+#swap{height:33px;white-space:nowrap;font-size:13px;padding:5px 8px}
+.driverBox{border-top:1px solid var(--line);padding:14px 0 12px;margin-top:6px}
+.driverBox+.driverBox{margin:0}
+.driverTop label{font-size:15px;font-weight:700}
+.driverTop span{font-size:13px;color:var(--muted)}
+.carControls{margin-top:7px}
+.carControls select{display:block;height:39px;min-width:0;flex:1;font-size:16px;padding:5px 7px}
+.carControls .value{height:39px}
+.driveStats{background:#edf4ee;border-radius:8px;padding:9px 12px;margin-top:6px;font-size:13px;color:#36594d;font-variant-numeric:tabular-nums}
+.driveStats span{flex:1}
+.driveStats span+span{border-left:1px solid #c8daca;padding-left:13px}
+.driveStats strong{display:block;font-size:20px;font-weight:690;color:#104b3e}
+.stopInfo{font-size:13px;line-height:1.45;margin:5px 2px 0;color:#42625c}
+#impactBox{border-radius:10px;padding:13px;background:#143f37;color:white}
+#impactBox[data-hit=true]{background:#90371e}
+#impactBox .kicker{font-size:11px;color:#ffffffc9}
+#impactBox strong{font-size:21px;line-height:1.3;display:block;margin:4px 0}
+#arrivalGap{font-size:13px;line-height:1.42}
+#toggleSettings,#restoreSolar,#equal{width:100%;margin-top:9px;min-height:36px}
+#toggleSettings,#restoreSolar{background:#e4f0e9}
+#settings h2,#perimeter h3{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.eyes .row{margin-top:9px;font-size:14px;font-weight:600}
+#scenario{margin:0 0 12px;color:#38594d;font-size:14px}
+#scenario b{color:#123f35}
+#solarHeights{background:#eff3fa;border-radius:8px;padding:9px;gap:4px;margin-bottom:7px;flex-wrap:wrap}
+#solarHeights span{font-size:13px;color:#23385b;font-weight:620;white-space:nowrap}
+#solarHeights i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+#solarGuide h3:not(:first-child){margin-top:12px}
+#solarGuide p{margin-bottom:8px}
+.estimate{border-top:1px solid var(--line);margin-top:14px;padding:12px 0 0}
+#demo{margin-top:12px}
+@media(min-width:791px){#drawings{position:sticky;top:0}#inputs{scroll-margin-top:6px}}
+@media(max-width:790px){
+ .toolbar{gap:5px}
+ .toolbar .views button{font-size:14px;min-height:36px;padding:5px 10px}
+ #vehicles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0 0}
+ .driverBox{margin-top:0}
+ .driverTop,.carControls,.driveStats{display:block}
+ .driverTop span{display:block}
+ .carControls .value{margin-top:6px}
+ .carControls .value input{flex:1;width:34px}
+ .carControls select{width:100%;font-size:15px}
+ .driveStats{padding:8px 10px}
+ .driveStats span{display:block}
+ .driveStats span+span{border-left:0;padding-left:0;margin-top:5px}
+ .driveStats strong{font-size:18px}
+ #inputs{padding:12px}
+ #impactBox strong{font-size:19px}
 }
+@media(max-width:535px){.toolbar .views{flex:auto}.toolbar .views button{flex:1;white-space:nowrap;font-size:13px;padding:5px 7px}.toolbar .views:nth-child(2){order:3;flex-basis:100%}.stopInfo{font-size:12px}.driverTop label{font-size:14px}}
+#settings details{border-top:1px solid var(--line);padding:11px 0}
+#settings details:first-of-type{margin-top:12px}
+#settings summary{color:var(--green);font-size:15px}
+#settings .control{margin-top:9px;padding-top:10px}
+#settings .help{font-size:13px}
+#settings h2{margin-top:0;padding-top:0;border:0}
+#impactBox{margin-top:9px}
+#scenario small{display:block;font-size:13px}
+#settings #perimeter{padding-top:6px}
+#settings .badges button{white-space:normal}
+@media(min-width:791px){#drawings{position:static}#inputs{position:sticky;top:5px;max-height:calc(100vh - 10px);overflow-y:auto;scrollbar-width:thin}}
+@media(max-width:790px){#inputs{scroll-margin-top:5px}}
+#mowKey{background:#faf2da;color:#594522;padding:8px 11px;border-radius:7px;margin-bottom:8px;font-size:13px}
+#mowKey span{font-weight:750;white-space:nowrap}
+#mowKey i{display:inline-block;background:repeating-linear-gradient(135deg,#ffe4a4 0 5px,#7d5621 5px 7px);width:23px;height:14px;vertical-align:-2px;margin-right:7px;border-radius:2px}
+#mowStatus{display:block;margin-top:2px;font-weight:500}
+#mowKey[data-over=true]{background:#fce4d5;color:#822d13}
+#mowKey[data-over=true] strong{font-weight:680}
 </style></head>
 <body><main>
 <!-- Generated illustrations. Keep the original bitmaps in one place so moving a slider
@@ -155,26 +211,37 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </defs></svg>
 <header><a class="brand" href="../" aria-label="Back to the GRRR road safety map"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="8" fill="#10594b"/><path d="M5 28L18 8M13 30L21 8M33 28L23 8M25 30L22 8" stroke="#f8d487" stroke-width="2"/><path d="M4 19h30" stroke="#fff" stroke-width="3"/></svg><span>GRRR &nbsp; / &nbsp; Road safety map</span></a><div class="flag">Hypothetical corner</div></header>
 <div class="intro"><h1>Sight Distance Simulator</h1>
-<p><strong>Can the drivers see each other?</strong> Pick both vehicles, then try crops or solar panels. The blue line connects the drivers’ eyes across a hypothetical intersection.</p></div>
-<section class="panel" id="vehicles" aria-label="Vehicle choices">
-<div class="pair">
-<div class="vehicle">
-<label>Your vehicle<select id="driverType" aria-describedby="eyeHelp"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select></label>
-<div><label for="driverEye">Eye height</label><div class="value"><input type="number" id="driverEye" min="1" max="15" step=".05" value="3.5" aria-label="Your vehicle driver eye height in feet" aria-describedby="eyeHelp"><span>ft</span></div></div>
+<p>Set each driver’s speed and vehicle. Compare their arrival times, stopping distances and view across a hypothetical intersection.</p></div>
+<div class="toolbar">
+<div class="views" role="group" aria-label="Settings menu"><button id="basic" aria-controls="basicPanel" aria-pressed="true">Basic</button><button id="advanced" aria-controls="settings" aria-pressed="false">Advanced</button></div>
+<div class="views" role="group" aria-label="Obstruction type"><button id="cropMode" aria-pressed="true">Crops</button><button id="solarMode" aria-pressed="false">Solar panels</button></div>
+<button id="reset">Reset</button>
 </div>
-<button id="swap" aria-label="Swap the two vehicles and their eye heights"><b aria-hidden="true">⇄</b> Swap</button>
-<div class="vehicle">
-<label>Other vehicle<select id="otherType" aria-describedby="eyeHelp"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select></label>
-<div><label for="otherEye">Eye height</label><div class="value"><input type="number" id="otherEye" min="1" max="15" step=".05" value="3.5" aria-label="Other vehicle driver eye height in feet" aria-describedby="eyeHelp"><span>ft</span></div></div>
-</div>
-</div>
-<p id="eyeHelp" class="help">These are example heights. For a closer match, enter the distance from the road to each seated driver’s eyes. Changing a vehicle leaves the distances in place.</p>
-</section>
 <div class="layout">
 <aside id="inputs">
-<div class="row"><h2>Set up the corner</h2><button id="reset">Reset</button></div>
-<div class="kind" role="group" aria-label="Obstruction type"><button id="cropMode" aria-pressed="true">Crops</button><button id="solarMode" aria-pressed="false">Solar panels</button></div>
-<p class="help">Drag the sliders or type a value. Height B goes up to 15 ft.</p>
+<div id="basicPanel">
+<div class="row"><h2>Approaching vehicles</h2><button id="swap" aria-label="Swap vehicles, eye heights and speeds">⇄ Swap</button></div>
+<p class="help" id="speedHelp">Set either speed to 0 to stop. Each scene remembers its own starting distances.</p>
+<div id="vehicles"><section class="driverBox" aria-label="Your vehicle">
+<div class="driverTop"><label for="driverType">Your vehicle</label><span id="driverPosition"></span></div>
+<div class="carControls"><select id="driverType"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select>
+<div class="value"><input type="number" id="driverMphValue" min="0" max="85" step="1" value="55" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
+<input type="range" id="driverMph" min="0" max="85" step="1" value="55" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp">
+<div class="driveStats"><span>To crossing<strong id="driverArrival"></strong></span><span>Gravel stop<strong id="driverStop"></strong></span></div>
+<p class="stopInfo" id="driverRange"></p>
+</section><section class="driverBox" aria-label="Other vehicle">
+<div class="driverTop"><label for="otherType">Other vehicle</label><span id="otherPosition"></span></div>
+<div class="carControls"><select id="otherType"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select>
+<div class="value"><input type="number" id="otherMphValue" min="0" max="85" step="1" value="55" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
+<input type="range" id="otherMph" min="0" max="85" step="1" value="55" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp">
+<div class="driveStats"><span>To crossing<strong id="otherArrival"></strong></span><span>Gravel stop<strong id="otherStop"></strong></span></div>
+<p class="stopInfo" id="otherRange"></p>
+</section></div>
+</div>
+<div id="settings" hidden>
+<h2>Advanced settings</h2>
+<p class="help">Switch back to Basic to change vehicles or speeds. Your settings will stay in place.</p>
+<details id="heightControls" open><summary>Elevation, height and setbacks</summary>
 <div class="control">
 <div class="row"><label class="name" for="bankValue"><span class="key">A</span>Field elevation</label>
 <div class="value"><input type="number" id="bankValue" min="-5" max="5" step=".25" value="2" aria-describedby="bankHelp"><span>ft</span></div></div>
@@ -195,28 +262,69 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <p class="help" id="gapHelp">Measure from the soil to the bottom edge. Zero treats the panel as solid down to the ground.</p>
 </div></div>
 <div class="control">
-<div class="row"><label class="name" for="edgeValue"><span class="key">C</span><span id="edgeLabel">Setback from your road</span></label><div class="value"><input type="number" id="edgeValue" min="10" max="75" step="1" value="30" aria-describedby="edgeHelp"><span>ft</span></div></div>
-<p class="help" id="edgeHelp">Measure perpendicular from your vehicle path to the field edge.</p>
-<input type="range" id="edge" min="10" max="75" step="1" value="30" aria-label="Setback from your vehicle path in feet" aria-describedby="edgeHelp">
-<div class="ticks"><span>10 ft</span><span>75 ft</span></div></div>
+<div class="row"><label class="name" for="edgeValue"><span class="key">C</span>Setback from your road</label><div class="value"><input type="number" id="edgeValue" min="10" max="300" step="1" value="30" aria-describedby="edgeHelp"><span>ft</span></div></div>
+<input type="range" id="edge" min="10" max="300" step="1" value="30" aria-label="Setback from your vehicle path in feet" aria-describedby="edgeHelp">
+<p class="help" id="edgeHelp"></p></div>
 <div class="control">
-<div class="row"><label class="name" for="edgeOtherValue"><span class="key">E</span>Setback from the other road</label><div class="value"><input type="number" id="edgeOtherValue" min="10" max="75" step="1" value="30" aria-describedby="edgeOtherHelp"><span>ft</span></div></div>
-<p class="help" id="edgeOtherHelp">Measure perpendicular from the other vehicle path to the field edge.</p>
-<input type="range" id="edgeOther" min="10" max="75" step="1" value="30" aria-label="Setback from the other vehicle path in feet" aria-describedby="edgeOtherHelp">
-<div class="ticks"><span>10 ft</span><span>75 ft</span></div></div>
+<div class="row"><label class="name" for="edgeOtherValue"><span class="key">E</span>Setback from other road</label>
+<div class="value"><input type="number" id="edgeOtherValue" min="10" max="300" step="1" value="30" aria-describedby="edgeOtherHelp"><span>ft</span></div></div>
+<input type="range" id="edgeOther" min="10" max="300" step="1" value="30" aria-label="Setback from other road in feet" aria-describedby="edgeOtherHelp">
+<p class="help" id="edgeOtherHelp">Measure perpendicular to the other vehicle path.</p></div>
+</details>
+<details id="fenceControls"><summary>Fence, weeds and debris</summary>
+<div id="perimeter" hidden>
+<p class="help">Both 60 ft rights-of-way extend 30 ft from the road centerlines. The 50 ft road setback starts at the right-of-way edge.</p>
+<div class="badges"><button id="roadOnly">80 ft · Road</button><button id="property">100 ft · Property</button></div>
+<p class="help">These presets move the panels on both roads and put the fence at 80 ft. Use 100 ft to model an adjacent property line at the centerline.</p>
 <div class="control">
-<div class="row"><label class="name" for="backValue"><span class="key">D</span>Your distance back</label><div class="value"><input type="number" id="backValue" min="10" max="100" step="1" value="45" aria-describedby="backHelp"><span>ft</span></div></div>
-<p class="help" id="backHelp">How far back are your eyes from the point where the two vehicle paths cross?</p>
-<input type="range" id="back" min="10" max="100" step="1" value="45" aria-label="Your distance back from the crossing in feet" aria-describedby="backHelp">
-<div class="ticks"><span>10 ft</span><span>100 ft</span></div></div>
-<div class="control"><h3 id="speedLabel">Other vehicle’s speed</h3>
-<p class="help">Choose a speed to place the other vehicle at an example distance from the crossing.</p>
-<div class="speed" role="group" aria-labelledby="speedLabel">
-<button data-speed="35">35 mph<small>390 ft</small></button><button data-speed="45">45 mph<small>500 ft</small></button><button data-speed="55">55 mph<small>610 ft</small></button><button data-speed="65">65 mph<small>720 ft</small></button></div>
-<p id="range"></p></div>
-<a id="jump" class="mobile" href="#drawings">See the drawings ↓</a>
+<div class="row"><label class="name" for="fenceXValue">Fence from your road</label>
+<div class="value"><input type="number" id="fenceXValue" min="10" max="300" step="1" value="80" aria-describedby="fenceXHelp"><span>ft</span></div></div>
+<input type="range" id="fenceX" min="10" max="300" step="1" value="80" aria-label="Fence from your road in feet" aria-describedby="fenceXHelp">
+<p class="help" id="fenceXHelp">From your vehicle path. The fence stays at or outside the panels.</p></div>
+<div class="control">
+<div class="row"><label class="name" for="fenceYValue">Fence from other road</label>
+<div class="value"><input type="number" id="fenceYValue" min="10" max="300" step="1" value="80" aria-describedby="fenceYHelp"><span>ft</span></div></div>
+<input type="range" id="fenceY" min="10" max="300" step="1" value="80" aria-label="Fence from other road in feet" aria-describedby="fenceYHelp">
+<p class="help" id="fenceYHelp">From the other path. Reducing a panel setback also moves the fence if needed.</p></div>
+<div class="control">
+<div class="row"><label class="name" for="weedsValue">Weed height</label>
+<div class="value"><input type="number" id="weedsValue" min="0" max="10" step="0.25" value="1.5" aria-describedby="weedsHelp"><span>ft</span></div></div>
+<input type="range" id="weeds" min="0" max="10" step="0.25" value="1.5" aria-label="Weed height in feet" aria-describedby="weedsHelp">
+<p class="help" id="weedsHelp">Dense vegetation above the soil inside the fence.</p></div>
+<div class="control">
+<div class="row"><label class="name" for="debrisValue">Tumbleweed buildup</label>
+<div class="value"><input type="number" id="debrisValue" min="0" max="6" step="0.25" value="2" aria-describedby="debrisHelp"><span>ft</span></div></div>
+<input type="range" id="debris" min="0" max="6" step="0.25" value="2" aria-label="Tumbleweed buildup in feet" aria-describedby="debrisHelp">
+<p class="help" id="debrisHelp">Height of packed debris on each 6 ft fence, measured from the soil. Set 0 for clear mesh.</p></div>
+<button id="restoreSolar">Restore Thresher example</button>
+</div>
+</details>
+<details id="positionControls"><summary>Positions and eye heights</summary>
+<div class="eyes"><div class="row"><label for="driverEye">Your eye height</label><div class="value"><input type="number" id="driverEye" min="1" max="15" step=".05" value="3.5" aria-label="Your eye height in feet" aria-describedby="eyeHelp"><span>ft</span></div></div><div class="row"><label for="otherEye">Other driver eye height</label><div class="value"><input type="number" id="otherEye" min="1" max="15" step=".05" value="3.5" aria-label="Other driver eye height in feet" aria-describedby="eyeHelp"><span>ft</span></div></div></div>
+<p id="eyeHelp" class="help">Measure from the road to each seated driver’s eyes. Vehicle presets are examples.</p>
+<div class="control">
+<div class="row"><label class="name" for="backValue"><span class="key">D</span>Your distance back</label>
+<div class="value"><input type="number" id="backValue" min="10" max="1000" step="1" value="45" aria-describedby="backHelp"><span>ft</span></div></div>
+<input type="range" id="back" min="10" max="1000" step="1" value="45" aria-label="Your distance back in feet" aria-describedby="backHelp">
+<p class="help" id="backHelp">From the crossing to your eyes, along your road.</p></div>
+<div class="control">
+<div class="row"><label class="name" for="distanceValue"><span class="key">F</span>Other distance back</label>
+<div class="value"><input type="number" id="distanceValue" min="10" max="1000" step="1" value="610" aria-describedby="distanceHelp"><span>ft</span></div></div>
+<input type="range" id="distance" min="10" max="1000" step="1" value="610" aria-label="Other distance back in feet" aria-describedby="distanceHelp">
+<p class="help" id="distanceHelp">From the crossing to the other driver’s eyes.</p></div>
+<div class="badges" role="group" aria-label="Reference distances for the other vehicle">
+<button data-speed="35">390 ft</button><button data-speed="45">500 ft</button><button data-speed="55">610 ft</button><button data-speed="65">720 ft</button></div>
+<p id="range"></p>
+</details>
+</div>
+<div id="impactBox" aria-live="polite"><div class="kicker">Time to impact</div><strong id="impact"></strong><p id="arrivalGap"></p></div>
+<p class="help">Assumes straight travel at constant speeds with no braking. Gravel stops include reaction time on a dry, level road.</p>
+<button id="equal">Start both 300 ft back</button>
+<div class="mobile"><a id="jump" href="#drawings">See drawings ↓</a></div>
+<button id="toggleSettings">Adjust distances and terrain</button>
 </aside>
 <div class="panel" id="drawings">
+<div id="scenario"></div>
 <div id="feedback" aria-live="polite"><h2 id="status"></h2><p id="margin"></p></div>
 <div class="legend"><span><i class="blue"></i>Line of sight</span><span><i class="red"></i>Blocked or touching</span><span><i class="brown"></i>Ground</span><span><i id="swatch" class="green"></i><span id="legendKind">Crop</span></span></div>
 <figure>
@@ -225,7 +333,8 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <button id="cornerView" aria-pressed="true">Corner detail</button><button id="bothView" aria-pressed="false">Both vehicles</button>
 </div></div>
 <svg class="chart" id="plan" role="img" aria-label="Top view of the road corner"></svg>
-<figcaption id="planNote"></figcaption>
+<figcaption><div id="mowKey"><span><i></i>ROW / mow zone</span> · 30 ft either side of centerline
+<strong id="mowStatus"></strong></div><p id="planNote"></p></figcaption>
 </figure>
 <figure>
 <div class="viewbar"><h3>2. Side view along the sight line</h3>
@@ -233,19 +342,28 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <button id="fullView" aria-pressed="true">Full line</button><button id="nearView" aria-pressed="false">First 100 ft</button>
 </div></div>
 <svg class="chart" id="profile" role="img" aria-label="Ground and crop heights along the line of sight"></svg>
-<figcaption><div id="stations"></div><p id="angleNote"></p><div id="math"></div><p id="profileNote"></p></figcaption>
+<figcaption><div id="solarHeights" hidden></div><div id="stations"></div><p id="angleNote"></p><div id="math"></div><p id="profileNote"></p></figcaption>
 </figure>
+<details class="estimate"><summary>How the timing and gravel stops work</summary>
+<p id="driverBreakdown"></p><p id="otherBreakdown"></p>
+<p>The time to the crossing uses each driver’s eye position. For stopping comparisons the near edge of the crossing lane is one half of the other vehicle’s width from the crossing. The time to impact assumes no braking or steering and uses the first overlap of two rectangular vehicles at right angles. Vehicle dimensions and eye offsets are examples. The drawing uses enlarged icons.</p>
+<p>Stopping distance adds reaction travel, brake lag and braking distance. For speed v in ft/s the braking term is v² divided by (2 × 32.174 × friction). We use <a href="https://mutcd.fhwa.dot.gov/pdfs/11th_Editionr1/Chapter2cr1.pdf#page=8">2.5 seconds to react</a> and an example <a href="https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/2005%20CDL%20DRIVER%20MANUAL%20FINAL%20July%202010.pdf#page=73">0.5-second air-brake delay</a> for buses and semis.</p>
+<p>The estimate uses 0.30, the midpoint of the <a href="https://arlweb.msha.gov/readroom/coal%20handbook/PH99-I-4%20Haul%20Road%20Inspection%20Handbook.pdf#page=55">MSHA dry loose-gravel friction range of 0.20–0.40</a>. The short and long estimates vary traction alone. Road grade, moisture, gravel depth, tires, brakes, driver response and loading can change the result considerably. No local stopping tests are assumed.</p></details>
 <div id="demo"><h3 id="demoTitle">Try the same crop at two elevations</h3>
 <p class="help" id="demoText">Start with a 4 ft crop on level ground. Lower the field 2 ft and watch the crop tops drop below the blue line.</p>
 <div class="badges"><button id="flatDemo">Level field · 4 ft crop</button><button id="lowDemo">Lower field · 4 ft crop</button></div></div>
 <a class="mobile" href="#inputs">Adjust the inputs ↑</a>
 </div>
 </div>
-<section id="summary" class="panel"><h2>How far down the other road can you see?</h2>
+<section id="summary" class="panel"><h2>Where does the sight line first meet an obstruction?</h2>
 <p class="help">Imagine moving the other vehicle away from the crossing. Each result shows where the line between the drivers first touches the ground or an obstruction, or how far we checked.</p>
 <div class="cards" id="metrics"></div><p class="note" id="compareNote"></p>
 </section>
 <section class="panel" id="solarGuide" hidden>
+<h3>Thresher Solar road example</h3>
+<p>The July 2026 development plan (pp. 15, 18) and <a href="https://www.grayco.org/media/1481#page=4">Gray County Article 24, §24-105</a> describe a 6 ft perimeter fence and separate 50 ft public right-of-way and 100 ft adjacent property-line setbacks. The plan calls for a final layout before construction.</p>
+<p>This road example centers each vehicle path on a 60 ft public right-of-way. From the road centerline to the right-of-way edge is 30 ft. The example puts the 6 ft mesh fence and first panel edge at the 80 ft limit (30 + 50). The fence position is an assumption. Where an adjacent property line also applies, its separate setback may move panels farther back. Advanced includes a 100 ft example for a property line at centerline. Actual boundaries, waivers and layouts vary.</p>
+<p>The 1.5 ft vegetation example uses the maintenance plan’s 18-inch mowing trigger. The 2 ft tumbleweed pile is a hypothetical obstruction. The development plan calls for debris removal. Open mesh lets the sight line through. Dense growth and packed debris block it where they reach the line. Fence posts and plant gaps are omitted from the calculation.</p>
 <h3>What the panel drawing assumes</h3>
 <p>The model treats the entire panel area as one continuous opaque band. B is the upper edge above the soil. The optional opening sets the lower edge. Both follow the ground. Actual tilt, spaces between rows, tracker movement, supports and fencing are outside this example.</p>
 <p>Only the line between the drivers is tested. A roof or other part of a vehicle may still be visible.</p></section>
@@ -254,9 +372,9 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <p id="period"></p><p class="help" id="periodNote"></p>
 <p class="note">This example holds the crop at your chosen height during the estimated growing window and sets it to zero outside it. The dates come from Southwest Kansas corn progress reports. Actual growth varies by field.</p></section>
 <details><summary>How the example works and what to measure</summary>
-<p>The crossing is the point where the two vehicle paths meet at a right angle. Both roads are flat at the same elevation. The distances to the field start at the vehicle paths. The textures illustrate the scenario. The dashed green edge marks the crop height used in the calculation. The overhead view uses the same scale in both directions. Vehicle icons and road widths are illustrative. The profile exaggerates height. Its horizontal axis follows the diagonal between the drivers in plan view. Set C and E independently. The diagonal can cover very different distances for the two perpendicular setbacks, even when they are equal.</p>
+<p>The crossing is the point where the two vehicle paths meet at a right angle. Both roads are flat at the same elevation. The crop view assumes a 60 ft public right-of-way centered on each road. Hatching shows the roadside portion beyond the gravel. Keep planting outside this example mow zone. Check the actual right-of-way and maintenance limits for each road. The distances to the field start at the vehicle paths. The textures illustrate the scenario. The dashed green edge marks the crop height used in the calculation. The overhead view uses the same scale in both directions. Vehicle icons and road widths are illustrative. The profile exaggerates height. Its horizontal axis follows the diagonal between the drivers in plan view. Set C and E independently. The diagonal can cover very different distances for the two perpendicular setbacks, even when they are equal.</p>
 <p>Field elevation (A) is the full change from road level. The soil stays level for 12 ft from the nearer vehicle path, then rises or falls evenly over 30 ft. It reaches your setting 42 ft in. At the first row the soil may still be on that slope. Crops fill the space between the soil and their tops. Solar panels can have an opening underneath.</p>
-<p>Each endpoint is the eye height you set above its own road. The car starts at 3.5 ft and the semi at 7.6 ft. The other presets are illustrative. Actual drivers, seats and vehicles vary. See the <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/15-75/15-75_Appendices_to_Final_Report.pdf">NCHRP 15-75 eye height discussion</a>. Choosing a different vehicle changes the viewing angle only. The other vehicle’s distance comes from a <a href="https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis">historical FHWA intersection example in Table 3</a>. The speeds set illustration distances only.</p>
+<p>Each endpoint is the eye height you set above its own road. The car starts at 3.5 ft and the semi at 7.6 ft. The other presets are illustrative. Actual drivers, seats and vehicles vary. See the <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/15-75/15-75_Appendices_to_Final_Report.pdf">NCHRP 15-75 eye height discussion</a>. The optional distance shortcuts for the other driver come from a <a href="https://highways.dot.gov/safety/local-rural/intersection-safety-manual-local-rural-road-owners/3-safety-analysis">historical FHWA intersection example in Table 3</a>. Changing speed keeps the current starting positions.</p>
 <p id="cropWindowHelp">The crop window starts when half the district’s corn has reached silking and ends just before half is harvested. The 2025 harvest readings were eight weeks apart, so that year’s range is wider.</p>
 </details>
 <footer>Research example only. The landscape and vehicles are generated illustrations. This model does not assess a specific intersection or establish that a road is safe.
@@ -269,6 +387,44 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 const sight = (() => {
   const targets = Object.freeze({35:390,45:500,55:610,65:720});
   const eye = 3.5, toe = 12, run = 30;
+  // Illustrative dimensions in feet: overall length, width, eyes behind the
+  // front bumper, and pneumatic brake lag in seconds. Travel is axis aligned.
+  const sizes={
+    car:[15,6,6,0],suv:[16,6.5,6,0],pickup:[20,7,7,0],van:[19,7,5,0],
+    bus:[40,8.5,3,.5],semi:[70,8.5,7,.5],tractor:[16,8,9,0],custom:[15,6,6,0]
+  };
+  function approach(type,mph,feet) {
+    if (!Object.hasOwn(sizes,type) || !Number.isFinite(mph) || mph<0 || mph>85 ||
+        !Number.isFinite(feet) || feet<0) throw Error("Invalid vehicle approach");
+    const [length,width,nose,lag]=sizes[type];
+    const v=mph*5280/3600, reaction=v*2.5, delay=v*lag;
+    const brake=mu=>v*v/(2*32.174*mu);
+    const stop=mu=>reaction+delay+brake(mu);
+    return {type,mph,feet,length,width,nose,lag,v,eta:v?feet/v:null,
+      reaction,delay,braking:brake(.30),stop:stop(.30),short:stop(.40),long:stop(.20)};
+  }
+  // Each rectangle overlaps the cross traffic lane during a time interval.
+  // Impact requires overlap on both axes at the same instant.
+  function encounter(a,b) {
+    const interval=(car,cross)=>{
+      const entry=car.feet-car.nose-cross.width/2;
+      const exit=car.feet+car.length-car.nose+cross.width/2;
+      if (!car.v) return entry<=0 && exit>=0?[0,Infinity]:null;
+      return [Math.max(0,entry/car.v),exit/car.v];
+    };
+    const x=interval(a,b),y=interval(b,a);
+    const start=x && y?Math.max(x[0],y[0]):Infinity;
+    const end=x && y?Math.min(x[1],y[1]):-Infinity;
+    return {impact:start<=end?start:null,
+      separation:x && y?Math.max(0,start-end):null,
+      difference:a.eta!==null && b.eta!==null?Math.abs(a.eta-b.eta):null};
+  }
+  function footprint(back,station,x,y) {
+    const enter=station>0?x/station:Infinity, leave=1-y/back;
+    const eps=16*Number.EPSILON;
+    return enter>leave+eps?null:Math.abs(enter-leave)<=eps?
+      {enter:(enter+leave)/2,leave:(enter+leave)/2}:{enter,leave};
+  }
   function rise(depth,bank) {
     return bank*Math.max(0,Math.min(1,(depth-toe)/run));
   }
@@ -282,12 +438,17 @@ const sight = (() => {
         Math.min(driver,other)<1 || Math.max(driver,other)>15 ||
         !["crop","solar"].includes(kind) || gap<0 || (kind!=="solar" && gap!==0) ||
         (gap>0 && gap>=crop)) throw Error("Invalid synthetic geometry");
-    return {back,edge,edgeOther,bank,crop,kind,gap,driver,other};
+    const {fenceX=edge,fenceY=edgeOther,weeds=0,debris=0}=p;
+    const solar=kind==="solar" && p.fenceX!==undefined;
+    if (![fenceX,fenceY,weeds,debris].every(Number.isFinite) || fenceX<=0 || fenceY<=0 ||
+        fenceX>edge || fenceY>edgeOther || weeds<0 || weeds>10 || debris<0 || debris>6 ||
+        (!solar && (weeds || debris || p.fenceY!==undefined))) throw Error("Invalid solar perimeter");
+    return {back,edge,edgeOther,bank,crop,kind,gap,driver,other,solar,fenceX,fenceY,weeds,debris};
   }
   // Clip a linear clearance interval against solid ground or a panel band.
   // The same fractions along the ray drive the plan and side drawings.
   function profile(p,station) {
-    const {back,edge,edgeOther,bank,crop,gap,driver,other}=geometry(p,station);
+    const {back,edge,edgeOther,bank,crop,gap,driver,other,solar,fenceX,fenceY,weeds,debris}=geometry(p,station);
     const sightZ=u=>driver+(other-driver)*u;
     const inward=u=>Math.min(u*station,(1-u)*back);
     const ground=u=>rise(inward(u),bank);
@@ -295,23 +456,24 @@ const sight = (() => {
     const soil=rise(depth,bank);
     // Independent perpendicular setbacks from the two vehicle paths.
     const length=Math.hypot(station,back);
-    const enter=station>0?edge/station:Infinity, leave=1-edgeOther/back;
-    const edgeEps=16*Number.EPSILON;
-    const field=enter>leave+edgeEps?null:Math.abs(enter-leave)<=edgeEps?
-      {enter:(enter+leave)/2,leave:(enter+leave)/2}:{enter,leave};
+    const field=footprint(back,station,edge,edgeOther);
+    const yard=solar?footprint(back,station,fenceX,fenceY):null;
+    const fences=yard?[...new Set([yard.enter,yard.leave])].map(u=>({u,soil:ground(u)})):[];
     const inField=field!==null;
     const cropBase=inField?Math.max(ground(field.enter),ground(field.leave),
       ground(Math.max(field.enter,Math.min(field.leave,mid)))):null;
     const cropTop=inField && crop>0?cropBase+crop:null;
-    const bareTop=Math.max(0,soil), peak=Math.max(bareTop,cropTop??-Infinity);
+    const bareTop=Math.max(0,soil);
+    let peak=Math.max(bareTop,cropTop??-Infinity,...fences.map(f=>f.soil+6));
     const cuts=new Set([0,1,mid]);
-    if (field) {cuts.add(field.enter);cuts.add(field.leave)}
+    for(const area of [field,yard]) if (area) {cuts.add(area.enter);cuts.add(area.leave)}
     for (const d of [toe,toe+run]) {
       if (d<depth) {cuts.add(d/station);cuts.add(1-d/back)}
     }
     const knots=[...cuts].sort((a,b)=>a-b);
     const spans=[],hits=[];
     let groundMargin=Infinity, above=Infinity, below=Infinity;
+    let weedMargin=Infinity,debrisMargin=Infinity;
     function clip(a,b,da,db,lo,hi) {
       if (Math.min(da,db)>hi+tolerance || Math.max(da,db)<lo-tolerance) return;
       let left=a,right=b;
@@ -334,7 +496,13 @@ const sight = (() => {
       const extra=field && a>=field.enter && b<=field.leave?crop:0;
       const za=ground(a),zb=ground(b);
       const da=sightZ(a)-za,db=sightZ(b)-zb;
-      spans.push({a,b,za,zb,extra,gap:extra?gap:0});
+      const grass=yard && a>=yard.enter && b<=yard.leave?weeds:0;
+      spans.push({a,b,za,zb,extra,gap:extra?gap:0,grass});
+      if (grass) {
+        peak=Math.max(peak,za+grass,zb+grass);
+        weedMargin=Math.min(weedMargin,da-grass,db-grass);
+        clip(a,b,da,db,0,grass);
+      }
       groundMargin=Math.min(groundMargin,da,db);
       if (extra && !gap) {
         // A solid obstruction and the ground are a single continuous surface.
@@ -350,15 +518,30 @@ const sight = (() => {
       const d=sightZ(touch)-ground(touch);
       obstruction(touch,touch,d,d);
     }
+    // Wire mesh transmits the ray. Model dense debris at the two fence
+    // crossings only. A corner touch has no interval for the ground cover.
+    for(const {u,soil} of fences) {
+      const clearance=sightZ(u)-soil;
+      if (debris) {
+        debrisMargin=Math.min(debrisMargin,clearance-debris);
+        clip(u,u,clearance,clearance,0,debris);
+      }
+      if (weeds && yard.enter===yard.leave) {
+        peak=Math.max(peak,soil+weeds);
+        weedMargin=Math.min(weedMargin,clearance-weeds);
+        clip(u,u,clearance,clearance,0,weeds);
+      }
+    }
     // Over the whole continuous occupied interval, the sight line can be
     // above every top or below every bottom. Changing sides requires contact.
     const over=Number.isFinite(above)?above:null;
     const under=gap>0 && Number.isFinite(below)?below:null;
-    const margin=Math.min(groundMargin,Math.max(above,under??-Infinity));
+    const margin=Math.min(groundMargin,weedMargin,debrisMargin,Math.max(above,under??-Infinity));
     const status=Math.abs(margin)<tolerance?"grazes":margin<0?"intercepted":"clear";
     const result={depth,inField,soil,cropTop,cropBase,bareTop,peak,margin,status,
-                  groundMargin,over,under,driver,other};
-    return {spans,hits,touch,result,length,field};
+                  groundMargin,over,under,driver,other,
+                  weedHit:weedMargin<=tolerance,debrisHit:debrisMargin<=tolerance};
+    return {spans,hits,touch,result,length,field,yard,fences};
   }
   function ray(p,station) {
     return profile(p,station).result;
@@ -367,7 +550,7 @@ const sight = (() => {
   // Feasible (d,u) obey d<=back*(1-u). On each ground slope the height
   // constraints are linear. The smallest d/u occurs at a polygon vertex.
   function firstContact(p) {
-    const {back,edge,edgeOther,bank,crop,gap,driver,other}=geometry(p,0);
+    const {back,edge,edgeOther,bank,crop,gap,driver,other,fenceX,fenceY,weeds,debris}=geometry(p,0);
     let earliest=Infinity;
     function piece(start,end,slope,offset,top,bottom,extra=[],minimumX=0) {
       if(start>=back || start>end) return;
@@ -388,15 +571,24 @@ const sight = (() => {
     for (const [lo,hi,m,c] of [[0,toe,0,0],[toe,toe+run,bank/run,-toe*bank/run],
                                 [toe+run,back,0,bank]]) {
       piece(lo,hi,m,c,0,null);
-      if(crop>0) {
-        // Near-road depth d=x: y>=edgeOther and x>=edge.
-        piece(Math.max(lo,edge),hi,m,c,crop,gap,[[0,back,back-edgeOther]]);
-        // Far-road depth d=y: y=back*(1-u), x>=max(y,edge).
-        piece(Math.max(lo,edgeOther),hi,m,c,crop,gap,[[-1,-back,-back]],edge);
-        // The max(d,edge)/u objective changes at d=edge: add that
-        // boundary explicitly so both linear-fractional pieces are searched.
-        if(edge>=Math.max(lo,edgeOther) && edge<=hi)
-          piece(edge,edge,m,c,crop,gap,[[-1,-back,-back]],edge);
+      function band(x,y,top,bottom) {
+        if (!top) return;
+        piece(Math.max(lo,x),hi,m,c,top,bottom,[[0,back,back-y]]);
+        piece(Math.max(lo,y),hi,m,c,top,bottom,[[-1,-back,-back]],x);
+        if(x>=Math.max(lo,y) && x<=hi)
+          piece(x,x,m,c,top,bottom,[[-1,-back,-back]],x);
+      }
+      band(edge,edgeOther,crop,gap);
+      band(fenceX,fenceY,weeds,0);
+      if(debris) {
+        // Near fence x=fenceX: split where y=x. Far fence y=fenceY:
+        // fix u, allowing x to range from fenceX to infinity.
+        const x=fenceX,y=fenceY;
+        if(lo<=x && x<=hi) piece(x,x,m,c,debris,0,[[0,back,back-y]]);
+        piece(Math.max(lo,y),Math.min(hi,x),m,c,debris,0,[[-1,-back,-back]],x);
+        const fixed=[[0,back,back-y],[0,-back,y-back]];
+        piece(Math.max(lo,x),Math.min(hi,y),m,c,debris,0,fixed);
+        if(lo<=y && y<=hi) piece(y,y,m,c,debris,0,fixed,x);
       }
     }
     return Number.isFinite(earliest)?Number(earliest.toFixed(9)):null;
@@ -406,11 +598,12 @@ const sight = (() => {
     return {...target,contactFt,throughFt:contactFt===null?station:Math.min(station,contactFt)};
   }
   function compare(p) {
-    if (p.mode!=="synthetic" || ![35,45,55,65].includes(p.speed)) {
+    if (p.mode!=="synthetic" || (p.distance===undefined?![35,45,55,65].includes(p.speed):
+        !Number.isFinite(p.distance) || p.distance<10 || p.distance>1000)) {
       throw Error("Only synthetic reference cases are supported");
     }
-    const targetFt=targets[p.speed];
-    const terrain=limit({...p,crop:0,gap:0},targetFt);
+    const targetFt=p.distance??targets[p.speed];
+    const terrain=limit({...p,crop:0,gap:0,weeds:0,debris:0},targetFt);
     const crop=limit({...p,bank:0},targetFt);
     const combined=limit(p,targetFt);
     const uncertain=[terrain,combined].some(r=>r.status==="grazes");
@@ -426,25 +619,31 @@ const sight = (() => {
     }
     return result.seasonal ? [bounds.minDays,bounds.maxDays] : [0,0];
   }
-  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays};
+  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,encounter};
 })();
 </script>
 <script>
 const $=id=>document.getElementById(id);
 const windows=JSON.parse($("windows").textContent);
 const defaults={bank:2,crop:2,edge:30,edgeOther:30,back:45};
-const controls=Object.keys(defaults);
+const solarDefaults={bank:0,crop:15,edge:80,edgeOther:80,back:300,distance:300,
+  fenceX:80,fenceY:80,weeds:1.5,debris:2};
+const cropDefaults={...defaults,distance:610};
+const controls=Object.keys(solarDefaults);
+const speeds=["driverMph","otherMph"];
+let scenes={crop:{...cropDefaults},solar:{...solarDefaults}};
+let advanced=false;
 const vehicleTypes={
   car:["Car",3.5],suv:["SUV",4.5],pickup:["Pickup",5],van:["Van",4.75],
   bus:["Bus",6.5],semi:["Semi",7.6],tractor:["Farm tractor",8.5],custom:["Custom",3.5]
 };
 const presetButtons={bare:0,medium:6,tall:10,maximum:15};
-const heights={crop:2,solar:15};
+
 let kind="crop",gap=0;
 const drivers={driver:{type:"car",height:3.5},other:{type:"car",height:3.5}};
 const speedButtons=[...document.querySelectorAll("[data-speed]")];
 const examples=[...document.querySelectorAll("[data-level]")];
-let speed=55,cornerDetail=true,nearProfile=false;
+let cornerDetail=true,nearProfile=false;
 const ft=n=>Number(n.toFixed(2))+" ft";
 const signed=n=>n<0?"−"+ft(-n):n>0?"+"+ft(n):"0 ft";
 const relative=n=>Math.abs(n)<1e-9?"at road level":ft(Math.abs(n))+(n<0?" below":" above")+" road level";
@@ -532,17 +731,50 @@ function roads(w,h,x0,y0,roadWidth) {
     strip(h,'translate('+x0+' 0) rotate(90)')+
     '<g mask="url(#through)">'+strip(w,'translate(0 '+y0+')')+'</g>';
 }
-function plan(p,r,section) {
+const seconds=t=>t===null?"Stopped":t.toFixed(2)+" s";
+const feetRounded=n=>Math.round(n)+" ft";
+function traffic(p) {
+  const a=sight.approach(drivers.driver.type,+$("driverMph").value,p.back);
+  const b=sight.approach(drivers.other.type,+$("otherMph").value,p.distance);
+  const event=sight.encounter(a,b);
+  for(const [id,car,cross] of [["driver",a,b],["other",b,a]]) {
+    const name=vehicleTypes[car.type][0];
+    $(id+"Position").textContent=ft(car.feet)+" back";
+    $(id+"Arrival").textContent=seconds(car.eta);
+    $(id+"Stop").textContent=feetRounded(car.stop);
+    const margin=car.feet-car.nose-cross.width/2-car.stop;
+    const delta=Math.abs(margin)<.5?"At the crossing lane":feetRounded(Math.abs(margin))+
+      (margin>=0?" short of the crossing lane":" past the near edge of the crossing lane");
+    $(id+"Range").textContent=car.v?"Range "+Math.round(car.short)+"–"+feetRounded(car.long)+
+      ". "+delta+" if reacting now.":"Already stopped. No braking distance.";
+    $(id+"Breakdown").textContent=(id==="driver"?"You":"Other driver")+" · "+name+" at "+car.mph+
+      " mph. "+ft(car.reaction)+" reaction + "+ft(car.delay)+" brake lag + "+ft(car.braking)+
+      " braking ≈ "+feetRounded(car.stop)+". Modeled size "+ft(car.length)+" × "+ft(car.width)+
+      ", eyes "+ft(car.nose)+" behind the front.";
+  }
+  $("impactBox").setAttribute("data-hit",String(event.impact!==null));
+  $("impact").textContent=event.impact===null?"No overlap predicted":
+    event.impact===0?"Already overlapping":seconds(event.impact)+" to first contact";
+  const first=a.eta<b.eta?"You arrive":"The other driver arrives";
+  $("arrivalGap").textContent=event.difference===null?
+    (a.v||b.v?"One vehicle is stopped.":"Both vehicles are stopped."):
+    event.difference<.005?"Both drivers reach the crossing together.":
+    first+" "+seconds(event.difference)+" earlier."+
+    (event.impact===null && event.separation!==null?" Clearance between vehicles is "+seconds(event.separation)+".":"");
+  return {a,b,event};
+}
+function plan(p,r,section,{a,b,event}) {
   const T=r.targetFt,solar=p.kind==="solar";
   $("cornerView").setAttribute("aria-pressed",String(cornerDetail));
   $("bothView").setAttribute("aria-pressed",String(!cornerDetail));
   const note="C = "+ft(p.edge)+" from your road. E = "+ft(p.edgeOther)+" from the other road. D is your distance back.";
   const description=vehicleTypes[drivers.driver.type][0]+" at "+ft(p.back)+" back. The other vehicle is "+ft(T)+" from the crossing. "+note;
+  const clock=car=>car.mph+" mph · "+seconds(car.eta);
   let exitOffscreen=false;
-  chart("plan",cornerDetail?336:288,description,(w,h)=>{
+  chart("plan",cornerDetail?400:370,description+" You "+clock(a)+". Other "+clock(b)+"."+(solar?"":" Hatching marks the 60 ft right-of-way."),(w,h)=>{
     // One scale in feet for BOTH roads. Zoom by clipping, never by stretching an axis.
-    const x0=Math.min(125,Math.max(90,w*.16)),y0=72;
-    const full=(w-x0-Math.min(78,w*.16))/T;
+    const x0=Math.min(125,Math.max(90,w*.16)),y0=107;
+    const full=Math.min((w-x0-56)/Math.max(T,p.edge),(h-y0-81)/Math.max(50,p.back,p.edgeOther),3.8);
     const zoom=Math.min((h-y0-88)/Math.max(50,p.back,p.edgeOther),(w-x0-56)/Math.max(p.edge,35));
     // Keep both edges in the detail when doing so still leaves legible dimensions.
     const fit=section.field?(w-x0-62)/(T*section.field.leave):zoom;
@@ -554,33 +786,77 @@ function plan(p,r,section) {
     const outside=x1>w-35;
     exitOffscreen=section.field && point(section.field.leave)[0]>w-9;
     const roadWidth=Math.min(50,17*scale);
-    const icon=Math.min(1,roadWidth/36);
+    const icon=Math.min(.9,Math.max(.65,roadWidth/34));
     const surface=p.crop?(solar?"solarRows":"rows"):"tilled";
     const offset='translate('+xCrop+' '+yCrop+')';
     let svg='<defs>'+tile("pasture","grass",238,238)+tile("rows","maize",171,171,offset)+
       tile("solarRows","array",142,116,offset)+tile("tilled","fallow",135,135,offset)+
       '</defs>'+rect(0,0,w,h,"url(#pasture)")+
-      roads(w,h,x0,y0,roadWidth)+
       rect(xCrop,yCrop,w-xCrop,h-yCrop,"url(#"+surface+")")+
       '<path d="M'+xCrop+' '+h+' V'+yCrop+' H'+w+'" fill="none" stroke="#fff9d9" stroke-width="2"/>';
     const dash='stroke-dasharray="6 5"';
+    // The assumed 60 ft ROW is the union of two centered strips.
+    // One fill avoids double-darkening the crossing where the strips overlap.
+    const half=30*scale;
+    const west=x0-half,east=x0+half,north=y0-half,south=y0+half;
+    if (!solar) {
+      const strips='M'+west+' 0 H'+east+' V'+north+' H'+w+' V'+south+' H'+east+
+        ' V'+h+' H'+west+' V'+south+' H0 V'+north+' H'+west+' Z';
+      svg+='<defs><pattern id="rowHatch" patternUnits="userSpaceOnUse" width="12" height="12">'+
+        '<path d="M-1 1 L1 -1 M0 12 L12 0 M11 13 L13 11" stroke="#704509" stroke-width="2.8"/>'+
+        '<path d="M-1 1 L1 -1 M0 12 L12 0 M11 13 L13 11" stroke="#ffe394" stroke-width="1.5"/></pattern></defs>'+
+        '<path data-layer="mow-zone" d="'+strips+'" fill="#ffda6633"/>'+
+        '<path d="'+strips+'" fill="url(#rowHatch)" stroke="#ffe6a2" stroke-width="1.5" opacity=".72"/>';
+      // Highlight only portions of the actual crop footprint inside the ROW.
+      if(p.crop>0 && (p.edge<30 || p.edgeOther<30)) {
+        const right=Math.max(xCrop,east),bottom=Math.max(yCrop,south);
+        svg+='<path data-layer="inside-row" d="M'+xCrop+' '+yCrop+' H'+w+' V'+bottom+' H'+right+
+          ' V'+h+' H'+xCrop+' Z" fill="#c0371685"/>';
+      }
+    } else {
+      const rx=east,ry=south;
+      const boundary="M"+rx+" "+h+" V"+ry+" H"+w;
+      svg+='<path d="'+boundary+'" fill="none" stroke="#342d12" stroke-width="3"/>'+
+        '<path d="'+boundary+'" fill="none" stroke="#ffcf64" stroke-width="2" stroke-dasharray="6 3"/>';
+      const fx=x0+p.fenceX*scale,fy=y0+p.fenceY*scale;
+      const path='M'+fx+' '+h+' V'+fy+' H'+w;
+      for(const [color,weight] of [["#222b2d",5],["#f7e4bb",2]]) {
+        svg+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+weight+'"/>';
+      }
+      for (let i=0;i<Math.max(h-fy,w-fx);i+=23) {
+        for(const [x,y] of [[fx,fy+i],[fx+i,fy]]) svg+=dot(x,y,2.7,"#302621");
+      }
+    }
+    svg+=roads(w,h,x0,y0,roadWidth);
     for (const coords of [[x0,0,x0,h],[0,y0,w,y0]]) {
       svg+=line(...coords,"#173727a8",3,dash)+line(...coords,"white",1.5,dash);
     }
-    const other=vehicleTypes[drivers.other.type][0];
+    // Keep both live speeds and arrival clocks readable even with a vehicle off-screen.
+    const width=Math.min((w-20)/2,186);
+    const plate=(left,name,car)=>rect(left,7,width,46,"#092f2af2",7)+
+      textAt(left+width/2,24,name,"middle","#d2ebdd",'font-size="12"')+
+      textAt(left+width/2,43,clock(car),"middle","white",'font-size="'+(width<140?11:14)+'" font-weight="720"');
+    const title=(car,name)=>name+(width>142?" · "+vehicleTypes[car.type][0]:"");
+    svg+=plate(7,title(a,"You ↑"),a)+plate(w-width-7,title(b,"Other ←"),b);
+    const timing=event.impact===null?"No overlap":"Impact in "+seconds(event.impact);
+    if (w>=550) {
+      svg+=caption(w/2,30,timing,150,event.impact===null?"#143f37":"#90371e","white");
+    } else if(w-(x0+xCrop)/2>199) {
+      svg+=caption(w-81,h-19,timing,149,event.impact===null?"#143f37":"#90371e","white");
+    }
     if (outside) {
-      svg+=caption(w-81,23,other+" · "+ft(T)+" →",150,"#113d34","white");
+      svg+=caption(w-70,71,ft(T)+" back →",126,"#113d34","white");
     } else {
-      svg+=guide(x0,18,x1,18)+caption((x0+x1)/2,18,ft(T),60)+
-        caption(w-63,44,"Other driver",110)+vehicle(x1,y0,-90,drivers.other.type,icon);
+      svg+=guide(x0,70,x1,70)+caption(Math.max(x0+37,(x0+x1)/2),70,ft(T),67)+
+        vehicle(x1,y0,-90,drivers.other.type,Math.min(icon,(x1-x0)/35));
     }
     const xDim=w-25,yDim=h-44;
-    svg+=line(x0-11,46,x0,y0,"white",4)+line(x0-11,46,x0,y0,ink,1.7)+
-      caption(x0-45,37,"Crossing",76)+dot(x0,y0,5,"white")+dot(x0,y0,3.4,ink)+
+    svg+=line(x0-11,79,x0,y0,"white",4)+line(x0-11,79,x0,y0,ink,1.7)+
+      caption(x0-45,72,"Crossing",76)+dot(x0,y0,5,"white")+dot(x0,y0,3.4,ink)+
       guide(29,y0,29,driver)+
       '<g data-setback="horizontal">'+guide(x0,yDim,xCrop,yDim)+'</g>'+
       '<g data-setback="vertical">'+guide(xDim,y0,xDim,yCrop)+'</g>'+
-      vehicle(x0,driver,0,drivers.driver.type,Math.min(icon,(driver-y0)/38))+
+      vehicle(x0,driver,0,drivers.driver.type,Math.min(icon,(driver-y0)/34))+
       rayPath(point,section.hits);
     if (section.field) {
       for (const u of new Set([section.field.enter,section.field.leave])) {
@@ -598,27 +874,92 @@ function plan(p,r,section) {
     svg+=badge(4,dy,"D",ft(p.back))+caption(41,driver+4,"You",45,"#113d34","white")+
       badge((x0+xCrop)/2-36.5,h-19,"C",ft(p.edge))+
       badge(w-80,Math.max(yCrop+19,rayAtRight+22),"E",ft(p.edgeOther));
-    if (w-xCrop>155 && w-(x0+xCrop)/2>195) {
+    if (w>=550 && w-xCrop>155 && w-(x0+xCrop)/2>195) {
       svg+=caption(w-75,h-20,p.crop?(solar?"Solar panels":"Field with crops"):"Bare field",132,"#112821df","white");
     }
     return svg;
   });
   const marks=section.field?(section.field.leave===section.field.enter?" The gold ring marks the field corner.":
     exitOffscreen?" The gold ring marks entry. Choose Both vehicles to see the exit.":" Gold rings mark both field edges."): " The sight line misses the field.";
-  $("planNote").textContent=note+marks;
+  $("mowKey").hidden=solar;
+  const overlaps=[];
+  if (p.crop>0 && !solar) {
+    if(p.edge<30) overlaps.push(ft(30-p.edge)+" on your road");
+    if(p.edgeOther<30) overlaps.push(ft(30-p.edgeOther)+" on the other road");
+  }
+  $("mowStatus").textContent=overlaps.length?"Crops extend into the assumed mow zone by "+overlaps.join(" and ")+".": 
+    !p.crop?"No standing crop.":"Crop rows stay outside the assumed mow zone.";
+  $("mowKey").setAttribute("data-over",String(!!overlaps.length));
+  $("planNote").textContent=note+marks+(solar?" The dashed amber line marks the ROW. The dark outline is the fence.":"")+
+    " Times show seconds to the crossing.";
+}
+// Ground cover follows each soil segment. Only the fence crossings have
+// tumbleweeds. The mesh is drawn edge-on with an enlarged wire detail.
+function perimeter(p,section,x,y,endU) {
+  if (!section.yard) return "";
+  let svg="",seed=177;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  const colors=["#435119","#7a8b37","#96a74a","#53621c","#b2ab56"];
+  for(const {a,b,za,zb,grass} of section.spans) {
+    if(!grass || a>=endU) continue;
+    const left=x(a),width=x(Math.min(endU,b))-left;
+    const height=y(0)-y(grass),slope=(y(zb)-y(za))/(x(b)-left);
+    svg+='<g data-layer="weeds" transform="matrix(1 '+slope+' 0 1 '+left+' '+y(za)+')">';
+    svg+=rect(0,-height*.64,width,height*.64,"#505f22");
+    for(let i=0;i<width;i+=.85) {
+      const top=-height*(.62+.38*random());
+      const tip=Math.max(0,Math.min(width,i+height*(random()-.5)*.6));
+      svg+=line(i,0,tip,top,colors[Math.floor(random()*colors.length)],1.3);
+    }
+    svg+=line(0,-height,width,-height,"#456011",1.1,'stroke-dasharray="3 2"')+'</g>';
+  }
+  for(const {u,soil} of section.fences) {
+    if(u>endU) continue;
+    const fx=x(u),base=y(soil),top=y(soil+6),height=base-top;
+    svg+='<g data-layer="fence" transform="translate('+fx+' '+base+')">';
+    svg+=rect(-7,-height,14,height,"#d8e2e655");
+    for(let i=0;i<height;i+=7) {
+      const j=Math.min(i+7,height);
+      svg+=line(-7,-i,7,-j,"#434848",.95)+line(7,-i,-7,-j,"#434848",.95);
+    }
+    svg+=line(0,0,0,-height,"#343937",4)+line(1,0,1,-height,"#c0c9c7",1.5)+
+      line(-8,-height,8,-height,"#373e3b",2.8);
+    if (p.debris>0) {
+      const pile=base-y(soil+p.debris);
+      const rx=Math.min(18,Math.max(4,pile*.56));
+      svg+='<g data-layer="debris" transform="translate(0 '+(-pile/2)+') scale('+rx+' '+(pile/2)+')">'+
+        '<ellipse rx=".94" ry=".93" fill="#875424"/>';
+      for(let i=0;i<68;i++) {
+        const a=random()*2*Math.PI,b=a+random()*4;
+        svg+='<path d="M'+Math.sin(a)+' '+Math.cos(a)+' Q'+(random()*2-1)+' '+(random()*2-1)+
+          ' '+Math.sin(b)+' '+Math.cos(b)+'" fill="none" stroke="'+["#503118","#c7883d","#e2ba70","#81501f"][i%4]+
+          '" stroke-width=".07"/>';
+      }
+      svg+='</g>';
+    }
+    svg+='</g>';
+  }
+  return svg;
 }
 function side(p,r,section) {
   const result=r.combined,solar=p.kind==="solar";
   const start=ft(p.driver),end=ft(p.other);
   const {length,field}=section;
   const distance=d=>d.toFixed(1)+" ft";
-  const endU=nearProfile?100/length:1;
-  $("fullView").setAttribute("aria-pressed",String(!nearProfile));
-  $("nearView").setAttribute("aria-pressed",String(nearProfile));
+  const endU=nearProfile?Math.min(1,100/length):1;
+  const closeUp=endU<1;
+  $("nearView").disabled=length<=100;
+  $("solarHeights").hidden=!solar;
+  $("solarHeights").innerHTML=solar?[["#324873","Panel top",p.crop],["#5e6060","Mesh",6],
+    ["#647f2a","Weeds",p.weeds],["#985f23","Debris",p.debris]].map(([color,label,value])=>
+      '<span><i style="background:'+color+'"></i>'+label+' '+ft(value)+'</span>').join(""):"";
+  $("fullView").setAttribute("aria-pressed",String(!closeUp));
+  $("nearView").setAttribute("aria-pressed",String(closeUp));
   const stations=[];
   let message;
   if (!field) {
-    message="The line stays outside the field. Only the ground is shown.";
+    message=solar && section.yard?"The line crosses the fence but misses the panels.":
+      "The line stays outside the field. Only the ground is shown.";
   } else if (field.enter===field.leave) {
     stations.push(["Field corner",field.enter*length]);
     message="The line just reaches the corner of the field.";
@@ -629,12 +970,13 @@ function side(p,r,section) {
   }
   stations.push(["Other driver",length]);
   $("stations").innerHTML=stations.map(([label,d])=>'<span>'+label+'<b>'+distance(d)+'</b></span>').join("");
-  $("angleNote").textContent="Read left to right from your position along the diagonal. "+message;
-  chart("profile",307,(nearProfile?"First 100 ft. ":"Full profile. ")+"Eye heights are "+start+" and "+end+". "+
+  $("angleNote").textContent="Read left to right from your position along the diagonal. "+message+
+    (solar && section.fences.length?" Fence crossings at "+section.fences.map(f=>distance(f.u*length)).join(" and ")+".":"");
+  chart("profile",307,(closeUp?"First 100 ft. ":"Full profile. ")+"Eye heights are "+start+" and "+end+". "+
     stations.map(([label,d])=>label+" at "+distance(d)+". ").join("")+$("margin").textContent,(w,h)=>{
     const minZ=Math.min(0,result.soil);
     const maxZ=Math.max(p.driver,p.other,result.peak);
-    const x=u=>61+(w-(nearProfile?61:91))*u/endU;
+    const x=u=>61+(w-(closeUp?61:91))*u/endU;
     const y=z=>239-(z-minZ)*178/(maxZ-minZ);
     const top=section.spans.map(s=>x(s.a)+","+y(s.za)).concat(x(1)+","+y(0)).join(" ");
     const soilTop="0,"+y(0)+" "+top+" "+Math.max(w,x(1))+","+y(0);
@@ -686,12 +1028,13 @@ function side(p,r,section) {
         svg+=line(x(u),55,x(u),axis,"#173f35",3,dash)+line(x(u),55,x(u),axis,"#fffcd6",1.6,dash);
       }
     }
+    if (solar) svg+=perimeter(p,section,x,y,endU);
     const rayY=u=>y(p.driver+u*(p.other-p.driver));
     svg+=rayPath(u=>[x(u),rayY(u)],section.hits);
     svg+=rect(9,9,103,41,"#ffffffec",7)+rect(w-122,9,113,41,"#ffffffec",7)+
-      textAt(19,25,"Your eyes","start",ink)+textAt(w-19,25,nearProfile?"At 100 ft →":"Other driver","end",ink)+
+      textAt(19,25,"Your eyes","start",ink)+textAt(w-19,25,closeUp?"At 100 ft →":"Other driver","end",ink)+
       textAt(19,43,start,"start",blue,'font-weight="750"')+
-      textAt(w-19,43,nearProfile?ft(p.driver+endU*(p.other-p.driver)):end,"end",blue,'font-weight="750"');
+      textAt(w-19,43,closeUp?ft(p.driver+endU*(p.other-p.driver)):end,"end",blue,'font-weight="750"');
     svg+=caption(30,y(0),"0 ft",44);
     const extreme=result.peak>Math.max(p.driver,p.other)?result.peak:minZ;
     if(Math.abs(y(extreme)-y(0))>23) {
@@ -706,7 +1049,7 @@ function side(p,r,section) {
       }
     }
     for (const a of [x(0),right]) svg+=line(a,axis-5,a,axis+5,"white",2);
-    svg+=textAt(x(0),294,"0 ft","middle","white")+textAt(nearProfile?right-8:right,294,nearProfile?"100 ft":distance(length),nearProfile?"end":"middle","white");
+    svg+=textAt(x(0),294,"0 ft","middle","white")+textAt(closeUp?right-8:right,294,closeUp?"100 ft":distance(length),closeUp?"end":"middle","white");
     if (field) {
       const middle=(x(field.enter)+x(Math.min(field.leave,endU)))/2;
       if (middle>x(0)+38 && middle<right-56 && middle>x(field.enter)+22)
@@ -719,14 +1062,14 @@ function side(p,r,section) {
     '<b>'+which+'</b><div class="formula"><span><i class="key">A</i>Soil '+signed(result.cropBase)+
     '</span><span>+ <i class="key '+(solar?'solarKey':'plants')+'">B</i>'+(solar?'Panel top ':'Plants ')+ft(p.crop)+
     '</span><span class="sum">= '+signed(result.cropTop)+' at the top</span></div>':
-    '<b>Ground only.</b> '+(p.crop?"The view misses the "+(solar?"panels.":"crop rows."):"The obstruction height is zero.");
+    (solar && section.yard?'<b>Fence and ground cover.</b> ':'<b>Ground only.</b> ')+(p.crop?"The view misses the "+(solar?"panels.":"crop rows."):"The obstruction height is zero.");
   const slope=p.driver===p.other?"The eye heights match. ":"The line slopes "+(p.driver>p.other?"down":"up")+" toward the other driver. ";
   const inward=u=>Math.min(u*r.targetFt,(1-u)*p.back);
   const edges=field && field.enter!==field.leave?
     "Soil at entry is "+relative(sight.rise(inward(field.enter),p.bank))+
-    "; at exit it is "+relative(sight.rise(inward(field.leave),p.bank))+". ": "";
+    ". At exit it is "+relative(sight.rise(inward(field.leave),p.bank))+". ": "";
 
-  $("profileNote").textContent=edges+slope+"The horizontal dashed line is road level. Heights are exaggerated.";
+  $("profileNote").textContent=edges+(p.bank<0 && field && p.edge>12 && p.edge<42?"The first row is partway down the slope. ":"")+slope+"The horizontal dashed line is road level. Heights are exaggerated.";
 }
 function explain(p,r) {
   const t=r.combined,solar=p.kind==="solar";
@@ -738,6 +1081,9 @@ function explain(p,r) {
   $("status").textContent=t.status==="grazes"?"The sight line just touches a surface":
     !hit(t)?(t.under>0?"The drivers can see under the panels":"The drivers can see each other"):
     hit(r.terrain)?"The ground blocks the view":
+    t.debrisHit && t.weedHit?"Vegetation and fence debris block the view":
+    t.debrisHit?"Fence debris blocks the view":
+    t.weedHit?"Vegetation blocks the view":
     r.crop.status==="clear"?"The terrain and "+subject+" together block the view":
     solar?"The solar panels block the view":"The crop blocks the view";
   let explanation;
@@ -745,6 +1091,10 @@ function explain(p,r) {
     explanation="Even a small change in height could change this result.";
   } else if (hit(r.terrain)) {
     explanation="Even with no "+subject+", the ground crosses "+reference+".";
+  } else if (t.debrisHit || t.weedHit) {
+    explanation=(t.debrisHit?"Packed tumbleweeds reach "+ft(p.debris)+" on the fence. ":"")+
+      (t.weedHit?"Growth inside the fence reaches "+ft(p.weeds)+". ":"")+
+      (t.over!==null && t.over<0 && !(t.under>0)?"The line also meets the panels.":"The panel band alone does not block this line.");
   } else if (!t.inField || p.crop===0) {
     explanation=(p.crop?"The line passes outside the "+subject+". ":"The obstruction height is zero. ")+
       "The ground stays below "+reference+".";
@@ -760,14 +1110,19 @@ function explain(p,r) {
       "The sight line stays at least "+ft(t.over)+" above the plants.";
   }
   $("margin").textContent=explanation;
-  $("metrics").innerHTML=[["This field without "+subject,r.terrain],["Same "+subject+" on level ground",r.crop],["This field with "+subject,t]]
+  const labels=solar?["Ground only","Solar site on level ground","Solar site with terrain"]:
+    ["This field without crops","Same crops on level ground","This field with crops"];
+  $("metrics").innerHTML=[[labels[0],r.terrain],[labels[1],r.crop],[labels[2],t]]
     .map(([name,row])=>{
       const clear=row.status==="clear",touch=row.status==="grazes";
+      const reaches=row.contactFt!==null && row.contactFt<=r.targetFt+1e-8;
       return '<div class="card'+(clear?'':touch?' touch':' hit')+'">'+name+'<strong>'+
-        (clear?"Visible through "+ft(r.targetFt):"First touch at "+Math.round(row.throughFt)+" ft")+
+        (!reaches?"Visible through "+ft(r.targetFt):"First touch at "+Math.round(row.throughFt)+" ft")+
         '</strong><span>At '+ft(r.targetFt)+', the view is '+(clear?"clear":touch?"just touching":"blocked")+'.</span></div>';
     }).join("");
-  $("compareNote").textContent=t.status==="clear"?
+  $("compareNote").textContent=t.status==="clear" && t.contactFt!==null && t.contactFt<r.targetFt?
+    "The shown position is clear. The line meets an obstruction at an earlier position along the other road.":
+    t.status==="clear"?
     "We checked as far as "+ft(r.targetFt)+" down the other road. Visibility beyond that point is outside this example.":
     "Measure the "+Math.round(t.throughFt)+" ft from the crossing along the other road. The drawings show the other vehicle at "+ft(r.targetFt)+".";
   $("range").textContent="Other vehicle • "+ft(r.targetFt)+" from the crossing";
@@ -790,6 +1145,11 @@ function modeLabels(){
   $("heightLabel").textContent=solar?"Panel top height":"Crop height";
   $("cropHelp").textContent=solar?"Measure vertically from the soil to the highest panel edge. Set 0 to remove the panels.":
     "Measure from the soil to the top of the plants. Set 0 for a bare field.";
+  $("perimeter").hidden=$("fenceControls").hidden=!solar;
+  if (!solar && $("fenceControls").open) {
+    $("fenceControls").open=false;$("heightControls").open=true;
+  }
+  $("edgeOtherHelp").textContent="Measure perpendicular from the other vehicle path to the first "+(solar?"panel edge":"crop row")+".";
   $("edgeHelp").textContent="Measure perpendicular from your vehicle path to the first "+(solar?"panel edge":"crop row")+".";
   $("crop").setAttribute("aria-label",solar?"Panel top above soil in feet":"Crop height above soil in feet");
   $("edge").setAttribute("aria-label","Setback from your vehicle path in feet");
@@ -802,12 +1162,19 @@ function modeLabels(){
   $("lowDemo").textContent=solar?"4 ft opening":"Lower field · 4 ft crop";
 }
 function draw(){
-  const p={mode:"synthetic",kind,speed,driver:drivers.driver.height,other:drivers.other.height};
-  for(const key of controls) {
+  const p={mode:"synthetic",kind,driver:drivers.driver.height,other:drivers.other.height};
+  if(kind==="solar") {
+    for(const [f,e] of [["fenceX","edge"],["fenceY","edgeOther"]]) {
+      const max=+$(e).value;
+      $(f).max=$(f+"Value").max=String(max);
+      if(+$(f).value>max || +$(f+"Value").value>max) setValue(f,max);
+    }
+  }
+  for(const key of Object.keys(scenes[kind])) {
     p[key]=Number($(key).value);
     $(key).setAttribute("aria-valuetext",key==="bank"?relative(p[key]):ft(p[key]));
   }
-  heights[kind]=p.crop;
+
   p.gap=0;
   if (kind==="solar") {
     const maxGap=Math.max(0,p.crop-.25);
@@ -817,19 +1184,25 @@ function draw(){
     p.gap=gap;
   }
   for(const [name,height] of Object.entries(presetButtons)) $(name).setAttribute("aria-pressed",String(p.crop===height));
-  speedButtons.forEach(b=>b.setAttribute("aria-pressed",String(speed===Number(b.dataset.speed))));
+  speedButtons.forEach(b=>b.setAttribute("aria-pressed",String(p.distance===sight.targets[b.dataset.speed])));
   examples.forEach(b=>b.setAttribute("aria-pressed",String(p.bank===Number(b.dataset.level))));
   const r=sight.compare(p);
   const section=sight.profile(p,r.targetFt);
   explain(p,r);
-  plan(p,r,section);
+  const motion=traffic(p);
+  const preset=["edge","edgeOther","fenceX","fenceY"].every(k=>p[k]===solarDefaults[k]);
+  $("scenario").innerHTML=kind==="solar"?'<b>'+(preset?'Thresher road example':'Custom solar example')+
+    '</b> · Panels '+ft(p.edge)+' / '+ft(p.edgeOther)+' · Fence '+ft(p.fenceX)+' / '+ft(p.fenceY)+
+    '<small>60 ft public ROW · 30 ft from each centerline + 50 ft setback = 80 ft</small>':
+    '<b>Crop example</b> · Plants '+ft(p.crop)+' · Setbacks '+ft(p.edge)+' / '+ft(p.edgeOther)+' · Soil '+signed(p.bank);
+  plan(p,r,section,motion);
   side(p,r,section);
 }
 function setValue(key,value){
   $(key).value=value;
   $(key+"Value").value=$(key).value;
 }
-for(const key of controls) {
+for(const key of [...controls,...speeds]) {
   const slider=$(key),box=$(key+"Value");
   slider.addEventListener("input",()=>{setValue(key,slider.value);draw()});
   box.addEventListener("input",()=>{
@@ -848,11 +1221,17 @@ $("bothView").addEventListener("click",()=>{cornerDetail=false;draw()});
 $("fullView").addEventListener("click",()=>{nearProfile=false;draw()});
 $("nearView").addEventListener("click",()=>{nearProfile=true;draw()});
 $("year").addEventListener("change",draw);
-speedButtons.forEach(b=>b.addEventListener("click",()=>{speed=Number(b.dataset.speed);draw()}));
+speedButtons.forEach(b=>b.addEventListener("click",()=>{setValue("distance",sight.targets[b.dataset.speed]);draw()}));
 examples.forEach(b=>b.addEventListener("click",()=>{setValue("bank",Number(b.dataset.level));draw()}));
+function applyScene(values) {
+  for (const key of ["fenceX","fenceY"]) $(key).max=$(key+"Value").max="300";
+  for (const [key,v] of Object.entries(values)) setValue(key,v);
+}
 function switchKind(next) {
+  if(next===kind) return;
+  for(const key of Object.keys(scenes[kind])) scenes[kind][key]=Number($(key).value);
   kind=next;
-  setValue("crop",heights[kind]);
+  applyScene(scenes[kind]);
   modeLabels();
   draw();
 }
@@ -894,16 +1273,18 @@ for(const who of ["driver","other"]) {
 }
 $("swap").addEventListener("click",()=>{
   [drivers.driver,drivers.other]=[drivers.other,drivers.driver];
+  const old=$("driverMph").value;
+  setValue("driverMph",$("otherMph").value);
+  setValue("otherMph",old);
   showDriver("driver"); showDriver("other"); draw();
 });
 function loadExample(bank,crop,opening=0) {
-  speed=55;
+
   drivers.driver={type:"car",height:3.5};
   drivers.other={type:"car",height:3.5};
   showDriver("driver"); showDriver("other");
   if(kind==="solar") {gap=opening;$("gapValue").value=String(gap)}
-  const values={...defaults,bank,crop};
-  for(const key of controls) setValue(key,values[key]);
+  applyScene({...(kind==="solar"?solarDefaults:cropDefaults),bank,crop});
   draw();
 }
 $("flatDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15):loadExample(0,4));
@@ -911,11 +1292,50 @@ $("lowDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15,4):loa
 $("reset").addEventListener("click",()=>{
   cornerDetail=true; nearProfile=false;
   $("year").value="2024";
-  kind="crop"; heights.solar=15; gap=0; $("gapValue").value="0";
+  kind="crop"; gap=0; $("gapValue").value="0";
+  scenes={crop:{...cropDefaults},solar:{...solarDefaults}};
+  setValue("driverMph",55);setValue("otherMph",55);
+  $("heightControls").open=true;
+  setMenu(false);
   modeLabels();
   loadExample(defaults.bank,defaults.crop);
 });
+function setMenu(value) {
+  advanced=value;
+  $("basic").setAttribute("aria-pressed",String(!advanced));
+  $("advanced").setAttribute("aria-pressed",String(advanced));
+  $("settings").hidden=!advanced;
+  $("basicPanel").hidden=advanced;
+  $("inputs").scrollTop=0;
+  $("toggleSettings").textContent=advanced?"Close advanced settings":"Adjust distances and terrain";
+  $("demo").hidden=!advanced;
+}
+$("basic").addEventListener("click",()=>setMenu(false));
+$("advanced").addEventListener("click",()=>setMenu(true));
+$("toggleSettings").addEventListener("click",()=>{
+  setMenu(!advanced);
+  $("inputs").scrollIntoView?.({block:"start"});
+});
+for(const id of ["heightControls","fenceControls","positionControls"]) {
+  $(id).addEventListener("toggle",()=>{
+    if ($(id).open) {
+      for(const other of ["heightControls","fenceControls","positionControls"])
+        if(id!==other) $(other).open=false;
+      $("inputs").scrollTop=0;
+    }
+  });
+}
+for(const [id,offset] of [["roadOnly",80],["property",100]]) {
+  $(id).addEventListener("click",()=>{
+    applyScene({edge:offset,edgeOther:offset,fenceX:80,fenceY:80});draw();
+  });
+}
+$("equal").addEventListener("click",()=>{setValue("back",300);setValue("distance",300);draw()});
+$("restoreSolar").addEventListener("click",()=>{
+  gap=0;$("gapValue").value="0";applyScene(solarDefaults);draw();
+});
 window.addEventListener("resize",draw);
+setMenu(false);
 modeLabels();
 showDriver("driver"); showDriver("other");
 draw();
