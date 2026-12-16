@@ -144,6 +144,67 @@ test("asymmetric setbacks preserve independent entry, exit and first contact", (
   assert.equal(sight.compare({mode:"synthetic",speed:55,back:45,edge:10,edgeOther:45,bank:0,crop:15}).combined.contactFt,null);
 });
 
+function simulatorModel() {
+  const html = read("../safety/simulator/index.html");
+  return runInNewContext(html.split('<script id="model">')[1].split("</script>")[0]+"\nsight");
+}
+
+test("independent clocks, gravel stopping ranges, air brakes and vehicle occupancy",()=>{
+  const {approach,encounter}=simulatorModel();
+  const car=approach("car",55,300),semi=approach("semi",55,300);
+  assert.equal(car.eta.toFixed(2),"3.72");
+  assert.equal(encounter(car,car).impact.toFixed(2),"3.61");
+  assert.deepEqual([car.short,car.stop,car.long].map(Math.round),[454,539,707]);
+  assert.equal(Math.round(semi.stop),579);
+  assert.equal(semi.stop-car.stop,approach("bus",55,300).stop-car.stop);
+  assert.equal(approach("pickup",0,25).eta,null);
+  assert.equal(approach("pickup",0,25).stop,0);
+  assert.equal(encounter(car,approach("car",0,25)).impact,null);
+  assert.equal(encounter(car,approach("car",35,300)).impact,null);
+  // A later arrival can still strike the back of a long vehicle.
+  const late=approach("car",55,345);
+  assert.equal(encounter(car,late).impact,null);
+  assert.ok(encounter(semi,late).impact>0);
+  assert.equal(encounter(semi,late).impact,encounter(late,semi).impact);
+  assert.equal(approach("car",50,100).braking,4*approach("car",25,100).braking);
+  for (const value of [-1,86,NaN]) assert.throws(()=>approach("car",value,300));
+});
+
+test("clear mesh, fence debris and dense weeds use the two actual fence crossings",()=>{
+  const sight=simulatorModel();
+  const p={mode:"synthetic",distance:300,kind:"solar",back:300,edge:100,edgeOther:100,
+    bank:0,crop:15,gap:4,fenceX:80,fenceY:70,debris:2,weeds:1.5};
+  const scene=sight.profile(p,300);
+  assert.equal(scene.result.status,"clear");
+  assert.equal(scene.fences.length,2);
+  assert.equal(scene.fences[0].u,80/300);
+  assert.equal(scene.fences[1].u,1-70/300);
+  assert.equal(scene.field.enter,100/300);
+  assert.ok(scene.spans.some(s=>s.grass && !s.extra));
+  const packed=sight.profile({...p,debris:4},300);
+  assert.equal(packed.result.debrisHit,true);
+  assert.equal(packed.hits.length,2);
+  assert.ok(packed.hits.every(s=>s.left===s.right));
+  assert.equal(sight.profile({...p,weeds:4},300).result.weedHit,true);
+  assert.equal(sight.profile({...p,weeds:3.5},300).result.status,"grazes");
+  assert.equal(sight.compare({...p,debris:6}).terrain.status,"clear");
+  const onlyFence=sight.profile({...p,debris:6},115);
+  assert.ok(onlyFence.yard && !onlyFence.field && onlyFence.result.debrisHit);
+  assert.equal(sight.profile({...p,back:60},300).fences.length,0);
+  assert.equal(sight.profile({...p,bank:-2,debris:4,gap:7},300).result.status,"clear");
+  for(const extra of [{debris:6.1},{weeds:-1},{fenceX:101},{fenceY:0}])
+    assert.throws(()=>sight.compare({...p,...extra}));
+  for(const bank of [-3,0,2]) for(const fenceX of [23,80]) for(const fenceY of [20,75])
+    for (const driver of [3.5,7.6]) for (const other of [3.5,6.5])
+      for (const [weeds,debris] of [[5,0],[0,5],[2,4]]) {
+        const input={...p,bank,fenceX,fenceY,driver,other,weeds,debris,crop:0,gap:0};
+        const d=sight.compare(input).combined.contactFt;
+        if (d===null) continue;
+        assert.equal(sight.ray(input,d-.001).status,"clear");
+        assert.ok([d,d+.00001].some(x=>sight.ray(input,x).status!=="clear"));
+      }
+});
+
 test("both simulator views resolve local textures for each vehicle and surface", () => {
   const html = read("../safety/simulator/index.html");
   const assets = [...html.matchAll(/<image id="(tex-\w+)"[^>]*href="data:image\/(?:jpeg|webp);base64,([^"]+)"/g)];
@@ -225,4 +286,56 @@ test("both simulator views resolve local textures for each vehicle and surface",
   fields.bare.click();
   assert.match(checkGraphics(),/url\(#tilled\)/);
   assert.doesNotMatch(fields.profile.innerHTML,/#tex-leaves|url\(#modules\)/);
+  const slide=(key,value)=>{fields[key].value=String(value);fields[key].input()};
+  fields.reset.click();
+  assert.equal(fields.settings.hidden,true);
+  assert.match(checkGraphics(),/data-layer="mow-zone"/);
+  assert.doesNotMatch(fields.plan.innerHTML,/data-layer="inside-row"/);
+  fields.advanced.click();
+  assert.equal(fields.settings.hidden,false);
+  slide("edge",18);slide("edgeOther",25);
+  assert.match(fields.mowStatus.textContent,/12 ft on your road and 5 ft on the other/);
+  assert.match(checkGraphics(),/data-layer="inside-row"/);
+  fields.basic.click();
+  assert.equal(fields.settings.hidden,true);
+  fields.solarMode.click();
+  assert.equal(+fields.edge.value,80);
+  assert.equal(+fields.edgeOther.value,80);
+  assert.equal(+fields.fenceX.value,80);
+  assert.equal(+fields.fenceY.value,80);
+  assert.equal(fields.driverStop.textContent,"539 ft");
+  assert.equal(fields.driverArrival.textContent,"3.72 s");
+  assert.match(fields.impact.textContent,/3\.61 s/);
+  assert.equal(fields.mowKey.hidden,true);
+  assert.doesNotMatch(fields.plan.innerHTML,/rowHatch/);
+  for(const layer of ["fence","weeds","debris"]) assert.match(fields.profile.innerHTML,new RegExp('data-layer="'+layer+'"'));
+  slide("driverMph",35);
+  assert.match(fields.plan.innerHTML,/35 mph · 5\.84 s.*55 mph · 3\.72 s/);
+  assert.match(fields.impact.textContent,/No overlap/);
+  slide("otherMph",0);
+  assert.match(fields.plan.innerHTML,/0 mph · Stopped/);
+  assert.equal(fields.otherStop.textContent,"0 ft");
+  fields.property.click();
+  assert.equal(+fields.edge.value,100);
+  fields.roadOnly.click();
+  slide("weeds",0);slide("debris",0);
+  assert.doesNotMatch(fields.profile.innerHTML,/data-layer="(?:weeds|debris)"/);
+  slide("edge",60);
+  assert.equal(+fields.fenceX.value,60);
+  fields.cropMode.click();
+  assert.equal(+fields.edge.value,18);
+  assert.equal(+fields.edgeOther.value,25);
+  fields.solarMode.click();
+  fields.restoreSolar.click();
+  assert.equal(+fields.edge.value,80);
+  assert.equal(+fields.weeds.value,1.5);
+  assert.equal(+fields.debris.value,2);
+  slide("back",10);slide("distance",10);
+  fields.nearView.click();
+  assert.equal(fields.nearView.disabled,true);
+  checkGraphics();
+  fields.reset.click();
+  assert.equal(+fields.driverMph.value,55);
+  assert.equal(+fields.otherMph.value,55);
+  assert.equal(fields.settings.hidden,true);
 });
