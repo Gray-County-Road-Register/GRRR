@@ -20,6 +20,11 @@ batch = runpy.run_path(str(ROOT / "pinned-tile-road-batch.py"))
 SOURCE = "63e73002d34efa0476ae83c9"
 URL = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x38y418_KS_StatewideFordGray_2018_A18.tif"
 SIZE = 255081340
+# First acquisition: exact-head run 49839468689, verified archive 17018243505.
+PINNED_SHA256 = "e7b6e94ba9609296dcc5ad52f4bd69f60d6c9bbde84d991574230905afe7d283"
+PRIOR_RESULT_SHA256 = "46ab7bb7d81dda83c1125c2ef18f52b5185914bba62d9a17f2b53eca2213b85c"
+PIN_EVIDENCE = {"runId": 49839468689, "artifactId": 17018243505,
+                "artifactSHA256": "6b0574ab55fedbe6d3b1c5948016bb4fdb081048463547fb33c34a3e4ffd9d23"}
 CATALOG = {"artifactId": 17004256154, "runId": 49803674977,
            "artifactSHA256": "d4fc6f2a9444be9530456298430d197d9105a0114b7d6311a885aad09020ccda",
            "retrievedAt": "2026-12-16T13:06:49.019Z"}
@@ -122,9 +127,21 @@ def grid_relation(old, ds):
             "cellComparisonAuthorized": False}
 
 
+def verify_pins(asset, prior_digest):
+    if prior_digest != PRIOR_RESULT_SHA256:
+        raise ValueError("Prior result checksum mismatch")
+    if asset["bytes"] != SIZE:
+        raise ValueError("Adjacent source differs from catalog size")
+    if asset["sha256"] != PINNED_SHA256:
+        raise ValueError("Adjacent source checksum mismatch")
+
+
 def main(prior_path, out):
     network.set_network_enabled(False)
     raw = prior_path.read_bytes()
+    prior_digest = hashlib.sha256(raw).hexdigest()
+    if prior_digest != PRIOR_RESULT_SHA256:
+        raise ValueError("Prior result checksum mismatch")
     prior = json.loads(raw)
     chosen = targets(prior)
     out.mkdir(exist_ok=False)
@@ -134,9 +151,9 @@ def main(prior_path, out):
         asset = batch["mask"]["pilot"]["fetch_asset"](URL, path, batch["mask"]["CAP"])
         (out / "acquisition.json").write_bytes(batch["canonical"]({
             "sourceId": SOURCE, "catalog": CATALOG, "expectedBytes": SIZE, "asset": asset,
-            "status": "first-acquisition-not-yet-checksum-pinned"}))
-        if asset["bytes"] != SIZE:
-            raise ValueError("Adjacent source differs from catalog size")
+            "expectedSHA256": PINNED_SHA256, "pinEvidence": PIN_EVIDENCE,
+            "status": "pinned-replay-acquisition-attempt"}))
+        verify_pins(asset, prior_digest)
         with rasterio.open(path) as ds:
             relation = grid_relation(prior["header"], ds)
             header = relation["candidateHeader"]
@@ -153,22 +170,32 @@ def main(prior_path, out):
                 rows.append({"roadId":road,"vertexIndex":vertex,"partIndex":n,
                              "candidateSupportedGridM":supported,"remainingUnknownGridM":unknown,
                              "intervals":intervals})
-    result = {"status":"first-acquisition-candidate-support-only-not-accepted",
+    result = {"status":"pinned-replay-candidate-support-only-not-accepted",
               "sourceId":SOURCE,"asset":asset,"catalog":CATALOG,"header":header,
               "gridRelation":relation,"coverageQualificationAuthorized":False,
-              "priorResultSHA256":hashlib.sha256(raw).hexdigest(),
+              "priorResultSHA256":prior_digest,"pinEvidence":PIN_EVIDENCE,
               "priorSelectionSHA256":prior["selectionSHA256"],"parts":rows,
               "candidateSupportedGridM":math.fsum(r["candidateSupportedGridM"] for r in rows),
               "remainingUnknownGridM":math.fsum(r["remainingUnknownGridM"] for r in rows),
               "roadGeometryVerified":False,"verticalDatumVerified":False,
               "seamVerified":False,"gridToGroundApplied":False,
               "continuousTerrainVerified":False,"visibilityAssessmentAuthorized":False,
-              "candidateChecksumPreviouslyPinned":False}
+              "candidateChecksumPreviouslyPinned":True}
     (out / "result.json").write_bytes(batch["canonical"](result))
     print(json.dumps({k:result[k] for k in ("status","candidateSupportedGridM","remainingUnknownGridM")}))
 
 
 class Fixtures(unittest.TestCase):
+    def test_pinned_replay_rejects_source_and_prior_changes(self):
+        asset = {"bytes": SIZE, "sha256": PINNED_SHA256}
+        verify_pins(asset, PRIOR_RESULT_SHA256)
+        for changed, prior in [
+                ({**asset, "bytes": SIZE + 1}, PRIOR_RESULT_SHA256),
+                ({**asset, "sha256": "0"*64}, PRIOR_RESULT_SHA256),
+                (asset, "0"*64)]:
+            with self.assertRaises(ValueError):
+                verify_pins(changed, prior)
+
     def test_native_shifted_grid_support(self):
         with MemoryFile() as mf:
             with mf.open(driver="GTiff", width=4, height=3, count=1,
