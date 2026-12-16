@@ -39,9 +39,48 @@ jobs:
           node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
           node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
       - name: Frozen second pair diagnostic
+        id: frozen
         env:
           PROJ_NETWORK: 'OFF'
         run: python safety-preview/terrain-road-second-pair.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/second-pair"
+      - name: Investigate known catalog byte mismatch without accepting raster
+        if: failure() && steps.frozen.outcome == 'failure'
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/second-pair/diagnostic/acquisition-0.json"
+          test -f "$evidence" || exit 0
+          # Only the exact previously rejected object, no raster GET, no fallback.
+          python - "$evidence" <<'PY'
+          import json, sys
+          from pathlib import Path
+          record = json.loads(Path(sys.argv[1]).read_text())
+          url = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_Area1_2014/TIFF/USGS_one_meter_x39y418_KS_Area1_2014.tif"
+          if not (record["sourceId"] == "5eacf13282cefae35a24c835"
+                  and record["catalogSizeMatches"] is False
+                  and record["asset"]["url"] == url
+                  and record["asset"]["finalURL"] == url):
+              sys.exit("Unexpected rejected asset; no probe")
+          PY
+          out="$RUNNER_TEMP/second-pair/metadata-probe"
+          mkdir "$out"
+          key="StagedProducts/Elevation/1m/Projects/KS_Area1_2014/TIFF/USGS_one_meter_x39y418_KS_Area1_2014.tif"
+          # Record HTTP and curl status even on failure; no redirects or retry loops.
+          probe() {
+            local name="$1"
+            shift
+            local rc=0
+            curl --silent --show-error --proto '=https' --connect-timeout 10 --max-time 30 \
+              --write-out '%{http_code}\n' --output "$out/$name.body" "$@" \
+              > "$out/$name.http" 2> "$out/$name.stderr" || rc=$?
+            printf '%s\n' "$rc" > "$out/$name.exit"
+          }
+          date -u +%FT%TZ > "$out/retrieved-at.txt"
+          probe object-head --head --max-filesize 1048576 "https://prd-tnm.s3.amazonaws.com/$key"
+          probe object-list --max-filesize 1048576 --get --data-urlencode 'list-type=2' \
+            --data-urlencode 'max-keys=2' --data-urlencode "prefix=$key" https://prd-tnm.s3.amazonaws.com/
+          probe sciencebase --max-filesize 4194304 \
+            'https://www.sciencebase.gov/catalog/item/5eacf13282cefae35a24c835?format=json'
+          # Diagnostic evidence only. The failed acquisition remains a failed job.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
