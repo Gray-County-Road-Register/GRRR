@@ -19,10 +19,27 @@ jobs:
           out.mkdir(exist_ok=False)
           allowed = {"www.sciencebase.gov", "sciencebase.gov", "prd-tnm.s3.amazonaws.com"}
           cap = 2 * 1024 * 1024
+          # Exact product metadata links verified in ScienceBase item receipts.
+          product_xml = {
+              "https://thor-f5.er.usgs.gov/ngtoc/metadata/waf/elevation/1_meter/geotiff/KS_StatewideFordGray_2018_A18/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.xml",
+              "https://thor-f5.er.usgs.gov/ngtoc/metadata/waf/elevation/1_meter/geotiff/KS_StatewideFordGray_2018_A18/USGS_1M_14_x38y418_KS_StatewideFordGray_2018_A18.xml",
+          }
           def check(url):
               p = urllib.parse.urlsplit(url)
-              if p.scheme != "https" or p.hostname not in allowed or p.username or p.password or p.port not in (None, 443):
+              if p.scheme != "https" or p.username or p.password or p.port not in (None, 443):
                   raise ValueError("unapproved source URL")
+              if p.hostname not in allowed and url not in product_xml:
+                  raise ValueError("unapproved source URL")
+          # Fail closed for nearby paths or extra query parameters on the new host.
+          for url in product_xml:
+              check(url)
+              for invalid in (url + "?other=1", url + ".bak", url.replace("https:", "http:")):
+                  try:
+                      check(invalid)
+                  except ValueError:
+                      pass
+                  else:
+                      raise AssertionError("unexpected XML URL allowed")
           class Redirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, req, fp, code, msg, headers, newurl):
                   check(newurl)
