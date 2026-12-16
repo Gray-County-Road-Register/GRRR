@@ -29,8 +29,11 @@ def _pack(report):
         if not 0 <= start < end <= length + 1e-6 or (profile and start < profile[-1][1] - 1e-6):
             raise ValueError("Invalid profile station order")
         profile.append([start, end, *limits(row)])
-    if not profile or profile[0][2] is None:
+    if not profile or profile[0][0] != 0 or profile[0][2] is None:
         raise ValueError("Missing profile or west reference")
+    if (abs(profile[-1][1]-length) > 1e-6 or
+            any(a[1] != b[0] for a,b in zip(profile,profile[1:]))):
+        raise ValueError("Terrain gaps must be explicit")
     for row in report["rays"]:
         direction = row["direction"]
         distance, offset = number(row["distanceFt"]), number(row["offsetFt"])
@@ -50,10 +53,35 @@ def _pack(report):
     return length, radius, profile, rays
 
 
-def render(report: dict, offsets_dict: dict | None = None) -> str:
+def evidence_note(checks, samples):
+    """Quote only the evidence present in this run."""
+    s = samples["summary"]
+    if (checks["reportSHA256"] != samples["reportSHA256"] or checks["shortPairs"] != 20
+            or s["failedTiles"] or s["tileCount"] != 10 or s["eligiblePairs"] != 12
+            or s["singleCellZ"]["supported"] != 12 or s["bilinearZ"]["supported"] != 12
+            or checks["observedPairSpacingFt"][1] >= 250 or checks["closestLongerPairFt"] <= 645):
+        raise ValueError("Checkpoint sample is incomplete or has changed")
+    a, b = checks["observedPairSpacingFt"]
+    return (f'In the original project report, the largest discrepancy in elevation change was '
+            f'{checks["maximumFt"]:.3f} ft across 20 pairs spaced {a:.0f}–{b:.0f} ft apart. '
+            f'We checked 12 of those pairs on ten 1 m tiles. The largest discrepancies were '
+            f'{s["singleCellZ"]["maximumFt"]:.3f} ft using individual cells and '
+            f'{s["bilinearZ"]["maximumFt"]:.3f} ft using bilinear interpolation.')
+
+
+def render(report: dict, offsets_dict: dict | None = None, evidence=None) -> str:
     """Render the central analysis, optionally with parallel grid profiles."""
     length, radius, profile, rays = _pack(report)
-    traces = {0: [profile, rays]}
+    def eye_rays(item, expected):
+        if 'eyeRays' not in item:
+            return []
+        if item.get('eyeTargetFt') != 3.5:
+            raise ValueError("Expected a 3.5 ft driver eye height")
+        equal = _pack({**item, "rays": item["eyeRays"]})[3]
+        if [r[:3] for r in equal] != [r[:3] for r in expected]:
+            raise ValueError("Different line geometry for eye-to-eye comparison")
+        return equal
+    traces = {0: [profile, rays, eye_rays(report, rays)]}
     for offset, alt in (offsets_dict or {}).items():
         if type(offset) is not int or offset not in (-4, -2, 0, 2, 4):
             raise ValueError("Unexpected pilot offset")
@@ -62,15 +90,20 @@ def render(report: dict, offsets_dict: dict | None = None) -> str:
                 or new_radius != radius or alt.get("rasterSHA256") != report.get("rasterSHA256")
                 or [r[:3] for r in rows] != [r[:3] for r in rays]):
             raise ValueError("Incompatible profile or ray sequence")
-        if offset == 0 and traces[0] != [profile, rows]:
+        equal = eye_rays(alt, rows)
+        if bool(equal) != bool(traces[0][2]) or alt.get("lateralOffsetGridM", offset) != offset:
+            raise ValueError("Missing scenario or inconsistent offset")
+        if offset == 0 and traces[0] != [profile, rows, equal]:
             raise ValueError("Conflicting center profiles")
-        traces[offset] = [profile, rows]
+        traces[offset] = [profile, rows, equal]
     # Only the display fields are embedded. In particular, absolute Z values,
     # source paths, headers and the full upstream report stay out of this page.
     data = json.dumps([length, radius, traces], separators=(",", ":"), allow_nan=False)
     label = escape(str(report["roadLabel"]))
     road_id = escape(str(report["roadId"]))
+    note = evidence_note(*evidence) if evidence else "No checkpoint comparison supplied."
     return (_PAGE.replace("@@DATA@@", data).replace("@@LENGTH@@", f"{length:,.1f}")
+            .replace("@@OBSERVED@@", escape(note))
             .replace("@@ID@@", road_id)
             .replace("@@LABEL@@", label))
 
@@ -119,6 +152,8 @@ input:focus-visible,select:focus-visible{outline:3px solid #d49f41;outline-offse
 #result p{max-width:40ch;color:#324f4d}
 #detail{height:225px}
 #summary{margin-top:13px;border-top:1px solid var(--line);padding:12px 0 3px;color:var(--ink)}
+#comparison{margin-top:5px}
+#worst{font:inherit;font-size:14px;font-weight:600;background:var(--teal);border:0;border-radius:8px;color:white;min-height:42px;margin-top:10px;padding:8px 14px;cursor:pointer}
 #limit{margin-top:5px;color:#794310}
 footer{margin-top:18px;font-size:13px}
 footer p{font-size:inherit;margin-top:8px}
@@ -153,7 +188,8 @@ main{padding:14px 10px 24px}header{gap:4px 8px;font-size:11px}h1{margin-top:16px
 <label>Inspect a terrain interval <input id="sample" type="range" min="0" step="1"></label>
 </section>
 <section id="study">
-<h2>Terrain along a sight line</h2>
+<div class="row"><h2>Terrain along a sight line</h2>
+<label id="targetBox">Target height<select id="target"><option value="2">2 ft · Object</option><option value="3.5">3.5 ft · Driver’s eyes</option></select></label></div>
 <div class="controls">
 <label>Direction<select id="direction"></select></label>
 <label>View distance<select id="distance"></select></label>
@@ -165,16 +201,17 @@ main{padding:14px 10px 24px}header{gap:4px 8px;font-size:11px}h1{margin-top:16px
 </div>
 <div class="key"><span><i class="ray"></i>Illustrative sight line</span><span id="ends"></span></div>
 <canvas id="detail" role="img" aria-label="Selected section with a sight line from the observer to the target."></canvas>
-<p>The line connects a 3.5 ft eye and a 2 ft target above the terrain midpoints. The calculation includes the terrain intervals and the relative allowance once. All stations increase from left to right.</p>
+<p>The line connects a 3.5 ft eye and a <span id="targetLabel">2 ft</span> target above the terrain midpoints. The calculation includes the terrain intervals and the relative allowance once. All stations increase from left to right.</p>
 <p id="summary"></p>
+<p id="comparison"></p>
 <p id="limit">At ±2 ft, the allowance equals the target height. This conservative model cannot establish a positive minimum at that setting.</p>
+<button id="worst" type="button">Inspect smallest margin across offsets</button>
 </section>
 <footer>
 <p id="offsetNote"><strong>Grid offsets</strong> shift the full profile left (+) or right (−) when facing east. Each profile uses its own west end as zero. The offsets are separate sampling scenarios, independent of surveyed lane positions.</p>
-<p><strong>Why test several ranges?</strong> Across the original survey project, 20 checkpoint pairs spaced 29–188 ft apart
-had a maximum discrepancy of 0.4144 ft between modeled and surveyed elevation changes. No pairs covered the 250–645 ft example distances.
-The largest difference between any two published project residuals was 1.652 ft.
-The ±2 ft scenario tests a wider range. None of these values establish a local accuracy bound for @@LABEL@@.</p>
+<p><strong>How much error did we observe?</strong> @@OBSERVED@@
+The road calculation retains the full range of touched cells.</p>
+<p><strong>How far can we apply that result?</strong> None of the pairs spanned the 250–645 ft sight lines. The grid and project checkpoints use different horizontal reference labels. The three allowances are sensitivity tests. Local accuracy at these distances remains unknown.</p>
 <p><strong>Source</strong> · USGS 3DEP 1 m FordGray elevation tile x37y421, project report 18073 (Table 13) and the GRRR NG911 road centerline.
 Distances follow a straight chord on the projected grid. Grid distances lack a ground-scale correction. The plot exaggerates height. All values use international feet.</p>
 <p>The road position and lane alignment are unverified. The vertical ranges describe sensitivity to an assumed error in the elevation difference. Vegetation, structures and subsequent grading can change the view. These terrain examples cannot establish roadway safety or design compliance.</p>
@@ -193,7 +230,10 @@ const sorted = items => [...new Set(items)].sort((a,b)=>a-b);
 const xAt = ray => ray[0]==="forward" ? ray[2] : lengthFt-ray[2];
 const targetAt = ray => ray[0]==="forward" ? ray[2]+ray[1] : lengthFt-ray[2]-ray[1];
 let [profile,rays]=traces[0];
-let options=[], active=null, scale=null, allowance=initialAllowance;
+let targetHeight=2;
+el("targetBox").hidden=!traces[0][2].length;
+el("target").value="2";
+let options=[], active=null, scale=null, allowance=initialAllowance, worst=null;
 function indexAt(x){
   let lo=0, hi=profile.length-1;
   while(lo<hi){
@@ -230,7 +270,7 @@ function plot(id,a,b,ray){
   const origin=ray?xAt(ray):0, target=ray?targetAt(ray):0;
   const eye=middle(profile[indexAt(origin)]),obj=middle(profile[indexAt(target)]);
   const showRay=ray && ray[3]!==null && eye!==null && obj!==null;
-  if(showRay)high=Math.max(high,eye+3.5,obj+2);
+  if(showRay)high=Math.max(high,eye+3.5,obj+targetHeight);
   if(!ray){low=Math.min(0,low);high=Math.max(0,high);}
   const step=ticks(Math.max(.05,(high-low)/5));
   low=Math.floor(low/step)*step;high=Math.ceil(high/step)*step;
@@ -285,8 +325,8 @@ function plot(id,a,b,ray){
       ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();
     }
   } else if(showRay){
-    line(x(origin),y(eye+3.5),x(target),y(obj+2),"#225692",2.5);
-    for(const [s,z,ht,label] of [[origin,eye,3.5,"Eye"],[target,obj,2,"Target"]]){
+    line(x(origin),y(eye+3.5),x(target),y(obj+targetHeight),"#225692",2.5);
+    for(const [s,z,ht,label] of [[origin,eye,3.5,"Eye"],[target,obj,targetHeight,"Target"]]){
       line(x(s),y(z),x(s),y(z+ht),"#225692",1.3);
       ctx.beginPath();ctx.arc(x(s),y(z+ht),4,0,2*Math.PI);ctx.fillStyle="#225692";ctx.fill();
       text(label,x(s),top-9,s===a?"left":"right","#225692");
@@ -305,6 +345,27 @@ function inspect(){
   el("sample").setAttribute("aria-valuetext",text);
   el("profileReadout").textContent=text;
   plot("overview",0,lengthFt,null);
+}
+function compare(){
+  const list=Object.entries(traces);
+  el("comparison").hidden=el("worst").hidden=list.length===1;
+  if(list.length===1)return;
+  const cases=[0,0,0,0];
+  worst=null;
+  for(let i=0;i<rays.length;i++){
+    let lo=Infinity,hi=-Infinity,known=true;
+    for(const [key,tr] of list){
+      const r=tr[targetHeight===2?1:2][i];
+      if(r[3]===null){known=false;continue;}
+      lo=Math.min(lo,r[3]-allowance);hi=Math.max(hi,r[4]+allowance);
+      if(!worst || r[3]<worst.ray[3])worst={key,ray:r};
+    }
+    cases[!known?3:lo>1e-9?0:hi< -1e-9?1:2]++;
+  }
+  el("comparison").textContent="Across all "+list.length+" offsets, "+cases[0]+
+    " of "+rays.length+" lines stay positive, "+cases[1]+" stay negative, "+
+    cases[2]+" span zero and "+cases[3]+" lack data.";
+  el("worst").hidden=!worst || cases[3]>0;
 }
 function show(){
   active=options[+el("station").value]||null;
@@ -326,7 +387,8 @@ function show(){
   el("summary").textContent="Across "+rays.length+" modeled lines on this profile, "+
     counts[0]+" have positive clearance, "+counts[1]+" have negative clearance, "+
     counts[2]+" include zero and "+counts[3]+" lack data.";
-  el("limit").hidden=allowance!==2;
+  el("limit").hidden=allowance!==2 || targetHeight!==2;
+  compare();
   plot("detail",Math.min(origin,target),Math.max(origin,target),active);
 }
 function selectDistance(){
@@ -350,9 +412,30 @@ const keys=sorted(Object.keys(traces).map(Number));
 choices(el("offset"),keys,n=>n===0?"0 m · Center":(n>0?"+":"")+n+" m · "+(n>0?"Left":"Right"));
 el("offset").value="0";
 el("offsetBox").hidden=el("offsetNote").hidden=keys.length===1;
+el("worst").addEventListener("click",()=>{
+  if(!worst)return;
+  const {key,ray}=worst;
+  el("offset").value=key;
+  [profile,rays]=[traces[key][0],traces[key][targetHeight===2?1:2]];
+  el("sample").max=String(profile.length-1);
+  el("sample").value=String(Math.max(0,indexAt(xAt(ray))));
+  el("direction").value=ray[0];
+  active=ray;
+  choices(el("distance"),sorted(rays.filter(r=>r[0]===ray[0]).map(r=>r[1])),station);
+  el("distance").value=String(ray[1]);
+  selectDistance();
+  el("study").scrollIntoView({block:"start"});
+});
+el("target").addEventListener("change",()=>{
+  targetHeight=+el("target").value;
+  el("targetLabel").textContent=station(targetHeight);
+  rays=traces[el("offset").value][targetHeight===2?1:2];
+  selectDirection();
+});
 el("offset").addEventListener("change",()=>{
   const old=profile[+el("sample").value];
-  [profile,rays]=traces[el("offset").value];
+  const trace=traces[el("offset").value];
+  profile=trace[0];rays=trace[targetHeight===2?1:2];
   el("sample").max=String(profile.length-1);
   el("sample").value=String(Math.max(0,indexAt((old[0]+old[1])/2)));
   if(rays.length)selectDirection();else inspect();
@@ -388,4 +471,6 @@ if __name__ == "__main__":
     directory, dest = map(Path, sys.argv[1:])
     profiles = {i: json.loads((directory / f"relative_{i}.json").read_bytes())
                 for i in (-4, -2, 0, 2, 4)}
-    dest.write_text(render(profiles[0], profiles), encoding="utf-8")
+    evidence = [json.loads((directory.parent / name).read_bytes())
+                for name in ("checkpoints.json", "samples.json")]
+    dest.write_text(render(profiles[0], profiles, evidence), encoding="utf-8")

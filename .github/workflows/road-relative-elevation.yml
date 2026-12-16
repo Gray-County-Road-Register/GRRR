@@ -46,10 +46,22 @@ jobs:
         run: |
           python safety-preview/relative_corridor.py "$RUNNER_TEMP/relative/raw"
           python safety-preview/relative_profile.py "$RUNNER_TEMP/relative/raw" "$RUNNER_TEMP/relative/model"
-          python safety-preview/relative_view.py "$RUNNER_TEMP/relative/model" "$RUNNER_TEMP/relative/GRRR-D-Road-Relative-Terrain.html"
       - name: Sample published pairs in the ten eligible standard tiles
         run: |
           python safety-preview/relative_samples.py "$RUNNER_TEMP/project.pdf" "$RUNNER_TEMP/relative/samples.json"
+      - name: Render the verified comparison and check the two viewport sizes
+        run: |
+          page="$RUNNER_TEMP/relative/GRRR-D-Road-Relative-Terrain.html"
+          python safety-preview/relative_view.py "$RUNNER_TEMP/relative/model" "$page"
+          timeout 30 google-chrome --headless --disable-gpu --no-first-run --disable-background-networking \
+            --user-data-dir="$RUNNER_TEMP/road-render" --dump-dom "file://$page" > "$RUNNER_TEMP/rendered.html"
+          grep -q 'Across all 5 offsets, 0 of 352 lines stay positive' "$RUNNER_TEMP/rendered.html"
+          for width in 390 1160; do
+            timeout 30 google-chrome --headless --disable-gpu --no-first-run --disable-background-networking \
+              --user-data-dir="$RUNNER_TEMP/road-$width" --window-size="$width,2200" \
+              --screenshot="$RUNNER_TEMP/relative/view-$width.png" "file://$page"
+            test -s "$RUNNER_TEMP/relative/view-$width.png"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

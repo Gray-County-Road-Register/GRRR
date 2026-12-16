@@ -20,6 +20,14 @@ PROFILE_SHA = '781c4f6aaa050e60a088e639459359f9121ceb506eab3fd31705f9d9b0bfa12d'
 DISTANCES = (250, 360, 495, 645)
 RANGES = (0.5, 1.0, 2.0)
 EPS = 1e-9
+# Repeated, independently downloaded pilot artifacts have identical interval
+# lists. Pin the alternatives as well as the archived #71 centerline.
+OFFSET_DIGESTS = {
+    -4: '7cb87613eb85d096a465aec3741d07f65ae0f6417294452c5f7dc4fe10fc7541',
+    -2: 'dd2b47547205ad7f7d14107e21e6d6e413af13f90bc4b7dbe109c59613f07176',
+     2: 'cb2c843a2296d742c95cf26f089a7f4653eeb0c15fbc6108ccbc697ae82900df',
+     4: 'd2a04e8b3361321dd68814d8a833c7008a419bae52bdd4fa03b7d0322fbc48e9',
+}
 
 
 def finite(x):
@@ -218,7 +226,7 @@ def verify_offset(raw, i):
             or not abs(math.dist(*xy)-raw['lengthGridM']) <= 1e-7
             or raw.get('referenceProfileSHA256') != PROFILE_SHA
             or raw.get('sourceAIntervalsSHA256') != digest
-            or (i == 0 and digest != ZERO_SHA256)
+            or digest != (ZERO_SHA256 if i == 0 else OFFSET_DIGESTS[i])
             or raw.get('sourceBExamined') is not False or len(raw['assets']) != 1
             or head.get('shape') != [10012,10012] or head.get('nodata') != '-999999.0'
             or head.get('units') not in ([None], ['m'], ['metre'], ['meter'])
@@ -236,6 +244,9 @@ def run(source, dest):
         verify_offset(raw, i)
         reports[i] = evaluate(raw)
         eye[i] = evaluate(raw, target=3.5)
+        reports[i]['eyeRays'] = eye[i]['rays']
+        reports[i]['eyeTargetFt'] = eye[i]['targetFt']
+        reports[i]['lateralOffsetGridM'] = i
         reports[i]['inputSHA256'] = sha256(data).hexdigest()
         save(dest / f'relative_{i}.json', reports[i])
     sweep = compare_offsets(reports)
