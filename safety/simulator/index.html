@@ -186,6 +186,42 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 #mowStatus{display:block;margin-top:2px;font-weight:500}
 #mowKey[data-over=true]{background:#fce4d5;color:#822d13}
 #mowKey[data-over=true] strong{font-weight:680}
+/* Playback occupies the existing overhead drawing. */
+#movieBar,#demos,#transport,#movieResult,#timeRow,#clocks{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#movieBar,#movieResult,#clocks{justify-content:space-between}
+#movieBar{margin:10px 0}
+#movieBar button,#movieBar select,#movieResult button{font-size:13px;min-height:38px;padding:6px 10px}
+#movieBar #play{background:var(--green);color:white;border-color:transparent;min-width:106px}
+#movieBar #play:hover{background:#084535}
+#play:disabled{opacity:.65;cursor:default}
+#demos{color:var(--muted);font-size:13px}
+#stage{position:relative;scroll-margin-block:102px 64px}
+#clocks,#timeRow{position:absolute;inset-inline:0;background:#0e302eef;color:white;font-variant-numeric:tabular-nums}
+#clocks{top:0;border-radius:9px 9px 0 0;font-size:13px;line-height:1.35;padding:7px 10px;flex-wrap:nowrap}
+#clocks span{border-left:4px solid #62d9fa;padding-left:8px}
+#clocks span+span{text-align:right;border-left:0;border-right:4px solid #ffbe50;padding:0 8px 0 0}
+#clocks small{font-size:inherit}
+#clocks span{min-width:0}
+#finishLabel{position:absolute;bottom:52px;left:8px;white-space:nowrap;background:#103e35;color:white;padding:5px 10px;font-size:13px;border-radius:6px}
+#finishLabel[data-outcome="collision"]{background:#992f17}
+#finishLabel[data-outcome="near"]{background:#ffe4a4;color:#512f03}
+#clocks b{display:block;font-size:14px}
+#timeRow{bottom:0;border-radius:0 0 9px 9px;padding:5px 11px;font-size:13px;flex-wrap:nowrap;white-space:nowrap}
+#seek{flex:1;min-width:0;accent-color:#ffca68;height:30px;margin:2px 4px}
+#movieResult{background:#e5efe8;padding:7px 10px;border-radius:8px;margin-bottom:6px;font-size:14px}
+#movieResult[data-outcome="collision"]{color:#842d1e;background:#fae4dc}
+#movieResult[data-outcome="near"]{color:#67440c;background:#fdf0cf}
+#movieNote{font-size:13px}
+#stage .rig rect{stroke-width:1.6;vector-effect:non-scaling-stroke}
+#stage .rig path{stroke:#173d39;stroke-width:1;vector-effect:non-scaling-stroke}
+@media(max-width:540px){
+ #movieBar button,#movieBar select,#movieResult button{padding:6px 8px}
+ #movieBar #play{flex:auto}
+ #demos{flex:auto;justify-content:space-between}
+ #clocks{padding:8px 6px;font-size:12px;gap:2px}
+ #clocks b{font-size:12px}
+ #movieResult{font-size:13px}
+}
 </style></head>
 <body><main>
 <!-- Generated illustrations. Keep the original bitmaps in one place so moving a slider
@@ -211,7 +247,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </defs></svg>
 <header><a class="brand" href="../" aria-label="Back to the GRRR road safety map"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="8" fill="#10594b"/><path d="M5 28L18 8M13 30L21 8M33 28L23 8M25 30L22 8" stroke="#f8d487" stroke-width="2"/><path d="M4 19h30" stroke="#fff" stroke-width="3"/></svg><span>GRRR &nbsp; / &nbsp; Road safety map</span></a><div class="flag">Hypothetical corner</div></header>
 <div class="intro"><h1>Sight Distance Simulator</h1>
-<p>Set each driver’s speed and vehicle. Compare their arrival times, stopping distances and view across a hypothetical intersection.</p></div>
+<p>Choose each vehicle and speed, then play the crossing. Compare arrival times, stopping distances and what each driver can see at a hypothetical intersection.</p></div>
 <div class="toolbar">
 <div class="views" role="group" aria-label="Settings menu"><button id="basic" aria-controls="basicPanel" aria-pressed="true">Basic</button><button id="advanced" aria-controls="settings" aria-pressed="false">Advanced</button></div>
 <div class="views" role="group" aria-label="Obstruction type"><button id="cropMode" aria-pressed="true">Crops</button><button id="solarMode" aria-pressed="false">Solar panels</button></div>
@@ -332,9 +368,25 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <div class="views" role="group" aria-label="Overhead view">
 <button id="cornerView" aria-pressed="true">Corner detail</button><button id="bothView" aria-pressed="false">Both vehicles</button>
 </div></div>
+<div id="movieBar">
+<button id="play" aria-controls="plan">▶ Play crossing</button>
+<div id="demos"><span>55 mph examples</span><button id="hitDemo" title="Set both vehicles 300 ft back at 55 mph">Collision</button><button id="missDemo" title="Set both speeds to 55 mph and stagger the starts for a 0.20 s gap">Near miss</button></div>
+<div id="transport" hidden>
+<button id="restart">Restart</button>
+<select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="8">8×</option></select>
+<button id="endReplay">Exit replay</button>
+</div></div>
+<div id="stage">
 <svg class="chart" id="plan" role="img" aria-label="Top view of the road corner"></svg>
-<figcaption><div id="mowKey"><span><i></i>ROW / mow zone</span> · 30 ft either side of centerline
-<strong id="mowStatus"></strong></div><p id="planNote"></p></figcaption>
+<div id="clocks" hidden><span><small id="nameA"></small><b id="clockA"></b></span><span><small id="nameB"></small><b id="clockB"></b></span></div>
+<strong id="finishLabel" hidden></strong>
+<div id="timeRow" hidden><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="Replay time in seconds"><span id="duration"></span></div>
+</div>
+<figcaption>
+<div id="movieInfo" hidden><div id="movieResult"><strong id="outcome" role="status"></strong><button id="moment">View gap</button></div>
+<p id="movieNote">Both speeds stay constant. The camera zooms in. Drag the timeline to pause at any point. A near miss here means a gap of one second or less between one vehicle leaving the other’s path and the second entering. The side view shows the starting positions.</p></div>
+<div id="stillInfo"><div id="mowKey"><span><i></i>ROW / mow zone</span> · 30 ft either side of centerline
+<strong id="mowStatus"></strong></div><p id="planNote"></p></div></figcaption>
 </figure>
 <figure>
 <div class="viewbar"><h3>2. Side view along the sight line</h3>
@@ -346,7 +398,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </figure>
 <details class="estimate"><summary>How the timing and gravel stops work</summary>
 <p id="driverBreakdown"></p><p id="otherBreakdown"></p>
-<p>The time to the crossing uses each driver’s eye position. For stopping comparisons the near edge of the crossing lane is one half of the other vehicle’s width from the crossing. The time to impact assumes no braking or steering and uses the first overlap of two rectangular vehicles at right angles. Vehicle dimensions and eye offsets are examples. The drawing uses enlarged icons.</p>
+<p>The time to the crossing uses each driver’s eye position. For stopping comparisons the near edge of the crossing lane is one half of the other vehicle’s width from the crossing. The time to impact assumes no braking or steering and uses the first overlap of two rectangular vehicles at right angles. Vehicle dimensions and eye offsets are examples. The still drawing uses enlarged icons. In the replay, the colored outlines show the modeled vehicle dimensions. The camera zooms toward the crossing. Both examples set the speeds to 55 mph and change the starting distances.</p>
 <p>Stopping distance adds reaction travel, brake lag and braking distance. For speed v in ft/s the braking term is v² divided by (2 × 32.174 × friction). We use <a href="https://mutcd.fhwa.dot.gov/pdfs/11th_Editionr1/Chapter2cr1.pdf#page=8">2.5 seconds to react</a> and an example <a href="https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/2005%20CDL%20DRIVER%20MANUAL%20FINAL%20July%202010.pdf#page=73">0.5-second air-brake delay</a> for buses and semis.</p>
 <p>The estimate uses 0.30, the midpoint of the <a href="https://arlweb.msha.gov/readroom/coal%20handbook/PH99-I-4%20Haul%20Road%20Inspection%20Handbook.pdf#page=55">MSHA dry loose-gravel friction range of 0.20–0.40</a>. The short and long estimates vary traction alone. Road grade, moisture, gravel depth, tires, brakes, driver response and loading can change the result considerably. No local stopping tests are assumed.</p></details>
 <div id="demo"><h3 id="demoTitle">Try the same crop at two elevations</h3>
@@ -403,21 +455,42 @@ const sight = (() => {
     return {type,mph,feet,length,width,nose,lag,v,eta:v?feet/v:null,
       reaction,delay,braking:brake(.30),stop:stop(.30),short:stop(.40),long:stop(.20)};
   }
-  // Each rectangle overlaps the cross traffic lane during a time interval.
+  // Each rectangle occupies the other vehicle's path during this interval.
+  function interval(car,cross) {
+    const entry=car.feet-car.nose-cross.width/2;
+    const exit=car.feet+car.length-car.nose+cross.width/2;
+    if (!car.v) return entry<=0 && exit>=0?[0,Infinity]:null;
+    return [Math.max(0,entry/car.v),exit/car.v];
+  }
   // Impact requires overlap on both axes at the same instant.
   function encounter(a,b) {
-    const interval=(car,cross)=>{
-      const entry=car.feet-car.nose-cross.width/2;
-      const exit=car.feet+car.length-car.nose+cross.width/2;
-      if (!car.v) return entry<=0 && exit>=0?[0,Infinity]:null;
-      return [Math.max(0,entry/car.v),exit/car.v];
-    };
     const x=interval(a,b),y=interval(b,a);
     const start=x && y?Math.max(x[0],y[0]):Infinity;
     const end=x && y?Math.min(x[1],y[1]):-Infinity;
     return {impact:start<=end?start:null,
       separation:x && y?Math.max(0,start-end):null,
       difference:a.eta!==null && b.eta!==null?Math.abs(a.eta-b.eta):null};
+  }
+  // Replay the same rectangles used for first contact. The one-second
+  // label is an illustration, not a road safety threshold.
+  function replay(a,b) {
+    const {impact,separation}=encounter(a,b);
+    const speed=Math.max(a.v,b.v);
+    const clearAt=(car,cross)=>car.v?interval(car,cross)[1]:0;
+    const lastExit=Math.max(clearAt(a,b),clearAt(b,a));
+    const end=impact??(speed?lastExit+Math.min(.16,10/speed):0);
+    const near=impact===null && separation!==null && separation<=1+1e-9;
+    const firstExit=Math.min(clearAt(a,b),clearAt(b,a));
+    const moment=impact??(near?firstExit+separation/2:lastExit);
+    const outcome=impact!==null?"collision":near?"near":speed?"miss":"stopped";
+    return {end,moment,outcome,separation};
+  }
+  function positions(a,b,time) {
+    const y=a.feet-a.v*time,x=b.feet-b.v*time;
+    // The center of the shared edge (or overlap when already in contact).
+    const cx=(Math.max(-a.width/2,x-b.nose)+Math.min(a.width/2,x-b.nose+b.length))/2;
+    const cy=(Math.max(-b.width/2,y-a.nose)+Math.min(b.width/2,y-a.nose+a.length))/2;
+    return {x,y,cx,cy};
   }
   function footprint(back,station,x,y) {
     const enter=station>0?x/station:Infinity, leave=1-y/back;
@@ -619,7 +692,7 @@ const sight = (() => {
     }
     return result.seasonal ? [bounds.minDays,bounds.maxDays] : [0,0];
   }
-  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,encounter};
+  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,encounter,replay,positions};
 })();
 </script>
 <script>
@@ -732,6 +805,7 @@ function roads(w,h,x0,y0,roadWidth) {
     '<g mask="url(#through)">'+strip(w,'translate(0 '+y0+')')+'</g>';
 }
 const seconds=t=>t===null?"Stopped":t.toFixed(2)+" s";
+const gapTime=t=>t>0 && t<.005?"<0.01 s":seconds(t);
 const feetRounded=n=>Math.round(n)+" ft";
 function traffic(p) {
   const a=sight.approach(drivers.driver.type,+$("driverMph").value,p.back);
@@ -760,9 +834,199 @@ function traffic(p) {
     (a.v||b.v?"One vehicle is stopped.":"Both vehicles are stopped."):
     event.difference<.005?"Both drivers reach the crossing together.":
     first+" "+seconds(event.difference)+" earlier."+
-    (event.impact===null && event.separation!==null?" Clearance between vehicles is "+seconds(event.separation)+".":"");
+    (event.impact===null && event.separation!==null?" Clearance between vehicles is "+gapTime(event.separation)+".":"");
   return {a,b,event};
 }
+function landscape(p,w,h,x0,y0,scale,roadWidth) {
+  const solar=p.kind==="solar",xCrop=x0+p.edge*scale,yCrop=y0+p.edgeOther*scale;
+  const surface=p.crop?(solar?"solarRows":"rows"):"tilled";
+  const offset='translate('+xCrop+' '+yCrop+')';
+  let svg='<defs>'+tile("pasture","grass",238,238)+tile("rows","maize",171,171,offset)+
+    tile("solarRows","array",142,116,offset)+tile("tilled","fallow",135,135,offset)+
+    '</defs>'+rect(0,0,w,h,"url(#pasture)")+
+    rect(xCrop,yCrop,Math.max(0,w-xCrop),Math.max(0,h-yCrop),"url(#"+surface+")")+
+    '<path d="M'+xCrop+' '+h+' V'+yCrop+' H'+w+'" fill="none" stroke="#fff9d9" stroke-width="2"/>';
+  const dash='stroke-dasharray="6 5"';
+  // The assumed 60 ft ROW is the union of two centered strips.
+  // One fill avoids double-darkening the crossing where the strips overlap.
+  const half=30*scale;
+  const west=x0-half,east=x0+half,north=y0-half,south=y0+half;
+  if (!solar) {
+    const strips='M'+west+' 0 H'+east+' V'+north+' H'+w+' V'+south+' H'+east+
+      ' V'+h+' H'+west+' V'+south+' H0 V'+north+' H'+west+' Z';
+    svg+='<defs><pattern id="rowHatch" patternUnits="userSpaceOnUse" width="12" height="12">'+
+      '<path d="M-1 1 L1 -1 M0 12 L12 0 M11 13 L13 11" stroke="#704509" stroke-width="2.8"/>'+
+      '<path d="M-1 1 L1 -1 M0 12 L12 0 M11 13 L13 11" stroke="#ffe394" stroke-width="1.5"/></pattern></defs>'+
+      '<path data-layer="mow-zone" d="'+strips+'" fill="#ffda6633"/>'+
+      '<path d="'+strips+'" fill="url(#rowHatch)" stroke="#ffe6a2" stroke-width="1.5" opacity=".72"/>';
+    // Highlight only portions of the actual crop footprint inside the ROW.
+    if(p.crop>0 && (p.edge<30 || p.edgeOther<30)) {
+      const right=Math.max(xCrop,east),bottom=Math.max(yCrop,south);
+      svg+='<path data-layer="inside-row" d="M'+xCrop+' '+yCrop+' H'+w+' V'+bottom+' H'+right+
+        ' V'+h+' H'+xCrop+' Z" fill="#c0371685"/>';
+    }
+  } else {
+    const rx=east,ry=south;
+    const boundary="M"+rx+" "+h+" V"+ry+" H"+w;
+    svg+='<path d="'+boundary+'" fill="none" stroke="#342d12" stroke-width="3"/>'+
+      '<path d="'+boundary+'" fill="none" stroke="#ffcf64" stroke-width="2" stroke-dasharray="6 3"/>';
+    const fx=x0+p.fenceX*scale,fy=y0+p.fenceY*scale;
+    const path='M'+fx+' '+h+' V'+fy+' H'+w;
+    for(const [color,weight] of [["#222b2d",5],["#f7e4bb",2]]) {
+      svg+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+weight+'"/>';
+    }
+    for (let i=0;i<Math.max(h-fy,w-fx);i+=23) {
+      for(const [x,y] of [[fx,fy+i],[fx+i,fy]]) svg+=dot(x,y,2.7,"#302621");
+    }
+  }
+  svg+=roads(w,h,x0,y0,roadWidth);
+  for (const coords of [[x0,0,x0,h],[0,y0,w,y0]]) {
+    svg+=line(...coords,"#173727a8",3,dash)+line(...coords,"white",1.5,dash);
+  }
+  return svg;
+}
+// Animate only the camera and the two vehicles. The terrain and the side
+// profile remain the original scenario, and the input distances never tick down.
+let snapshot,film=null;
+function footage(active) {
+  for(const id of ["clocks","timeRow","transport","movieInfo"]) $(id).hidden=!active;
+  for(const id of ["demos","stillInfo"]) $(id).hidden=active;
+  $("finishLabel").hidden=true;
+}
+function halt() {
+  if(film?.frame!=null) cancelAnimationFrame(film.frame);
+  if(film) film.frame=null;
+}
+function exitFilm() {
+  halt();
+  film=null;
+  footage(false);
+  const {a,b}=snapshot;
+  $("restart").disabled=$("moment").disabled=false;
+  $("play").disabled=!a.v && !b.v && snapshot.event.impact===null;
+  $("play").textContent=$("play").disabled?"Both stopped":"▶ Play crossing";
+}
+// Use one world unit per foot. The borders describe the exact collision
+// rectangles, even when a sprite has transparent margins. Chevrons trail them.
+function rig(id,car,colour) {
+  return '<g class="rig" id="'+id+'">'+
+    texture(car.type==="custom"?"car":car.type,-car.width/2,-car.nose,car.width,car.length)+
+    rect(-car.width/2,-car.nose,car.width,car.length,"none",0,'stroke="'+colour+'"')+
+    '<path id="'+id+'Tail" fill="'+colour+'" d="M-7 6 0 0 7 6 7 10 0 5 -7 10Z"/></g>';
+}
+function renderStage() {
+  const {p,a,b}=film;
+  const width=Math.max(250,$("plan").clientWidth||680),height=400;
+  const close=Math.min(width,height)/103;
+  const spaceX=width/2-21,spaceY=height/2-72;
+  // Ease into the crossing as the trailing ends approach. A parked vehicle
+  // well outside the crossing must not hold the camera at a distant zoom.
+  function zoom(x,y) {
+    const tail=(car,d)=>car.v?Math.max(0,d+car.length-car.nose):0;
+    return 1/(1/close+Math.max(tail(b,x)/spaceX,tail(a,y)/spaceY));
+  }
+  const start=zoom(b.feet,a.feet);
+  const ox=Math.ceil(width/(2*start))+2,oy=Math.ceil(height/(2*start))+2;
+  Object.assign(film,{width,height,zoom,ox,oy});
+  const el=$("plan");
+  el.setAttribute("height",height);
+  el.setAttribute("aria-label","Crossing replay. You travel up. The other vehicle travels left. "+$("outcome").textContent);
+  el.innerHTML=landscape(p,ox*2,oy*2,ox,oy,1,17)+
+    '<g transform="translate('+ox+' '+oy+')">'+
+    rect(-a.width/2,-b.width/2,a.width,b.width,"#fffc",0,'fill-opacity=".28" stroke="white" stroke-dasharray="2 1" stroke-width=".4"')+
+    rig("rigA",a,"#62d9fa")+rig("rigB",b,"#ffbe50")+
+    '<g id="contact">'+'<circle r="9" fill="none" stroke="white" stroke-width="4"/>'+
+    '<circle r="9" fill="none" stroke="#c53610" stroke-width="2.5"/>'+dot(0,0,2.5,"#f14315")+'</g></g>';
+  paintFrame(film.time);
+}
+function paintFrame(time) {
+  const {a,b,run,width,height,zoom,ox,oy}=film;
+  const t=film.time=Math.max(0,Math.min(run.end,time));
+  const {x,y,cx,cy}=sight.positions(a,b,t);
+  const s=zoom(x,y),w=width/s,h=height/s;
+  $("plan").setAttribute("viewBox",[ox-w/2,oy-h/2,w,h].join(" "));
+  const done=t>=run.end;
+  for(const [key,car,dx,dy,angle] of [["A",a,0,y,0],["B",b,x,0,-90]]) {
+    const id="rig"+key;
+    $(id).setAttribute("transform","translate("+dx+" "+dy+") rotate("+angle+")");
+    $(id+"Tail").setAttribute("transform","translate(0 "+(car.length-car.nose+3/s)+") scale("+1/s+")");
+    const left=car.eta===null?"Stopped":t>car.eta?"Passed":seconds(car.eta-t);
+    $("clock"+key).textContent=car.mph+" mph · "+left;
+  }
+  $("contact").setAttribute("visibility",done && run.outcome==="collision"?"visible":"hidden");
+  if(done) $("contact").setAttribute("transform","translate("+cx+" "+cy+") scale("+1/s+")");
+  $("seek").value=t;
+  $("seek").setAttribute("aria-valuetext",seconds(t)+" elapsed");
+  $("elapsed").textContent=seconds(t);
+  $("finishLabel").hidden=!done;
+  if(done) halt();
+  $("play").textContent=!run.end?"At contact":done?"↻ Replay":film.frame!=null?"Ⅱ Pause":t?"▶ Resume":"▶ Play";
+}
+function advance(now) {
+  const dt=Math.max(0,now-film.last)/1000;
+  film.last=now;
+  paintFrame(film.time+dt*Number($("rate").value));
+  if(film.frame!=null) film.frame=requestAnimationFrame(advance);
+}
+function resume() {
+  halt();
+  if(film.time>=film.run.end) paintFrame(0);
+  if(!film.run.end) return;
+  film.last=performance.now();
+  film.frame=requestAnimationFrame(advance);
+  $("play").textContent="Ⅱ Pause";
+}
+function freeze(t) {
+  halt();
+  paintFrame(t);
+}
+function startFilm() {
+  const {a,b}=snapshot;
+  const run=sight.replay(a,b);
+  film={...snapshot,run,frame:null,time:0};
+  footage(true);
+  for(const id of ["cornerView","bothView"]) $(id).setAttribute("aria-pressed","false");
+  $("nameA").textContent="You ↑ · "+vehicleTypes[a.type][0];
+  $("nameB").textContent="Other ← · "+vehicleTypes[b.type][0];
+  $("duration").textContent=seconds(run.end);
+  $("seek").max=String(run.end);
+  $("seek").disabled=$("play").disabled=$("restart").disabled=$("moment").disabled=!run.end;
+  const pass=run.separation===null?"":" · "+gapTime(run.separation)+" gap";
+  const label=run.outcome==="collision"?"Collision · "+seconds(run.end):
+    run.outcome==="near"?"Near miss"+pass:"No contact"+pass;
+  $("outcome").textContent=label;
+  $("finishLabel").textContent=run.outcome==="collision"?"First contact":run.outcome==="near"?"Near miss":"No contact";
+  for(const id of ["finishLabel","movieResult"]) $(id).setAttribute("data-outcome",run.outcome);
+  $("moment").textContent=run.outcome==="collision"?"View contact":run.outcome==="near"?"View gap":"View clearance";
+  renderStage();
+  $("stage").scrollIntoView?.({block:"nearest"});
+  resume();
+}
+$("play").addEventListener("click",()=>{
+  if(!film) startFilm();
+  else if(film.frame!=null) freeze(film.time);
+  else resume();
+});
+$("endReplay").addEventListener("click",draw);
+$("restart").addEventListener("click",()=>{freeze(0);resume()});
+$("seek").addEventListener("input",()=>freeze(+$("seek").value));
+$("moment").addEventListener("click",()=>freeze(film.run.moment));
+window.addEventListener("pagehide",()=>{if(film) freeze(film.time)});
+window.addEventListener("visibilitychange",()=>{if(document.hidden && film) freeze(film.time)});
+function exampleRun(near) {
+  const {a,b}=snapshot;
+  const speed=55;
+  // Leave about 0.20 s between the rear of A and the front of B,
+  // adjusting the starts for the actual selected vehicle dimensions.
+  const lead=a.length-a.nose+b.width/2+b.nose+a.width/2+speed*5280/3600*.2;
+  for(const key of speeds) setValue(key,speed);
+  setValue("back",300);
+  setValue("distance",near?300+Math.round(lead):300);
+  draw();
+  startFilm();
+}
+$("hitDemo").addEventListener("click",()=>exampleRun(false));
+$("missDemo").addEventListener("click",()=>exampleRun(true));
 function plan(p,r,section,{a,b,event}) {
   const T=r.targetFt,solar=p.kind==="solar";
   $("cornerView").setAttribute("aria-pressed",String(cornerDetail));
@@ -787,50 +1051,7 @@ function plan(p,r,section,{a,b,event}) {
     exitOffscreen=section.field && point(section.field.leave)[0]>w-9;
     const roadWidth=Math.min(50,17*scale);
     const icon=Math.min(.9,Math.max(.65,roadWidth/34));
-    const surface=p.crop?(solar?"solarRows":"rows"):"tilled";
-    const offset='translate('+xCrop+' '+yCrop+')';
-    let svg='<defs>'+tile("pasture","grass",238,238)+tile("rows","maize",171,171,offset)+
-      tile("solarRows","array",142,116,offset)+tile("tilled","fallow",135,135,offset)+
-      '</defs>'+rect(0,0,w,h,"url(#pasture)")+
-      rect(xCrop,yCrop,w-xCrop,h-yCrop,"url(#"+surface+")")+
-      '<path d="M'+xCrop+' '+h+' V'+yCrop+' H'+w+'" fill="none" stroke="#fff9d9" stroke-width="2"/>';
-    const dash='stroke-dasharray="6 5"';
-    // The assumed 60 ft ROW is the union of two centered strips.
-    // One fill avoids double-darkening the crossing where the strips overlap.
-    const half=30*scale;
-    const west=x0-half,east=x0+half,north=y0-half,south=y0+half;
-    if (!solar) {
-      const strips='M'+west+' 0 H'+east+' V'+north+' H'+w+' V'+south+' H'+east+
-        ' V'+h+' H'+west+' V'+south+' H0 V'+north+' H'+west+' Z';
-      svg+='<defs><pattern id="rowHatch" patternUnits="userSpaceOnUse" width="12" height="12">'+
-        '<path d="M-1 1 L1 -1 M0 12 L12 0 M11 13 L13 11" stroke="#704509" stroke-width="2.8"/>'+
-        '<path d="M-1 1 L1 -1 M0 12 L12 0 M11 13 L13 11" stroke="#ffe394" stroke-width="1.5"/></pattern></defs>'+
-        '<path data-layer="mow-zone" d="'+strips+'" fill="#ffda6633"/>'+
-        '<path d="'+strips+'" fill="url(#rowHatch)" stroke="#ffe6a2" stroke-width="1.5" opacity=".72"/>';
-      // Highlight only portions of the actual crop footprint inside the ROW.
-      if(p.crop>0 && (p.edge<30 || p.edgeOther<30)) {
-        const right=Math.max(xCrop,east),bottom=Math.max(yCrop,south);
-        svg+='<path data-layer="inside-row" d="M'+xCrop+' '+yCrop+' H'+w+' V'+bottom+' H'+right+
-          ' V'+h+' H'+xCrop+' Z" fill="#c0371685"/>';
-      }
-    } else {
-      const rx=east,ry=south;
-      const boundary="M"+rx+" "+h+" V"+ry+" H"+w;
-      svg+='<path d="'+boundary+'" fill="none" stroke="#342d12" stroke-width="3"/>'+
-        '<path d="'+boundary+'" fill="none" stroke="#ffcf64" stroke-width="2" stroke-dasharray="6 3"/>';
-      const fx=x0+p.fenceX*scale,fy=y0+p.fenceY*scale;
-      const path='M'+fx+' '+h+' V'+fy+' H'+w;
-      for(const [color,weight] of [["#222b2d",5],["#f7e4bb",2]]) {
-        svg+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+weight+'"/>';
-      }
-      for (let i=0;i<Math.max(h-fy,w-fx);i+=23) {
-        for(const [x,y] of [[fx,fy+i],[fx+i,fy]]) svg+=dot(x,y,2.7,"#302621");
-      }
-    }
-    svg+=roads(w,h,x0,y0,roadWidth);
-    for (const coords of [[x0,0,x0,h],[0,y0,w,y0]]) {
-      svg+=line(...coords,"#173727a8",3,dash)+line(...coords,"white",1.5,dash);
-    }
+    let svg=landscape(p,w,h,x0,y0,scale,roadWidth);
     // Keep both live speeds and arrival clocks readable even with a vehicle off-screen.
     const width=Math.min((w-20)/2,186);
     const plate=(left,name,car)=>rect(left,7,width,46,"#092f2af2",7)+
@@ -1126,7 +1347,7 @@ function explain(p,r) {
     "We checked as far as "+ft(r.targetFt)+" down the other road. Visibility beyond that point is outside this example.":
     "Measure the "+Math.round(t.throughFt)+" ft from the crossing along the other road. The drawings show the other vehicle at "+ft(r.targetFt)+".";
   $("range").textContent="Other vehicle • "+ft(r.targetFt)+" from the crossing";
-  $("jump").textContent=(hit(t)?"View blocked":t.status==="grazes"?"Just touching":"Drivers visible")+" · See drawings ↓";
+  $("jump").textContent=(hit(t)?"View blocked":t.status==="grazes"?"Just touching":"Drivers visible")+" · Replay and drawings ↓";
   if(solar) return;
   const b=windows.find(row=>row.year===Number($("year").value));
   const days=sight.proxyDays(r,b);
@@ -1190,6 +1411,8 @@ function draw(){
   const section=sight.profile(p,r.targetFt);
   explain(p,r);
   const motion=traffic(p);
+  snapshot={p,...motion};
+  exitFilm();
   const preset=["edge","edgeOther","fenceX","fenceY"].every(k=>p[k]===solarDefaults[k]);
   $("scenario").innerHTML=kind==="solar"?'<b>'+(preset?'Thresher road example':'Custom solar example')+
     '</b> · Panels '+ft(p.edge)+' / '+ft(p.edgeOther)+' · Fence '+ft(p.fenceX)+' / '+ft(p.fenceY)+
@@ -1291,6 +1514,7 @@ $("flatDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15):load
 $("lowDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15,4):loadExample(-2,4));
 $("reset").addEventListener("click",()=>{
   cornerDetail=true; nearProfile=false;
+  $("rate").value="1";
   $("year").value="2024";
   kind="crop"; gap=0; $("gapValue").value="0";
   scenes={crop:{...cropDefaults},solar:{...solarDefaults}};
@@ -1334,7 +1558,13 @@ $("equal").addEventListener("click",()=>{setValue("back",300);setValue("distance
 $("restoreSolar").addEventListener("click",()=>{
   gap=0;$("gapValue").value="0";applyScene(solarDefaults);draw();
 });
-window.addEventListener("resize",draw);
+window.addEventListener("resize",()=>{
+  if(!film) return draw();
+  renderStage();
+  const {p}=film;
+  const r=sight.compare(p);
+  side(p,r,sight.profile(p,r.targetFt));
+});
 setMenu(false);
 modeLabels();
 showDriver("driver"); showDriver("other");

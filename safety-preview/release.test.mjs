@@ -211,6 +211,37 @@ test("clear mesh, fence debris and dense weeds use the two actual fence crossing
       }
 });
 
+function simulatorUI(html) {
+  const fields = {};
+  for (const m of html.split('<script id="model">')[0].matchAll(/<[^>]*\bid="([\w-]+)"[^>]*>/g)) {
+    fields[m[1]] = {value:m[0].match(/ value="([^"]+)"/)?.[1],
+      setAttribute(){}, addEventListener(event,fn){this[event]=fn}};
+  }
+  fields.windows.textContent = html.split('id="windows" type="application/json">')[1].split("</script>")[0];
+  fields.year.value = "2024";
+  const parts={}, events={}, frames=new Map();
+  let clock=0, id=0;
+  const document = {getElementById(key){
+    if(fields[key]) return fields[key];
+    assert.ok(fields.plan.innerHTML.includes('id="'+key+'"'),key);
+    return parts[key]??={setAttribute(k,v){this[k]=v}};
+  },querySelectorAll:()=>[]};
+  const model = html.split('<script id="model">')[1].split("</script>")[0];
+  const ui = html.split("<script>")[1].split("</script>")[0];
+  runInNewContext(model+"\n"+ui,{document,window:{addEventListener(k,v){events[k]=v}},
+    performance:{now:()=>clock},
+    requestAnimationFrame(fn){frames.set(++id,fn);return id},
+    cancelAnimationFrame(key){frames.delete(key)}
+  });
+  return {fields,parts,events,pending:()=>frames.size,step(ms){
+    assert.equal(frames.size,1);
+    const [key,fn]=frames.entries().next().value;
+    frames.delete(key);
+    clock+=ms;
+    fn(clock);
+  }};
+}
+
 test("both simulator views resolve local textures for each vehicle and surface", () => {
   const html = read("../safety/simulator/index.html");
   const assets = [...html.matchAll(/<image id="(tex-\w+)"[^>]*href="data:image\/(?:jpeg|webp);base64,([^"]+)"/g)];
@@ -222,17 +253,7 @@ test("both simulator views resolve local textures for each vehicle and surface",
       bytes.toString("ascii",8,12) === "WEBP"), name);
   }
 
-  const fields = {};
-  for (const m of html.split('<script id="model">')[0].matchAll(/<[^>]*\bid="([\w-]+)"[^>]*>/g)) {
-    fields[m[1]] = {value:m[0].match(/ value="([^"]+)"/)?.[1],
-      setAttribute(){}, addEventListener(event,fn){this[event]=fn}};
-  }
-  fields.windows.textContent = html.split('id="windows" type="application/json">')[1].split("</script>")[0];
-  fields.year.value = "2024";
-  const document = {getElementById:id=>fields[id],querySelectorAll:()=>[]};
-  const model = html.split('<script id="model">')[1].split("</script>")[0];
-  const ui = html.split("<script>")[1].split("</script>")[0];
-  runInNewContext(model+"\n"+ui,{document,window:{addEventListener(){}}});
+  const {fields}=simulatorUI(html);
   function checkGraphics() {
     const svg = fields.plan.innerHTML + fields.profile.innerHTML;
     assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
@@ -344,4 +365,94 @@ test("both simulator views resolve local textures for each vehicle and surface",
   assert.equal(+fields.driverMph.value,55);
   assert.equal(+fields.otherMph.value,55);
   assert.equal(fields.settings.hidden,true);
+});
+
+test("replay stops at physical contact, and separates a close pass from a wider gap",()=>{
+  const {approach,positions,replay,encounter}=simulatorModel();
+  const a=approach("car",55,300),b=approach("car",55,337);
+  const hit=replay(a,a);
+  assert.equal(hit.outcome,"collision");
+  assert.equal(hit.end,encounter(a,a).impact);
+  const {x,y,cx,cy}=positions(a,a,hit.end);
+  for (const d of [x,y]) assert.ok(Math.abs(d-9)<1e-8);
+  for (const d of [cx,cy]) assert.ok(Math.abs(d-3)<1e-8);
+  const miss=replay(a,b);
+  assert.equal(miss.outcome,"near");
+  assert.equal(miss.separation.toFixed(2),"0.20");
+  const mid=positions(a,b,miss.moment);
+  assert.ok(mid.y+a.length-a.nose < -b.width/2 && mid.x-b.nose>a.width/2);
+  assert.equal(replay(b,a).moment,miss.moment);
+  assert.ok(positions(a,b,miss.end).x+b.length-b.nose < -a.width/2);
+  assert.equal(replay(a,approach("car",55,321+a.v)).outcome,"near");
+  assert.equal(replay(a,approach("car",55,322+a.v)).outcome,"miss");
+  assert.equal(replay(approach("semi",55,300),b).outcome,"collision");
+  const parked=approach("pickup",0,50);
+  assert.equal(replay(parked,parked).end,0);
+  assert.equal(replay(parked,a).outcome,"miss");
+  assert.equal(positions(parked,a,40).y,50);
+  const tractor=approach("tractor",0,10);
+  assert.equal(replay(tractor,a).outcome,"collision");
+  assert.equal(replay(tractor,tractor).end,0);
+  assert.ok(Number.isFinite(replay(parked,approach("semi",1,1000)).end));
+});
+
+test("playback uses elapsed time, pauses, seeks and cancels on edits",()=>{
+  const {fields:f,step,pending,parts,events}=simulatorUI(read("../safety/simulator/index.html"));
+  f.rate.value="1";
+  f.hitDemo.click();
+  assert.equal(f.outcome.textContent,"Collision · 3.61 s");
+  assert.equal(pending(),1);
+  step(1000);
+  assert.equal(f.elapsed.textContent,"1.00 s");
+  assert.equal(f.clockA.textContent,"55 mph · 2.72 s");
+  assert.match(parts.rigA.transform,/translate\(0 219\.33/);
+  assert.match(parts.rigB.transform,/translate\(219\.33/);
+  f.play.click();
+  assert.equal(pending(),0);
+  f.rate.value=".25";
+  f.play.click();
+  step(1000);
+  assert.equal(f.elapsed.textContent,"1.25 s");
+  f.seek.value=2.5;
+  f.seek.input();
+  assert.equal(pending(),0);
+  assert.equal(f.elapsed.textContent,"2.50 s");
+  f.play.click();
+  step(9000);
+  assert.equal(pending(),0);
+  assert.equal(f.elapsed.textContent,"3.61 s");
+  assert.equal(parts.contact.visibility,"visible");
+  f.play.click();
+  assert.equal(f.elapsed.textContent,"0.00 s");
+  assert.equal(parts.contact.visibility,"hidden");
+  f.restart.click();
+  assert.equal(pending(),1);
+  f.driverMph.value="35";
+  f.driverMph.input();
+  assert.equal(pending(),0);
+  assert.equal(f.transport.hidden,true);
+  assert.match(f.plan.innerHTML,/35 mph/);
+  f.solarMode.click();
+  f.missDemo.click();
+  assert.equal(f.outcome.textContent,"Near miss · 0.20 s gap");
+  assert.doesNotMatch(f.plan.innerHTML,/rowHatch|NaN|Infinity/);
+  f.moment.click();
+  assert.equal(pending(),0);
+  assert.equal(parts.contact.visibility,"hidden");
+  assert.match(f.clockA.textContent,/Passed/);
+  const time=f.elapsed.textContent;
+  f.plan.clientWidth=268;
+  events.resize();
+  assert.equal(f.elapsed.textContent,time);
+  f.endReplay.click();
+  f.driverType.value="semi"; f.driverType.change();
+  f.missDemo.click();
+  assert.match(f.outcome.textContent,/Near miss · 0\.20 s gap/);
+  f.reset.click();
+  assert.equal(pending(),0);
+  assert.equal(f.rate.value,"1");
+  assert.match(f.plan.innerHTML,/rowHatch/);
+  f.driverMph.value="0"; f.driverMph.input();
+  f.otherMph.value="0"; f.otherMph.input();
+  assert.equal(f.play.disabled,true);
 });
