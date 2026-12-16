@@ -9,9 +9,12 @@ const classes = new Map([
   ["INJURY/P", "other"], ["PROPERTY DAMAGE ONLY/N", "damage"], ["PROPERTY DAMAGE ONLY/U", "damage"]
 ]);
 
-export async function loadCrashes(fetcher = fetch) {
+// Evidence is transient and keyed by object identity, never added to a published point.
+export async function loadCrashes(fetcher = fetch, {evidence, stateOnly = false} = {}) {
+  const service = stateOnly ? layer.replace("Accidents/FeatureServer", "Accidents_State/MapServer") : layer;
+  const requested = evidence ? fields + ",ACC_MONTH_NUMBER,ACC_DAY_OF_MONTH,WORK_ZONE_ACCS,STATE_SYSTEM_IND" : fields;
   async function query(options) {
-    const url = new URL(layer + "/query");
+    const url = new URL(service + "/query");
     url.search = new URLSearchParams({f: "json", where, ...options});
     const response = await fetcher(url, {redirect: "error", signal: AbortSignal.timeout(30000)});
     if (!response.ok) throw Error("KDOT request failed " + response.status);
@@ -37,7 +40,7 @@ export async function loadCrashes(fetcher = fetch) {
   for (let i = 0; i < ids.length; i += 100) {
     const batch = ids.slice(i, i + 100);
     const pending = new Set(batch);
-    const data = await query({objectIds: batch.join(","), outFields: fields, returnGeometry: true, outSR: 4326});
+    const data = await query({objectIds: batch.join(","), outFields: requested, returnGeometry: true, outSR: 4326});
     if (data.spatialReference?.wkid !== 4326) throw Error("Unexpected coordinate system");
     for (const {attributes: a, geometry} of data.features) {
       const key = String(a.ACCIDENT_KEY ?? "").trim();
@@ -58,7 +61,21 @@ export async function loadCrashes(fetcher = fetch) {
         outside++;
         continue;
       }
-      crashes.push({year: Number(a.ACC_YEAR), severity, lat: +y.toFixed(3), lng: +x.toFixed(3)});
+      const point = {year: Number(a.ACC_YEAR), severity, lat: +y.toFixed(3), lng: +x.toFixed(3)};
+      if (evidence) {
+        if (!["Y","N"].includes(a.STATE_SYSTEM_IND) || (stateOnly && a.STATE_SYSTEM_IND !== "Y") ||
+            ![0,1].includes(a.WORK_ZONE_ACCS)) throw Error("Unknown KDOT work-zone or system code");
+        const month = a.ACC_MONTH_NUMBER, date = a.ACC_DAY_OF_MONTH;
+        let day = null;
+        if (month != null && date != null) {
+          day = [a.ACC_YEAR, String(month).padStart(2,"0"), String(date).padStart(2,"0")].join("-");
+          if (!Number.isInteger(month) || !Number.isInteger(date) ||
+              new Date(Date.UTC(point.year,month-1,date)).toISOString().slice(0,10) !== day)
+            throw Error("Invalid crash calendar date");
+        }
+        evidence.set(point, {day, x, y, state:a.STATE_SYSTEM_IND === "Y", flagged:a.WORK_ZONE_ACCS === 1});
+      }
+      crashes.push(point);
     }
     if (pending.size) throw Error("Missing KDOT features");
   }
