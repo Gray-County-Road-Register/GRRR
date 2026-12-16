@@ -1,4 +1,7 @@
 import copy
+import json
+import tempfile
+from unittest.mock import patch
 import runpy
 import unittest
 from pathlib import Path
@@ -46,6 +49,28 @@ class SelectionTests(unittest.TestCase):
         next(p for p in plan["candidateProducts"] if p["sourceId"] == "d")["sizeInBytes"] = 10**10
         _, selected = m["eligible_plan"](plan)
         self.assertEqual(selected["roadId"], "equal")
+
+
+    def test_size_mismatch_retains_identity_and_stops(self):
+        derived, chosen = m["eligible_plan"](fixture())
+        selected = chosen["products"][0]
+        observed = {"url": selected["downloadURL"], "finalURL": selected["downloadURL"],
+                    "bytes": 99, "sha256": "a" * 64}
+        mask_main = m["mask"]["main"]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "plan.json"
+            source.write_text(json.dumps(derived))
+            out = root / "diagnostic"
+            with patch.dict(mask_main.__globals__["pilot"], {"fetch_asset": lambda *args: observed}):
+                with self.assertRaisesRegex(ValueError, "expected 100, received 99"):
+                    mask_main(source, out)
+            evidence = json.loads((out / "acquisition-0.json").read_text())
+            self.assertEqual(evidence, {"sourceId": selected["sourceId"],
+                                       "catalogBytes": 100, "asset": observed,
+                                       "catalogSizeMatches": False})
+            self.assertFalse((out / "acquisition-1.json").exists())
+            self.assertFalse((out / "result.json").exists())
 
 
 if __name__ == "__main__":
