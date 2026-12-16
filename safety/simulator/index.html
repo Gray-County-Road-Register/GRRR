@@ -238,6 +238,47 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 @media(max-width:960px){.response{grid-template-columns:minmax(0,1fr) 91px;gap:5px}}
 @media(max-width:600px){.response{grid-template-columns:1fr;gap:6px}.response select,.response input{font-size:13px;padding-inline:4px}.response input{font-size:16px}}
 @media(max-width:355px){.response select{font-size:12px;padding-inline:1px}.response label{font-size:11px}.response{grid-template-columns:minmax(0,1fr)}}
+
+#screens{display:grid;gap:12px;scroll-margin-block:92px 50px;grid-template-columns:minmax(0,1fr);container-type:inline-size}
+#screens>*{min-width:0}
+#povPane{align-self:center}
+#povPane .viewbar{margin:0 0 6px;gap:3px}
+#povHeading{margin:0;font-size:16px}
+#windshield{position:relative;overflow:hidden;border-radius:9px;background:#183330;color:white;font-variant-numeric:tabular-nums}
+#pov{display:block;width:100%;height:auto}
+#cameraBar,#cockpit{position:absolute;inset-inline:0;display:flex;align-items:center;justify-content:space-between;padding:8px 10px;gap:4px;font-size:13px}
+#cameraBar{top:0}
+#cameraBar span,#windshield button{font-size:12px;font-weight:650;padding:6px 9px;border:1px solid #ffffff5c;border-radius:6px;color:white;background:#0d272bd9}
+#cameraBar span[data-line="clear"]{background:#084b84}
+#cameraBar span[data-line="blocked"]{background:#833d23}
+#windshield button:hover{background:#10594b}
+#windshield button:disabled{opacity:.65;cursor:default}
+#cockpit{bottom:0;background:linear-gradient(transparent,#091a1cee);padding-top:22px}
+#cockpit b,#cockpit span{display:block;line-height:1.35;text-shadow:0 1px 2px #030b0e}
+#cockpit b{font-size:15px}
+#cockpit span{font-size:12px;color:#f4efda}
+#povHelp{font-size:12px;color:var(--muted);line-height:1.4;margin:7px 1px 0}
+#timeRow{position:static;margin-top:8px;border-radius:7px}
+#stage{align-self:center}
+@media(min-width:1120px){
+ main:has(#screens[data-replay=true]){max-width:1520px}
+ .layout:has(#screens[data-replay=true]){grid-template-columns:minmax(330px,28%) minmax(0,1fr)}
+ #screens[data-replay=true]{grid-template-columns:minmax(270px,38%) minmax(0,1fr)}
+ #screens[data-replay=true] #clocks,#screens[data-replay=true] #clocks b{font-size:12px;padding-inline:4px}
+}
+@container(max-width:470px){
+ #povPane .views button{padding:6px 7px;font-size:12px}
+ #cameraBar,#cockpit{padding:5px 6px}
+ #cameraBar span,#windshield button{font-size:11px;padding:5px 7px}
+ #cockpit b{font-size:13px}
+ #cockpit span{font-size:11px}
+}
+#expand{display:none}
+#povPane{scroll-margin-block:6px 58px}
+@media(min-width:1120px){
+ #screens[data-replay=true] #expand{display:inline-block}
+ #screens[data-replay=true][data-large=true]{grid-template-columns:minmax(0,1fr)}
+}
 </style></head>
 <body><main>
 <!-- Generated illustrations. Keep the original bitmaps in one place so moving a slider
@@ -393,7 +434,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <button id="cornerView" aria-pressed="true">Corner detail</button><button id="bothView" aria-pressed="false">Both vehicles</button>
 </div></div>
 <div id="movieBar">
-<button id="play" aria-controls="plan">▶ Play crossing</button>
+<button id="play" aria-controls="plan pov">▶ Play crossing</button>
 <div id="demos"><span>55 mph setups</span><button id="hitDemo" title="Set both vehicles 300 ft back at 55 mph">Collision</button><button id="missDemo" title="Set both speeds to 55 mph for a 0.20 s gap before braking">Near miss</button></div>
 <div id="transport" hidden>
 <button id="restart">Restart</button>
@@ -401,12 +442,27 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <button id="endReplay">Exit replay</button>
 </div></div>
 <div id="sightBar"><div><b id="sightTime"></b><span id="sightPositions"></span></div><button id="viewSight" hidden>View first sight</button></div>
+<div id="screens">
 <div id="stage">
 <svg class="chart" id="plan" role="img" aria-label="Top view of the road corner"></svg>
 <div id="clocks" hidden><span><small id="nameA"></small><b id="clockA"></b><em id="phaseA"></em></span><span><small id="nameB"></small><b id="clockB"></b><em id="phaseB"></em></span></div>
 <strong id="finishLabel" hidden></strong>
-<div id="timeRow" hidden><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="Replay time in seconds"><span id="duration"></span></div>
 </div>
+<section id="povPane" aria-labelledby="povHeading">
+<div class="viewbar"><h3 id="povHeading">Driver’s view</h3>
+<div class="views" role="group" aria-label="Camera position">
+<button id="povA" aria-pressed="true">Your seat</button><button id="povB" aria-pressed="false">Other driver</button>
+</div></div>
+<div id="windshield">
+<canvas id="pov" width="864" height="486" role="img" aria-label="Simulated view from the driver’s seat">The driver’s view requires canvas support.</canvas>
+<div id="cameraBar"><span id="povLine"></span><div><button id="expand" aria-pressed="false">Enlarge</button> <button id="look">Look ahead</button></div></div>
+<div id="cockpit"><div><b id="povSpeed"></b><span id="povDriver"></span></div>
+<button id="povPlay" aria-controls="plan pov">▶ Play</button></div>
+</div>
+<p id="povHelp">Simulated wide-angle view. Cross traffic approaches <b id="direction"></b>. “Clear” means the line between drivers’ eyes is open. The vehicle may be out of frame, or its roof may appear earlier.</p>
+</section>
+</div>
+<div id="timeRow" hidden><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="Replay time in seconds"><span id="duration"></span></div>
 <figcaption>
 <div id="movieInfo" hidden><div id="movieResult"><strong id="outcome" role="status"></strong><button id="moment">View gap</button></div>
 <p id="movieNote">The blue line shows when the drivers can see each other on approach. Red tail lights mark braking. Full braking follows the first clear view, even if the view closes again. Drag the timeline to pause at any point. A near miss here means a gap of one second or less between one vehicle leaving the other’s path and the second entering. The side view shows the starting positions.</p></div>
@@ -545,6 +601,18 @@ const sight = (() => {
     const moment=impact??(near?firstExit+separation/2:lastExit);
     const outcome=impact!==null?"collision":near?"near":speed?"miss":"stopped";
     return {end,moment,outcome,separation};
+  }
+  // Local feet: forward along this road and across toward the approaching
+  // traffic. The second camera swaps both axes before mirroring the picture.
+  function camera(p,a,b,time,otherSeat) {
+    const [self,target]=otherSeat?[b,a]:[a,b];
+    const motion=stateAt(self,time),cross=stateAt(target,time);
+    return {self,target,motion,cross,eye:otherSeat?p.other:p.driver,
+      targetEye:otherSeat?p.driver:p.other,
+      front:cross.back-target.nose, rear:cross.back-target.nose+target.length,
+      near:motion.back-target.width/2, far:motion.back+target.width/2,
+      edge:otherSeat?p.edgeOther:p.edge,end:otherSeat?p.edge:p.edgeOther,
+      wire:otherSeat?p.fenceY:p.fenceX,wireEnd:otherSeat?p.fenceX:p.fenceY};
   }
   function positions(a,b,time) {
     const y=stateAt(a,time).back,x=stateAt(b,time).back;
@@ -820,7 +888,7 @@ const sight = (() => {
     }
     return result.seasonal ? [bounds.minDays,bounds.maxDays] : [0,0];
   }
-  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,firstSight,response,stateAt,encounter,replay,positions};
+  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,firstSight,response,stateAt,encounter,replay,positions,camera};
 })();
 </script>
 <script>
@@ -1042,7 +1110,429 @@ function landscape(p,w,h,x0,y0,scale,roadWidth) {
 // Animate only the camera and the two vehicles. The terrain and the side
 // profile remain the original scenario, and the input distances never tick down.
 let snapshot,film=null;
+// One perspective camera, driven only by the existing crossing clock.
+// The world uses feet. Each screen column traces a vertical plane through
+// the eye. Road surfaces are flat, the inside corner uses the profile's rise.
+let otherSeat=false, straight=false;
+const windshield=(()=>{
+  const screen=$("pov");
+  const g=screen.getContext?.("2d",{alpha:false,willReadFrequently:true});
+  if(!g) {
+    $("povHelp").textContent="Driver’s view unavailable. Use the overhead replay.";
+    return ()=>{};
+  }
+  const W=screen.width,H=screen.height,horizon=Math.round(H*.43);
+  const maps={},tile=document.createElement("canvas");
+  tile.width=tile.height=256;
+  const ink=tile.getContext("2d",{willReadFrequently:true});
+  let sky,base,ready=false,lens;
+  const pixels=image=>new Uint32Array(image.data.buffer);
+  // Decode once, locally, from the same embedded images as the diagrams.
+  const names=["prairie","gravel","grass","maize","leaves","cell","fallow","array"];
+  let pending=names.length;
+  for(const name of names) {
+    const photo=new Image();
+    photo.onload=()=>{
+      if(name==="prairie") sky=photo;
+      else {
+        ink.clearRect(0,0,256,256);
+        ink.drawImage(photo,0,0,256,256);
+        maps[name]=pixels(ink.getImageData(0,0,256,256));
+      }
+      if(!--pending) {
+        ready=true;
+        renderDriver(film||snapshot,film?.time??0);
+      }
+    };
+    photo.onerror=()=>{$("povHelp").textContent="Driver’s view unavailable. Use the overhead replay."};
+    photo.src=$("tex-"+name).getAttribute("href");
+  }
+  const sample=(m,u,v)=>m[((Math.floor(v)&255)<<8)+(Math.floor(u)&255)];
+  // Blend two opaque texture samples with an 8-bit weight.
+  function mix(a,b,w) {
+    const i=256-w;
+    return 0xff000000|((((a&0xff00ff)*i+(b&0xff00ff)*w)>>>8)&0xff00ff)|
+      ((((a&0xff00)*i+(b&0xff00)*w)>>>8)&0xff00);
+  }
+  function setLens() {
+    const yaw=(straight?0:34)*Math.PI/180;
+    const f=W*.5/Math.tan((straight?42:55.5)*Math.PI/180);
+    const sin=Math.sin(yaw),cos=Math.cos(yaw);
+    const rays=Array.from({length:W},(_,i)=>{
+      const r=(i+.5-W/2)/f;
+      return [sin+cos*r,cos-sin*r];
+    });
+    lens={straight,f,sin,cos,rays};
+    // The surrounding prairie is distant scenery, outside the modeled corner.
+    const sh=horizon/.855,sw=W*1.3;
+    g.drawImage(sky,straight?0:W-sw,0,sw,sh);
+    base=g.getImageData(0,0,W,H);
+  }
+  function road(cam) {
+    const {f,rays}=lens,px=pixels(base);
+    for(let j=horizon+1;j<H;j++) {
+      const z=f*cam.eye/(j-horizon);
+      const haze=Math.min(1,z/530),start=j*W;
+      for(let i=0;i<W;i++) {
+        const ray=rays[i],x=ray[0]*z,y=cam.motion.back-ray[1]*z;
+        const dx=Math.abs(x),dy=Math.abs(y);
+        let c;
+        if(dx<8.5) c=sample(maps.gravel,y*3.6,(x+8.5)*11+35);
+        else if(dy<8.5) c=sample(maps.gravel,x*3.6,(y+8.5)*11+35);
+        else if(Math.min(dx,dy)<30) c=sample(maps.grass,x*9,y*9);
+        else c=sample(maps.fallow,x*3,y*3);
+        if(haze>.04) c=mix(c,0xffe7dccc,Math.round(haze*198));
+        px[start+i]=c;
+      }
+    }
+    g.putImageData(base,0,0);
+  }
+  // A vehicle stays on the crossroad, within 4.25 ft of its centerline.
+  // Paint the whole nearer corner (setbacks >=10 ft) over it, including
+  // low ground, see-through mesh and any opening below the panels.
+  function corner(p,c) {
+    const back=c.motion.back;
+    if(back<=10) return;
+    const frame=g.getImageData(0,0,W,H),px=pixels(frame);
+    const {f,rays}=lens,solar=p.kind==="solar";
+    const toe=sight.toe,crest=toe+sight.run;
+    for(let i=0;i<W;i++) {
+      const [sx,fw]=rays[i];
+      if(sx<=0) continue;
+      const enter=10/sx,leave=(back-10)/fw;
+      if(enter>=leave) continue;
+      const ground=z=>sight.rise(Math.min(sx*z,back-fw*z),p.bank);
+      const screenY=(z,h)=>horizon+(c.eye-h)*f/z;
+      const start=c.edge/sx,end=(back-c.end)/fw;
+      const wire=c.wire/sx,wireEnd=(back-c.wireEnd)/fw;
+      const field=start<=end, yard=solar && wire<=wireEnd;
+      // Break at every change in ground slope, both property edges and
+      // both fence crossings. Between knots the ground is a plane.
+      const knots=[leave,enter];
+      for(const z of [toe/sx,crest/sx,(back-toe)/fw,(back-crest)/fw,back/(sx+fw)])
+        if(z>enter && z<leave) knots.push(z);
+      if(field) knots.push(start,end);
+      if(yard) knots.push(wire,wireEnd);
+      knots.sort((a,b)=>b-a);
+      function surface(near,far,height,map,scale,tint=0) {
+        const n=screenY(near,ground(near)+height),d=screenY(far,ground(far)+height);
+        const from=Math.max(0,Math.round(Math.min(n,d))),to=Math.min(H,Math.round(Math.max(n,d)));
+        for(let row=from;row<to;row++) {
+          const u=(row+.5-n)/(d-n),z=1/((1-u)/near+u/far);
+          const color=sample(map,sx*z*scale,(back-fw*z)*scale);
+          px[row*W+i]=tint?mix(color,0xff22170f,tint):color;
+        }
+      }
+      function face(z,low,high,style,across=false) {
+        const soil=ground(z),top=screenY(z,soil+high),bottom=screenY(z,soil+low);
+        const along=across?sx*z-c.wire:back-fw*z-(style==="panel"||style==="crop"?c.end:c.wireEnd);
+        const post=along%12<.26;
+        const from=Math.max(0,Math.round(top)),to=Math.min(H,Math.round(bottom));
+        for(let row=from;row<to;row++) {
+          const v=(row+.5-top)/(bottom-top),h=high-(high-low)*v,k=row*W+i;
+          let color;
+          if(style==="wire") {
+            const mesh=(((along+h)*3%1)<.09 || ((along-h)*3%1+1)%1<.09);
+            if(post) color=along%12<.10?0xffcfceca:0xff454643;
+            else if(h>5.86 || h<.09) color=0xff67686a;
+            else if(h<=p.debris) color=mix(sample(maps.grass,along*36,h*43),0xff387bad,121);
+            else if(mesh) color=mix(px[k],0xff463c32,95);
+            else continue;
+          } else if(style==="panel") {
+            color=along%16<.16 || h>high-.12 || h<low+.1?0xffbbbcb7:
+              sample(maps.cell,along*16,v*255);
+          } else {
+            const leaf=sample(maps.leaves,along*18,Math.min(255,v*256));
+            const backing=sample(maps.maize,along*19,v*172);
+            if(style==="crop") color=mix(mix(backing,0xff152515,95),leaf,leaf>>>24);
+            else color=mix(sample(maps.grass,along*31,v*255),leaf,(leaf>>>24)*.49|0);
+          }
+          px[k]=color;
+        }
+      }
+      if(yard) face(wireEnd,0,6,"wire",true);
+      for(let j=1;j<knots.length;j++) {
+        const far=knots[j-1],near=knots[j],mid=(near+far)/2;
+        if(far<=near) continue;
+        const inside=field && mid>=start && mid<=end;
+        const weeds=yard && p.weeds>0 && mid>=wire && mid<=wireEnd;
+        surface(near,far,0,inside&&!solar?maps.fallow:maps.grass,9,inside?57:0);
+        if(weeds) surface(near,far,p.weeds,maps.grass,11);
+        if(inside && p.crop>0) {
+          if(solar && p.gap) surface(near,far,p.gap,maps.cell,10,95);
+          surface(near,far,p.crop,solar?maps.array:maps.maize,7);
+          if(near===start) {
+            if(solar && p.gap && (back-fw*near-c.end)%16<.42) {
+              const y0=screenY(near,ground(near)+p.gap),y1=screenY(near,ground(near));
+              for(let r=Math.max(0,Math.round(y0));r<Math.min(H,Math.round(y1));r++) px[r*W+i]=0xff57534c;
+            }
+            face(start,p.gap,p.crop,solar?"panel":"crop");
+          }
+        }
+        if(yard && near===wire) {
+          if(p.weeds) face(wire,0,p.weeds,"weeds");
+          face(wire,0,6,"wire");
+        }
+      }
+    }
+    g.putImageData(frame,0,0);
+  }
+  function polygon(c,points,paint) {
+    const {f,sin,cos}=lens;
+    const vertices=points.map(([x,y,h])=>[x*cos-y*sin,c.eye-h,x*sin+y*cos]);
+    g.beginPath();
+    const point=([u,v,z])=>g.lineTo(W/2+f*u/z,horizon+f*v/z);
+    let prev=vertices[vertices.length-1];
+    for(const cur of vertices) {
+      if((prev[2]<.1)!==(cur[2]<.1)) {
+        const k=(.1-prev[2])/(cur[2]-prev[2]);
+        point([prev[0]+k*(cur[0]-prev[0]),prev[1]+k*(cur[1]-prev[1]),.1]);
+      }
+      if(cur[2]>=.1) point(cur);
+      prev=cur;
+    }
+    g.closePath();
+    g.fillStyle=paint;
+    g.fill();
+  }
+  // Project the crossing vehicle as a solid, using its actual footprint.
+  // Clip each face at the near plane so a close pass can't invert the image.
+  function vehicle(c) {
+    const {f,sin,cos}=lens;
+    const {front,rear,near,far,target:t}=c;
+    if(rear*sin+far*cos<.1) return;
+    const face=(points,color)=>polygon(c,points,color);
+    const side=near>0?near:far<0?far:null;
+    const nose=front>0?front:rear<0?rear:null;
+    const length=t.length,width=t.width,mid=c.motion.back;
+    const rectSide=(x1,x2,h1,h2,color)=>{
+      if(side!==null) face([[x1,side,h1],[x2,side,h1],[x2,side,h2],[x1,side,h2]],color);
+    };
+    function endFace(x,y1,y2,h1,h2,color) {
+      face([[x,y1,h1],[x,y2,h1],[x,y2,h2],[x,y1,h2]],color);
+    }
+    function slab(x1,x2,h1,h2,paint,shade,roof) {
+      rectSide(x1,x2,h1,h2,paint);
+      if(x1>0 || x2<0) endFace(x1>0?x1:x2,near,far,h1,h2,shade);
+      if(c.eye>h2) face([[x1,near,h2],[x2,near,h2],[x2,far,h2],[x1,far,h2]],roof);
+    }
+    const semi=t.type==="semi",bus=t.type==="bus",tractor=t.type==="tractor",pickup=t.type==="pickup";
+    const sedan=t.type==="car"||t.type==="custom";
+    const roofH=c.targetEye+(tractor||semi?2:bus?2.7:1.25);
+    const sill=roofH*(bus ? .48:tractor ? .52:.59);
+    const paint=bus?"#ecad23":tractor?"#4c803c":otherSeat?"#447b9e":"#ba4732";
+    const shade=bus?"#ac6714":tractor?"#31522b":otherSeat?"#244a69":"#80251f";
+    const light=bus?"#ffd569":tractor?"#95b55e":otherSeat?"#98bdd2":"#e79577";
+    const wheel=tractor?2.95:semi||bus?1.68:pickup?1.38:1.12;
+    const base=Math.min(sill*.43,wheel*.8),hood=front+(bus ? .4:t.nose*.58);
+    const tail=semi?front+14:pickup?front+length*.66:sedan?rear-2.6:rear-.28;
+    // Shadow, undercarriage, body and lower trim.
+    face([[front-.18,near,0],[rear+.2,near,0],[rear+1,far+.75,0],[front+.4,far+.75,0]],"#221a1680");
+    slab(front+.2,rear-.15,base*.55,base*1.24,"#242726","#303234","#3d3a35");
+    const bodyEnd=semi?tail:rear;
+    const scale=f/Math.max(1,(front+bodyEnd)*.5*sin+mid*cos);
+    const belt=g.createLinearGradient(0,horizon+scale*(c.eye-sill),0,horizon+scale*(c.eye-base));
+    belt.addColorStop(0,light);
+    belt.addColorStop(.2,paint);
+    belt.addColorStop(.72,shade);
+    belt.addColorStop(1,paint);
+    slab(front,bodyEnd,base,sill,belt,shade,light);
+    rectSide(front,bodyEnd,sill*.89,sill*.98,light);
+    rectSide(front,bodyEnd,base,base+.16,"#3c3d3a");
+    const upper=hood+(sedan?2.65:pickup?1.9:bus ? .24:1.1);
+    const aft=tail-(sedan?2.4:.3);
+    const inset=sedan ? .67:.26;
+    for(const [y,k] of [[near,1],[far,-1]]) {
+      if(side!==y) continue;
+      const edge=y+inset*k;
+      face([[hood,y,sill],[upper,edge,roofH],[aft,edge,roofH],[tail,y,sill]],paint);
+      const count=bus?10:semi||tractor?1:2;
+      for(let n=0;n<count;n++) {
+        const x0=hood+.28+(tail-hood-.56)*n/count,x1=hood+.28+(tail-hood-.56)*(n+1)/count;
+        const xt=upper+.15+(aft-upper-.3)*n/count,xu=upper+.15+(aft-upper-.3)*(n+1)/count;
+        const top=roofH-(roofH-sill)*.12,low=sill+(roofH-sill)*.06;
+        face([[x0,y,low],[xt,edge,top],[xu-.17,edge,top],[x1-.17,y,low]],"#1c3039");
+        face([[xt,edge,top],[xu-.17,edge,top],[xu-.16,edge,top-(top-low)*.31]],"#658192");
+        if(!bus) rectSide(x1-.12,x1-.05,base+.2,sill,shade);
+        rectSide(x1-.9,x1-.32,sill*.81,sill*.87,"#d8dadd");
+      }
+    }
+    const windshield=hood>0,lower=windshield?hood:tail,upperEdge=windshield?upper:aft;
+    if(windshield || tail<0) {
+      face([[lower,near,sill],[upperEdge,near+inset,roofH],[upperEdge,far-inset,roofH],[lower,far,sill]],shade);
+      face([[lower,near+.25,sill+.08],[upperEdge,near+inset+.15,roofH-.15],
+        [upperEdge,far-inset-.15,roofH-.15],[lower,far-.25,sill+.08]],"#253b46");
+      face([[lower,near+.25,sill+.08],[upperEdge,near+inset+.15,roofH-.15],[upperEdge,mid,roofH-.15]],"#64899e");
+    }
+    if(c.eye>=roofH) face([[upper,near+inset,roofH],[aft,near+inset,roofH],
+      [aft,far-inset,roofH],[upper,far-inset,roofH]],light);
+    if(nose!==null) {
+      const ahead=nose===front;
+      endFace(nose,near,far,base,base+.28,"#c8cbc9");
+      endFace(nose,mid-width*.22,mid+width*.22,sill*.5,sill*.92,ahead?"#1a1e21":"#403e3e");
+      if(ahead) {
+        for(const q of [.58,.68,.78,.88]) endFace(nose,mid-width*.21,mid+width*.21,sill*q,sill*q+.045,"#7f8b90");
+        endFace(nose,mid-.18,mid+.18,sill*.67,sill*.79,"#d8dadb");
+      }
+      const lamp=ahead?"#ffefba":c.cross.phase==="Braking"||c.cross.phase==="Stopped"?"#ff2309":"#99150c";
+      for(const y of [near+.14,far-width*.22-.14]) endFace(nose,y,y+width*.22,sill*.67,sill*.92,lamp);
+      endFace(nose,mid-.48,mid+.48,sill*.41,sill*.41+.35,"#f5f2de");
+    }
+    if(semi) {
+      slab(front+17,rear,3.6,13.4,"#dbdedc","#babebf","#f9faf4");
+      rectSide(front+17,rear,3.6,4,"#838889");
+      for(let x=front+17;x<rear;x+=4) {
+        rectSide(x,x+.08,4,13.4,"#b5b9b5");
+        rectSide(x,x+1.8,3.7,3.91,"#b74632");
+      }
+    }
+    if(bus) for(const h of [sill*.45,sill*.7,sill*.94]) rectSide(front,rear,h,h+.19,"#2c2e2d");
+    if(side===null) return;
+    const outer=side+(side===near?-.43:.43);
+    face([[hood+.4,side,sill],[hood+.4,outer,sill+.04],[hood+.5,outer,sill+.46],[hood+.75,side,sill+.39]],"#202e32");
+    const axles=semi?[3,14,18,61,65]:bus?[6,31]:[length*.194,length*.802];
+    for(const axle of axles) {
+      const r=tractor&&axle<8?1.95:wheel;
+      for(const [scale,color] of [[1.04,"#101619"],[.9,"#272a2b"],[.57,tractor?"#eebe37":"#c1c7c5"],[.39,"#515b61"],[.22,"#bec5c8"]]) {
+        const disc=[];
+        for(let j=0;j<24;j++) {
+          const a=j*Math.PI/12;
+          disc.push([front+axle+Math.cos(a)*r*scale,side,r+Math.sin(a)*r*scale]);
+        }
+        face(disc,color);
+      }
+    }
+  }
+  // A visible hood provides a reference for the last few feet. Its front
+  // corners lie on the same bumper as the overhead contact rectangle.
+  function hood(c) {
+    if(c.self.type==="bus") return;
+    const d=c.self.nose,w=c.self.width/2,tractor=c.self.type==="tractor";
+    const h=c.eye*Math.min(.72,1-1.52/Math.max(2.2,c.eye));
+    const half=tractor?w*.51:w;
+    const base=h-1.35,baseD=Math.min(1.6,d*.25);
+    const color=g.createLinearGradient(0,horizon,0,H);
+    const red=otherSeat&&!tractor;
+    color.addColorStop(0,"#c5e1f1");
+    color.addColorStop(.34,red?"#b74a38":tractor?"#497344":"#487591");
+    color.addColorStop(.74,red?"#752f29":tractor?"#2c5027":"#1e4155");
+    color.addColorStop(1,"#151e29");
+    const paint=(points,fill)=>polygon(c,points,fill);
+    paint([[-half,baseD,base],[half,baseD,base],[half,baseD,base-3],[-half,baseD,base-3]],"#151f24");
+    paint([[-half,d,h],[half,d,h],[half,baseD,base],[-half,baseD,base]],color);
+    for(const sign of [-1,1]) {
+      const x=half*sign;
+      paint([[x,d,h],[x*.91,d,h],[x*.85,baseD,base],[x,baseD,base]],"#06213152");
+      paint([[x*.91,d,h],[x*.88,d,h],[x*.81,baseD,base],[x*.85,baseD,base]],"#c8f3ff7d");
+      paint([[x*.73,d,h],[x*.71,d,h],[x*.65,baseD,base],[x*.67,baseD,base]],"#00213430");
+    }
+    paint([[-half,d,h],[half,d,h],[half,d-.1,h],[-half,d-.1,h]],"#dfedf599");
+  }
+  function dash(c) {
+    const center=W/2-lens.f*lens.sin/lens.cos;
+    const top=H*(c.self.type==="bus" ? .93:.86);
+    const radius=straight?W*.69:W*.56;
+    const surface=g.createLinearGradient(0,top,0,H);
+    surface.addColorStop(0,"#536269");
+    surface.addColorStop(.17,"#303b42");
+    surface.addColorStop(1,"#0d1317");
+    g.beginPath();
+    g.moveTo(center-radius,H);
+    g.quadraticCurveTo(center,top*2-H,center+radius,H);
+    g.fillStyle=surface;
+    g.fill();
+    g.lineWidth=3;
+    g.strokeStyle="#18232a";
+    g.stroke();
+    g.beginPath();
+    g.arc(center,H*1.19,H*.28,Math.PI,Math.PI*2);
+    g.lineWidth=23;
+    g.strokeStyle="#14191b";
+    g.stroke();
+    g.lineWidth=4;
+    g.strokeStyle="#394246";
+    g.stroke();
+    const vignette=g.createRadialGradient(W*.5,horizon,W*.22,W*.5,horizon,W*.66);
+    vignette.addColorStop(0,"#101d2400");
+    vignette.addColorStop(1,"#101d2466");
+    g.fillStyle=vignette;
+    g.fillRect(0,0,W,H);
+  }
+  const flipped=document.createElement("canvas");
+  flipped.width=W;flipped.height=H;
+  const mirror=flipped.getContext("2d");
+  return (p,cam)=>{
+    if(!ready) return;
+    if(!lens || lens.straight!==straight) setLens();
+    road(cam);
+    vehicle(cam);
+    corner(p,cam);
+    hood(cam);
+    dash(cam);
+    if(otherSeat) {
+      mirror.drawImage(screen,0,0);
+      g.save();
+      g.translate(W,0);g.scale(-1,1);g.drawImage(flipped,0,0);
+      g.restore();
+    }
+  };
+})();
+function driverPlayLabel() {
+  $("povPlay").textContent=$("play").textContent;
+  $("povPlay").disabled=$("play").disabled;
+}
+function eyeLine(scene,t,x,y) {
+  return scene.seen!==null && t>=scene.seen && x>0 && y>0 &&
+    sight.ray({...scene.p,back:y},x).status==="clear";
+}
+function renderDriver(scene,time,clear) {
+  const {a,b,p}=scene;
+  const c=sight.camera(p,a,b,time,otherSeat);
+  const approaching=c.motion.back>0 && c.cross.back>0;
+  const x=otherSeat?c.motion.back:c.cross.back,y=otherSeat?c.cross.back:c.motion.back;
+  const open=clear??eyeLine(scene,time,x,y);
+  const line=!approaching?"past":open?"clear":"blocked";
+  const direction=otherSeat?"left":"right";
+  $("direction").textContent="from the "+direction;
+  $("povA").setAttribute("aria-pressed",String(!otherSeat));
+  $("povB").setAttribute("aria-pressed",String(otherSeat));
+  $("look").textContent=straight?"Look "+direction:"Look ahead";
+  $("povLine").setAttribute("data-line",line);
+  $("povLine").textContent=line==="past"?"Past centerline":line==="clear"?"Eye line clear":"Eye line blocked";
+  $("povSpeed").textContent=Math.round(c.motion.mph)+" mph · "+c.motion.phase;
+  $("povDriver").textContent=vehicleTypes[c.self.type][0]+" · "+ft(c.eye)+" eye height";
+  $("pov").setAttribute("aria-label",(otherSeat?"Other driver":"Your seat")+", looking "+(straight?"ahead":direction)+
+    ". "+$("povDriver").textContent+". "+$("povSpeed").textContent+". "+$("povLine").textContent+". "+seconds(time));
+  driverPlayLabel();
+  windshield(p,c);
+}
+function refreshDriver() {
+  renderDriver(film||snapshot,film?.time??0);
+}
+$("povA").addEventListener("click",()=>{otherSeat=false;refreshDriver()});
+$("povB").addEventListener("click",()=>{otherSeat=true;refreshDriver()});
+$("look").addEventListener("click",()=>{straight=!straight;refreshDriver()});
+let enlarged=false;
+function setLarge(on) {
+  enlarged=on;
+  $("screens").setAttribute("data-large",String(on));
+  $("expand").setAttribute("aria-pressed",String(on));
+  $("expand").textContent=on?"Split view":"Enlarge";
+}
+$("expand").addEventListener("click",()=>{
+  if(!film) return;
+  setLarge(!enlarged);
+  renderStage();
+  $(enlarged?"povPane":"screens").scrollIntoView?.({block:"nearest"});
+});
+$("povPlay").addEventListener("click",()=>{
+  const starting=!film;
+  $("play").click();
+  if(starting) $("povPane").scrollIntoView?.({block:"nearest"});
+});
 function footage(active) {
+  $("screens").setAttribute("data-replay",String(active));
+  if(!active) setLarge(false);
   for(const id of ["clocks","timeRow","transport","movieInfo"]) $(id).hidden=!active;
   for(const id of ["demos","stillInfo"]) $(id).hidden=active;
   $("finishLabel").hidden=true;
@@ -1074,7 +1564,7 @@ function rig(id,car,colour) {
 }
 function renderStage() {
   const {p,a,b}=film;
-  const width=Math.max(250,$("plan").clientWidth||680),height=400;
+  const width=Math.max(250,$("plan").clientWidth||680),height=width<360?334:400;
   const close=Math.min(width,height)/103;
   const spaceX=width/2-21,spaceY=height/2-87;
   // Ease into the crossing as the trailing ends approach. A parked vehicle
@@ -1105,8 +1595,7 @@ function paintFrame(time) {
   const s=zoom(x,y),w=width/s,h=height/s;
   $("plan").setAttribute("viewBox",[ox-w/2,oy-h/2,w,h].join(" "));
   const done=t>=run.end;
-  const clear=film.seen!==null && t>=film.seen && x>0 && y>0 &&
-    sight.ray({...film.p,back:y},x).status==="clear";
+  const clear=eyeLine(film,t,x,y);
   const ray=$("visibleRay");
   ray.setAttribute("visibility",clear?"visible":"hidden");
   if(clear) {
@@ -1134,6 +1623,7 @@ function paintFrame(time) {
   $("finishLabel").hidden=!done;
   if(done) halt();
   $("play").textContent=!run.end?"At contact":done?"↻ Replay":film.frame!=null?"Ⅱ Pause":t?"▶ Resume":"▶ Play";
+  renderDriver(film,t,clear);
 }
 function advance(now) {
   const dt=Math.max(0,now-film.last)/1000;
@@ -1148,6 +1638,7 @@ function resume() {
   film.last=performance.now();
   film.frame=requestAnimationFrame(advance);
   $("play").textContent="Ⅱ Pause";
+  driverPlayLabel();
 }
 function freeze(t) {
   halt();
@@ -1172,7 +1663,7 @@ function startFilm() {
   for(const id of ["finishLabel","movieResult"]) $(id).setAttribute("data-outcome",run.outcome);
   $("moment").textContent=run.outcome==="collision"?"View contact":run.outcome==="near"?"View gap":"View clearance";
   renderStage();
-  $("stage").scrollIntoView?.({block:"nearest"});
+  $("screens").scrollIntoView?.({block:"nearest"});
   resume();
 }
 $("play").addEventListener("click",()=>{
@@ -1593,6 +2084,7 @@ function draw(){
     '<small>60 ft public ROW · 30 ft from each centerline + 50 ft setback = 80 ft</small>':
     '<b>Crop example</b> · Plants '+ft(p.crop)+' · Setbacks '+ft(p.edge)+' / '+ft(p.edgeOther)+' · Soil '+signed(p.bank);
   plan(p,r,section,motion);
+  renderDriver(snapshot,0);
   side(p,r,section);
 }
 function setValue(key,value){
@@ -1693,7 +2185,7 @@ function loadExample(bank,crop,opening=0) {
 $("flatDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15):loadExample(0,4));
 $("lowDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15,4):loadExample(-2,4));
 $("reset").addEventListener("click",()=>{
-  cornerDetail=true; nearProfile=false;
+  cornerDetail=true; nearProfile=false;otherSeat=false;straight=false;
   $("rate").value="1";
   for(const id of ["driver","other"]) {
     $(id+"Brake").value="none";
