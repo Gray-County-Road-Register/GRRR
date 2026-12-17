@@ -110,13 +110,15 @@ def roads(name,info,poly):
             props=feature['properties']
             oid=props['OBJECTID']
             require(oid in group and oid not in seen,'duplicate or wrong ID')
+            require(props['KDOTUseOnly'] is None,'unexpected usage flag')
             seen.add(oid)
             geom=shape(feature['geometry'])
             require(geom.geom_type in ('LineString','MultiLineString') and geom.is_valid,'invalid line')
             clip=geom.intersection(poly)
             if clip.is_empty or clip.length==0:continue
             result.append(dict(properties=props,geometry=mapping(clip),type='Feature'))
-    require(seen==set(ids) and result,'incomplete roads')
+    after=fetch(log,url,**q,returnIdsOnly='true',f='json')['objectIds']
+    require(sorted(ids)==sorted(after) and seen==set(ids) and result,'incomplete or changing roads')
     return sorted(result,key=lambda v:v['properties']['OBJECTID'])
 
 def main(out):

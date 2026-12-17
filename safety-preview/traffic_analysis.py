@@ -1,7 +1,7 @@
 """Gray County traffic context. Spatial matches are review candidates only."""
 import calendar
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 import json
 import math
 from pathlib import Path
@@ -59,6 +59,7 @@ def crossing_summary(rows):
     n=0
     for r in rows:
         require(r['countycode']==FIPS and r['statecode']=='20','wrong crossing county')
+        require(r['crossingclosed'] in ('Yes','No') and r['crossingtype'] in ('Public','Private'),'unknown crossing code')
         if (r['crossingclosed'],r['crossingtype'],r['crossingposition'],r['crossingpurpose'])!=('No','Public','At Grade','Highway'):
             continue
         n+=1
@@ -77,7 +78,13 @@ def roadway(name,rows):
     for p in props:
         require(p['RouteID'] and p['EventID'] and p['FromMeasure']<p['ToMeasure'],'invalid event')
         require(p['KDOTUseOnly'] is None and p['LocError']=='NO ERROR' and p['LRSToDate'] is None,'review event status')
-        if not limit:
+        require(p['LRSFromDate'] is not None and
+                datetime.fromtimestamp(number(p['LRSFromDate'])/1000,timezone.utc).date()<=date.today(),'future or missing effective date')
+        if limit:
+            require(0<number(p['SpeedLimit'])<=100,'implausible speed')
+        else:
+            require(p['AADTCount'] is not None and
+                    sum(number(p[k]) for k in fields[1:] if p[k] is not None)<=number(p['AADTCount']),'invalid volume or truck classes')
             require(1990<=int(p['AADTCountYear'])<=date.today().year,'invalid AADT year')
         for field in fields:
             if p[field] is not None:
@@ -119,6 +126,7 @@ def candidates(data,raw):
         require(line.is_valid and not line.is_empty and line.length>0 and
                 line.geom_type in ('LineString','MultiLineString'),'invalid geometry')
         return line
+    require(digest(raw)=='4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52','review new registry geometry')
     segments=json.loads(raw)['features']
     unique(segments,lambda f:f['properties']['NGSEGID'].strip())
     require(len(segments)==1985,'road inventory changed; rebaseline')
@@ -138,6 +146,19 @@ def candidates(data,raw):
     return dict(crs=crs.name,epsg=6468,operationAccuracyM=op.accuracy,sourceSHA256=digest(raw),
                 status='unverified proximity only',roads=sorted(links,key=lambda x:x['roadId']))
 
+def guard(stats):
+    # Frozen initial cohort floors trigger review of deletions and changed scope.
+    require(stats['daily']['completeMonths']>=62 and stats['daily']['usableDays']>=1922 and
+            stats['daily']['first']=='2019-01-01' and stats['daily']['last']=='2024-04-06','historical mobility drift')
+    require(stats['freight']['directedPairs']>=1336 and stats['crossings']['inventory']>=62 and
+            stats['crossings']['openPublicHighwayAtGrade']>=42,'federal coverage loss')
+    for key,floor in zip(LAYERS,(33,67,34)):
+        require(floor<=stats[key]['records']<=floor*1.5,'review KDOT inventory change')
+        if key!='Speed_Limits':
+            require(len(stats[key]['countYears'])==1 and min(map(int,stats[key]['countYears']))>=2025,'mixed or obsolete traffic vintage')
+    require(stats[LAYERS[0]]['countYears'].keys()==stats[LAYERS[1]]['countYears'].keys(),'unmatched count years')
+
+
 def analyze(folder,registry):
     manifest=json.loads((folder/'manifest.json').read_bytes())
     require(manifest['complete'] and manifest['county']==FIPS,'incomplete stage')
@@ -151,6 +172,7 @@ def analyze(folder,registry):
         data[key]=json.loads(raw)
         require(len(data[key])==item['count'],'record count mismatch')
     stats,periods=summary(data)
+    guard(stats)
     match=candidates(data,registry.read_bytes())
     coverage={}
     for which in [LAYERS[:2],LAYERS[2:]]:
@@ -160,6 +182,9 @@ def analyze(folder,registry):
                 rateEstimationAllowed=False,publicRelease=False,manifestSHA256=digest((folder/'manifest.json').read_bytes()))
     for name,value in [('candidate-links',match),('monthly-mobility',periods),('analysis',result)]:
         (folder/(name+'.json')).write_bytes(encode(value))
+    checks={k:{f:v[f] for f in ['sourceId','updated','count','sha256']} for k,v in manifest['sources'].items()}
+    (folder/'checksums.json').write_bytes(encode(dict(sources=checks,completedUTC=manifest['completedUTC'],
+        registry=match['sourceSHA256'],links=digest(encode(match)),stations=digest((folder/'tmas.json').read_bytes()))))
     print('traffic',json.dumps(result,sort_keys=True))
 
 if __name__=='__main__':

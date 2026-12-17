@@ -27,9 +27,12 @@ jobs:
       - run: python safety-preview/tmas_probe.py "$RUNNER_TEMP/traffic"
       - run: python safety-preview/traffic_analysis.py "$RUNNER_TEMP/traffic" data/gray-roads.geojson
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: gray-traffic-sources
-          path: ${{ runner.temp }}/traffic/
+          path: |
+            ${{ runner.temp }}/traffic/analysis.json
+            ${{ runner.temp }}/traffic/monthly-mobility.json
+            ${{ runner.temp }}/traffic/tmas.json
+            ${{ runner.temp }}/traffic/checksums.json
           retention-days: 21
           if-no-files-found: error
