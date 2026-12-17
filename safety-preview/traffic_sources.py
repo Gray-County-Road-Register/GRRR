@@ -3,7 +3,6 @@ import concurrent.futures
 import datetime as dt
 import hashlib
 import json
-import math
 from pathlib import Path
 import sys
 import time
@@ -43,7 +42,7 @@ def fetch(log, url, **params):
             break
         except urllib.error.HTTPError as exc:
             if exc.code not in [408,429,500,502,503,504] or attempt==2:
-                raise ValueError(f'HTTP {exc.code} '+exc.read(350).decode(errors='replace')) from exc
+                raise ValueError(f'HTTP {exc.code}') from exc
         except (TimeoutError,urllib.error.URLError):
             if attempt==2:
                 raise
@@ -124,20 +123,23 @@ def roads(name,info,poly):
 def main(out):
     out.mkdir(exist_ok=False)
     metadata={}
+    boundary_log=[]
+    boundary=county(boundary_log)
     def work(name):
         entry=metadata[name]={'requests':[],'status':'failed'}
         try:
             if name in FEDERAL:
                 rows=federal(name,entry)
             else:
-                rows=roads(name,entry,county(entry['requests']))
+                entry['requests'].extend(boundary_log)
+                rows=roads(name,entry,boundary)
             raw=encode(rows)
             (out/(name+'.json')).write_bytes(raw)
             entry.update(status='staged',count=len(rows),sha256=digest(raw))
             print(name,len(rows),flush=True)
         except Exception as e:
             entry['reason']=str(e)[:420]
-            print('failed',name,type(e).__name__,entry['reason'],flush=True)
+            print('failed',name,type(e).__name__,flush=True)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         list(pool.map(work,LAYERS+list(FEDERAL)))
     complete=all(v['status']=='staged' for v in metadata.values())

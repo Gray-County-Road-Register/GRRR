@@ -3,6 +3,7 @@ import calendar
 from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 import json
+import os
 import math
 from pathlib import Path
 import sys
@@ -13,6 +14,24 @@ FIPS='20069'
 SHAS={'AADT_Flow_Map':'7f0ee77f41c64b1a810ea744a4b76efb',
       'AADT_NonState':'cc05252d8a724d7580e0a7a14437d00c',
       'Speed_Limits':'9d642d977f5f4525be1c51c47dc2f9ed'}
+
+# Reviewed for reproducibility only. Never a baseline for rate estimation.
+BASELINE={
+    "AADT_Flow_Map": "1b026c04b0d727d8b7d769962db464bdc445e96c7af419391d306bc0bd68a1ed",
+    "AADT_NonState": "2f1850a16a5b557bfc4d5fd086079c742fbbae1b06ad5406d232488b81fc5399",
+    "Speed_Limits": "c4d76c3276fb339fc4327fa33f0e954e545bff2ec60040ce60f9052cf3a66579",
+    "crossings": "186c74d65c8a57c2b0154e93800869f2424a2e9b4c8fc74f0731af70488809e8",
+    "daily": "0200cd7e6006785fc5fd38cbff5ab9a5f887f41a900b0e26d14bde004d63d890",
+    "freight": "95bbad45c735322e8538096e17297755851bd634c76f8abe9872e4acba07d949",
+    "rail_reports": "db5ab885be033a15eb945af4d34f772a26fee8f657ef5aa126491f33a17f7d54",
+    "links": "f2b163095731e775c60d3c36954e84540aa09244eb7eed7c3b4c53c6bf59cc81"
+}
+
+
+def changes(current):
+    require(set(current)==set(BASELINE), 'analysis manifest missing or added a source')
+    return sorted(k for k,v in current.items() if v!=BASELINE[k])
+
 
 def number(v):
     require(type(v) in (str,int,float) and math.isfinite(float(v)) and float(v)>=0,'invalid nonnegative number')
@@ -178,13 +197,28 @@ def analyze(folder,registry):
     for which in [LAYERS[:2],LAYERS[2:]]:
         counts=Counter(sum(len(item['candidates'].get(k,[])) for k in which) for item in match['roads'])
         coverage['traffic' if len(which)==2 else 'speed']=dict(none=counts[0],one=counts[1],multiple=sum(counts.values())-counts[0]-counts[1])
-    result=dict(sourceSummary=stats,candidateLinks=coverage,county=FIPS,acceptedLinks=0,
+    station=json.loads((folder/'tmas.json').read_bytes())
+    require(station['county']==FIPS and station['recordsInQueryWindow']>0,'invalid station inventory')
+    detected=changes({**{k:v['sha256'] for k,v in manifest['sources'].items()},'links':digest(encode(match))})
+    if station['insideOrBoundary']:
+        detected.append('station inventory — check local coverage')
+    result=dict(changesFromPilot=detected,sourceSummary=stats,candidateLinks=coverage,county=FIPS,acceptedLinks=0,
                 rateEstimationAllowed=False,publicRelease=False,manifestSHA256=digest((folder/'manifest.json').read_bytes()))
     for name,value in [('candidate-links',match),('monthly-mobility',periods),('analysis',result)]:
         (folder/(name+'.json')).write_bytes(encode(value))
     checks={k:{f:v[f] for f in ['sourceId','updated','count','sha256']} for k,v in manifest['sources'].items()}
     (folder/'checksums.json').write_bytes(encode(dict(sources=checks,completedUTC=manifest['completedUTC'],
         registry=match['sourceSHA256'],links=digest(encode(match)),stations=digest((folder/'tmas.json').read_bytes()))))
+    if 'GITHUB_STEP_SUMMARY' in os.environ:
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as step:
+            print('## Gray County traffic context',file=step)
+            print('Retrieved',manifest['completedUTC'],file=step)
+            print('\n| Input | Records |\n| --- | ---: |',file=step)
+            for k,v in checks.items():
+                print('|',k,'|',v['count'],'|',file=step)
+            print('\nPermanent station points in or on Gray County',len(station['insideOrBoundary']),file=step)
+            print('\nChanges since the December 2026 pilot',', '.join(detected) or 'none detected',file=step)
+            print('\nNo accepted roadway links. No crash rates. Review all changes before use.',file=step)
     print('traffic',json.dumps(result,sort_keys=True))
 
 if __name__=='__main__':
