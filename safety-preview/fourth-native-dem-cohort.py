@@ -1,0 +1,124 @@
+"""Fourth disjoint native cohort; first acquisition only, no accepted terrain."""
+import json
+import math
+import runpy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import rasterio
+from pyproj import Transformer, network
+
+ROOT = Path(__file__).resolve().parent
+third = runpy.run_path(str(ROOT / "third-native-dem-cohort.py"))
+batch = third["batch"]
+SOURCE = "63e72ffbd34efa0476ae83c7"
+URL = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x38y419_KS_StatewideFordGray_2018_A18.tif"
+SIZE = 253872071
+CATALOG_SHA = "8d1d0e35127abac1fd00d8d4c4ff9e2e94051a32c81fd86f50b519d7913a8a30"
+EXCLUDED_SHA = "7b31c9e2eb6fdbe859e5661595ea12e6104c1285e4059c263e8d593841d7f5b7"
+# Third selection IDs from byte-identical replay artifact 17064176311.
+THIRD_IDS = {"ng911:" + s for s in """
+14132477281075 1413247728113 1413247728114 1413247728116 1413247728171
+1413247728247 1413247728248 1413247728249 1413247728250 1413247728251
+1413247728252 1413247728253 1413247728271 1413247728272 1413247728273
+1413247728274 1413247728294 1413247728298 1413247728398 1413247728594
+1413247728622 1413247728623 1413247728691 1413247728698 1413247728741
+1413247728744 1413247728763 1413247728868 1413247728869 1413247728870
+1413247728919 1413247728923 141324772893 1413247728969 1413247728970
+14132477291109 14132477291110 14132477291202 14132477291575 14132477291694
+14132477291807 14132477291808 14132477291809 14132477291810
+""".split()}
+
+
+def exclusions(plan):
+    first, second = batch["select"](plan), batch["select"](plan, second=True)
+    prior = {r["roadId"] for r in first + second}
+    ids = prior | THIRD_IDS
+    if len(prior) != 82 or len(THIRD_IDS) != 44 or len(ids) != 126:
+        raise ValueError("Prior cohorts overlap or changed")
+    third["require_sha"](batch["canonical"](sorted(ids)), EXCLUDED_SHA, "excluded IDs")
+    if not ids <= {r["roadId"] for r in plan["segments"]}:
+        raise ValueError("Missing prior road")
+    return ids
+
+
+def main(roads_path, plan_path, out):
+    network.set_network_enabled(False)
+    third["require_sha"](roads_path.read_bytes(), third["ROAD_SHA"], "road source")
+    raw = plan_path.read_bytes()
+    third["require_sha"](raw, third["PLAN_SHA"], "prior plan")
+    plan = json.loads(raw)
+    excluded = exclusions(plan)
+    out.mkdir(exist_ok=False)
+    with tempfile.TemporaryDirectory() as temp:
+        tile = Path(temp) / "native.tif"
+        asset = batch["mask"]["pilot"]["fetch_asset"](URL, tile, batch["mask"]["CAP"])
+        if asset["bytes"] != SIZE:
+            raise ValueError("First acquisition differs from catalog byte count")
+        with rasterio.open(tile) as ds:
+            header = batch["mask"]["header"](ds)
+            op = Transformer.from_crs("EPSG:4326", ds.crs.to_wkt(), always_xy=True, allow_ballpark=False)
+            chosen, eligible = third["select"](plan["segments"], excluded, tuple(ds.bounds),
+                                                lambda x,y: op.transform(x,y,errcheck=True))
+            if not chosen:
+                raise ValueError("No eligible new roads")
+            selection = batch["canonical"](chosen)
+            (out / "selection.json").write_bytes(selection)
+            receipt = {"status":"first-selection-not-independent-pin","sourceId":SOURCE,
+                       "catalogSHA256":CATALOG_SHA,"catalogCandidateCount":337,
+                       "catalogArtifactId":16985495335,"asset":asset,"header":header,
+                       "excludedPriorIds":sorted(excluded),"excludedIdsSHA256":EXCLUDED_SHA,
+                       "priorSelectionSHA256":[batch["FIRST"][4],batch["SECOND"][4],third["SELECTION_SHA"]],
+                       "planSHA256":third["PLAN_SHA"],"roadsSHA256":third["ROAD_SHA"],
+                       "selectionSHA256":batch["sha"](selection),"eligibleRoadCount":eligible,
+                       "chosenRoadCount":len(chosen),"insetGridM":third["INSET_M"],
+                       "caps":[third["MAX_ROADS"],third["MAX_PIECES"],third["MAX_LENGTH"]]}
+            (out / "selection-receipt.json").write_bytes(batch["canonical"](receipt))
+            rows = []
+            for road in chosen:
+                pieces = []
+                for q in road["pieces"]:
+                    p = batch["piece_profile"](ds,q["startXY"],q["endXY"])
+                    p.update({k:q[k] for k in ("vertexIndex","startLonLat","endLonLat","startXY","endXY")})
+                    p["pieceSHA256"] = batch["sha"](batch["canonical"](p))
+                    pieces.append(p)
+                rows.append({"roadId":road["roadId"],"pieces":pieces,
+                             **{k:math.fsum(p[k] for p in pieces) for k in ("lengthGridM","knownGridM","unknownGridM")}})
+            totals = {k:math.fsum(r[k] for r in rows) for k in ("lengthGridM","knownGridM","unknownGridM")}
+            if not math.isclose(totals["knownGridM"]+totals["unknownGridM"],totals["lengthGridM"],abs_tol=1e-6,rel_tol=0):
+                raise ValueError("Support not conserved")
+            result = {"status":"nominal-native-raw-support-only","sourceId":SOURCE,
+                      "asset":asset,"header":header,"operation":op.description,"operationAccuracyM":op.accuracy,
+                      "selectionSHA256":receipt["selectionSHA256"],"planSHA256":receipt["planSHA256"],
+                      "roads":rows,"totals":totals,"roadGeometryVerified":False,"verticalDatumVerified":False,
+                      "gridToGroundApplied":False,"continuousTerrainVerified":False,"countywideCoverageVerified":False,
+                      "visibilityAssessmentAuthorized":False,"selectionIndependentlyPinned":False,
+                      "selectionChecksumPinned":False,"rasterChecksumPinned":False}
+            (out / "result.json").write_bytes(batch["canonical"](result))
+            print(json.dumps({"roads":len(rows),"eligible":eligible,"pieces":sum(len(r["pieces"]) for r in rows),
+                              "selectionSHA256":receipt["selectionSHA256"],**totals}))
+
+
+class Fixtures(unittest.TestCase):
+    def test_third_id_count(self):
+        self.assertEqual(len(THIRD_IDS),44)
+    def test_excluded_from_native_selection(self):
+        rid = sorted(THIRD_IDS)[0]
+        def road(r):
+            return {"roadId":r,"pieces":[{"vertexIndex":0,"startLonLat":[2,2],"endLonLat":[5,5],"insideCatalogQuery":True}]}
+        chosen,n = third["select"]([road(rid),road("new")],THIRD_IDS,(0,0,10,10),lambda x,y:(x,y))
+        self.assertEqual(([r["roadId"] for r in chosen],n),(["new"],1))
+    def test_wrong_exclusion_hash_rejected(self):
+        with self.assertRaisesRegex(ValueError,"Pinned excluded IDs changed"):
+            third["require_sha"](batch["canonical"](["wrong"]),EXCLUDED_SHA,"excluded IDs")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--test"]:
+        unittest.main(argv=[sys.argv[0]])
+    elif len(sys.argv) == 4:
+        main(*map(Path,sys.argv[1:]))
+    else:
+        raise SystemExit("Expected ROADS PLAN OUTPUT or --test")
