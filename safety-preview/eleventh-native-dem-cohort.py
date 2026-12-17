@@ -41,9 +41,9 @@ def exclusions(plan):
 
 cohorts = tenth["cohorts"]
 
-# First acquisition only; pin actual raster and selections after evidence verification.
-RASTER_SHA = None
-PINS = ()
+# First acquisition artifact 17143870095; archive and selection reconciled.
+RASTER_SHA = "77c1383f4cf1e5592a724bb4c4791575278a76724ffba1e8787737d4d8b054b1"
+PINS = ((58, 58, "07140944e1b57ab11d069f12f94e7496bd9106a4cb2d9eb3d2ff81c0fe837a6b"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -143,10 +143,15 @@ class Fixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
-    def test_first_acquisition_unpinned(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"first-acquisition", 58, 58)
+    def test_replay_pins(self):
+        self.assertEqual(RASTER_SHA, "77c1383f4cf1e5592a724bb4c4791575278a76724ffba1e8787737d4d8b054b1")
+        self.assertEqual(PINS, ((58, 58, "07140944e1b57ab11d069f12f94e7496bd9106a4cb2d9eb3d2ff81c0fe837a6b"),))
+        with self.assertRaises(ValueError):
+            check_pin(1, b"changed", 58, 58)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"changed", 57, 58)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"changed", 58, 58)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
