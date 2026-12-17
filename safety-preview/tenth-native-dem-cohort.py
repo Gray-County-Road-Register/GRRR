@@ -41,9 +41,9 @@ def exclusions(plan):
 
 cohorts = ninth["cohorts"]
 
-# New acquisition: do not represent a newly observed digest as a prior pin.
-RASTER_SHA = None
-PINS = ()
+# Observed in acquisition artifact 17123512772; archive SHA-256 verified.
+RASTER_SHA = "9572d15f2e331cf00b54dc0c9f46642bced1739522cb33cd24c9877a1499fd11"
+PINS = ((58, 58, "71b6cd15c0187cbcc3a10949571755e77d8f24307f86b9943b8a06386f00dd67"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -143,10 +143,15 @@ class Fixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
-    def test_acquisition_not_pinned(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"observed", 65, 65)
+    def test_acquisition_pinned(self):
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(PINS[0][:2], (58, 58))
+        with self.assertRaises(ValueError):
+            check_pin(1, b"changed", 58, 58)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"changed", 65, 65)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"changed", 58, 58)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
