@@ -1,4 +1,4 @@
-"""Fourth disjoint native cohort; first acquisition only, no accepted terrain."""
+"""Fourth disjoint native cohort; checksum-pinned raw replay, no accepted terrain."""
 import json
 import math
 import runpy
@@ -16,6 +16,8 @@ batch = third["batch"]
 SOURCE = "63e72ffbd34efa0476ae83c7"
 URL = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x38y419_KS_StatewideFordGray_2018_A18.tif"
 SIZE = 253872071
+RASTER_SHA = "d4803623e58b29e10520fc35af1d80d35637d0469b3a7abef2680b887c3d2ced"
+SELECTION_SHA = "e6f38ea8b2b9d6ade5b252fda386b6f5f11f9de020ba0cdd817f2d3bea857a7e"
 CATALOG_SHA = "8d1d0e35127abac1fd00d8d4c4ff9e2e94051a32c81fd86f50b519d7913a8a30"
 EXCLUDED_SHA = "7b31c9e2eb6fdbe859e5661595ea12e6104c1285e4059c263e8d593841d7f5b7"
 # Third selection IDs from byte-identical replay artifact 17064176311.
@@ -44,6 +46,11 @@ def exclusions(plan):
     return ids
 
 
+def require_asset(asset):
+    if asset["bytes"] != SIZE or asset["sha256"] != RASTER_SHA:
+        raise ValueError("Pinned raster size or SHA256 changed")
+
+
 def main(roads_path, plan_path, out):
     network.set_network_enabled(False)
     third["require_sha"](roads_path.read_bytes(), third["ROAD_SHA"], "road source")
@@ -55,8 +62,7 @@ def main(roads_path, plan_path, out):
     with tempfile.TemporaryDirectory() as temp:
         tile = Path(temp) / "native.tif"
         asset = batch["mask"]["pilot"]["fetch_asset"](URL, tile, batch["mask"]["CAP"])
-        if asset["bytes"] != SIZE:
-            raise ValueError("First acquisition differs from catalog byte count")
+        require_asset(asset)
         with rasterio.open(tile) as ds:
             header = batch["mask"]["header"](ds)
             op = Transformer.from_crs("EPSG:4326", ds.crs.to_wkt(), always_xy=True, allow_ballpark=False)
@@ -65,8 +71,9 @@ def main(roads_path, plan_path, out):
             if not chosen:
                 raise ValueError("No eligible new roads")
             selection = batch["canonical"](chosen)
+            third["require_sha"](selection, SELECTION_SHA, "fourth selection")
             (out / "selection.json").write_bytes(selection)
-            receipt = {"status":"first-selection-not-independent-pin","sourceId":SOURCE,
+            receipt = {"status":"checksum-pinned-not-independent-review","sourceId":SOURCE,
                        "catalogSHA256":CATALOG_SHA,"catalogCandidateCount":337,
                        "catalogArtifactId":16985495335,"asset":asset,"header":header,
                        "excludedPriorIds":sorted(excluded),"excludedIdsSHA256":EXCLUDED_SHA,
@@ -95,13 +102,21 @@ def main(roads_path, plan_path, out):
                       "roads":rows,"totals":totals,"roadGeometryVerified":False,"verticalDatumVerified":False,
                       "gridToGroundApplied":False,"continuousTerrainVerified":False,"countywideCoverageVerified":False,
                       "visibilityAssessmentAuthorized":False,"selectionIndependentlyPinned":False,
-                      "selectionChecksumPinned":False,"rasterChecksumPinned":False}
+                      "selectionChecksumPinned":True,"rasterChecksumPinned":True}
             (out / "result.json").write_bytes(batch["canonical"](result))
             print(json.dumps({"roads":len(rows),"eligible":eligible,"pieces":sum(len(r["pieces"]) for r in rows),
                               "selectionSHA256":receipt["selectionSHA256"],**totals}))
 
 
 class Fixtures(unittest.TestCase):
+    def test_raster_pin(self):
+        require_asset({"bytes": SIZE, "sha256": RASTER_SHA})
+        for asset in ({"bytes": SIZE, "sha256": "0" * 64}, {"bytes": SIZE + 1, "sha256": RASTER_SHA}):
+            with self.assertRaisesRegex(ValueError, "Pinned raster"):
+                require_asset(asset)
+    def test_selection_pin_rejects_changed_bytes(self):
+        with self.assertRaisesRegex(ValueError, "Pinned fourth selection changed"):
+            third["require_sha"](b"changed", SELECTION_SHA, "fourth selection")
     def test_third_id_count(self):
         self.assertEqual(len(THIRD_IDS),44)
     def test_excluded_from_native_selection(self):
