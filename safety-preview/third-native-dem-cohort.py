@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent
 batch = runpy.run_path(str(ROOT / "pinned-tile-road-batch.py"))
 gap = runpy.run_path(str(ROOT / "pinned-road-gap-diagnostic.py"))
 ROAD_SHA = "4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52"
+PLAN_SHA = "4275097efb36b9220322f362bace17d81ffba911924eddbf01195304c2be4e93"
+SELECTION_SHA = "d77f3ff475473e72b41be3935a71a4875b2eea8b0cde921149cbc7f8f8a92698"
 MAX_ROADS, MAX_PIECES, MAX_LENGTH = 100, 500, 200000
 INSET_M = 1.0  # Native pixel selection margin, not an accuracy bound.
 
@@ -57,12 +59,18 @@ def select(segments, excluded, bounds, transform):
     return chosen, eligible
 
 
+def require_sha(raw, expected, label):
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError(f"Pinned {label} changed")
+
+
 def main(roads_path, plan_path, out):
     network.set_network_enabled(False)
     raw = roads_path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != ROAD_SHA:
         raise ValueError("Frozen road source changed")
     plan_raw = plan_path.read_bytes()
+    require_sha(plan_raw, PLAN_SHA, "prior plan")
     plan = json.loads(plan_raw)
     if (plan.get("sourceMode") != "retained-two-product-subset-not-live" or
             plan.get("sourceHashes",{}).get("roadsSha256") != ROAD_SHA or
@@ -87,9 +95,10 @@ def main(roads_path, plan_path, out):
                 raise ValueError("No eligible new roads")
             # Record deterministic selection BEFORE reading any elevation pixels.
             selection = batch["canonical"](chosen)
+            require_sha(selection, SELECTION_SHA, "third selection")
             (out/"selection.json").write_bytes(selection)
             (out/"selection-receipt.json").write_bytes(batch["canonical"]({
-                "status":"first-selection-not-independent-pin","selectionSHA256":batch["sha"](selection),
+                "status":"checksum-pinned-selection-replay","selectionSHA256":batch["sha"](selection),
                 "priorRoadCount":len(excluded),"excludedPriorIds":sorted(excluded),
                 "priorSelectionSHA256":[batch["FIRST"][4],batch["SECOND"][4]],
                 "eligibleRoadCount":eligible,"chosenRoadCount":len(chosen),
@@ -115,7 +124,8 @@ def main(roads_path, plan_path, out):
                       "roads":rows,"totals":totals,"roadGeometryVerified":False,
                       "verticalDatumVerified":False,"gridToGroundApplied":False,
                       "continuousTerrainVerified":False,"countywideCoverageVerified":False,
-                      "visibilityAssessmentAuthorized":False,"selectionIndependentlyPinned":False}
+                      "visibilityAssessmentAuthorized":False,"selectionIndependentlyPinned":False,
+                      "selectionChecksumPinned":True}
             (out/"result.json").write_bytes(batch["canonical"](result))
             print(json.dumps({"roads":len(rows),"eligible":eligible,"pieces":sum(len(r["pieces"]) for r in rows),
                               "selectionSHA256":result["selectionSHA256"],**totals}))
@@ -142,6 +152,12 @@ class Fixtures(unittest.TestCase):
     def test_cap(self):
         rows,n=self.choose([self.road(str(i)) for i in range(101)])
         self.assertEqual((len(rows),n),(100,101))
+    def test_pin_rejects_changed_bytes(self):
+        raw = b"selection"
+        expected = hashlib.sha256(raw).hexdigest()
+        require_sha(raw, expected, "test")
+        with self.assertRaisesRegex(ValueError, "Pinned test changed"):
+            require_sha(raw + b" ", expected, "test")
     def test_nonfinite(self):
         with self.assertRaises(ValueError):
             self.choose([self.road("a",b=(float("nan"),5))])
