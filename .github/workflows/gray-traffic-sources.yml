@@ -8,6 +8,7 @@ on:
     paths:
       - 'data/gray-roads.geojson'
       - 'safety-preview/traffic_sources.py'
+      - 'safety-preview/historical_freight.py'
       - 'safety-preview/test_traffic_sources.py'
       - 'safety-preview/traffic_analysis.py'
       - 'safety-preview/tmas_probe.py'
@@ -45,5 +46,24 @@ jobs:
             ${{ runner.temp }}/traffic/monthly-mobility.json
             ${{ runner.temp }}/traffic/tmas.json
             ${{ runner.temp }}/traffic/checksums.json
+          retention-days: 21
+          if-no-files-found: error
+
+  historical-freight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python safety-preview/historical_freight.py --test
+      - run: python safety-preview/historical_freight.py "$RUNNER_TEMP/historical-freight.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-freight-summary
+          path: ${{ runner.temp }}/historical-freight.json
           retention-days: 21
           if-no-files-found: error
