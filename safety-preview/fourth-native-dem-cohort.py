@@ -51,6 +51,47 @@ def require_asset(asset):
         raise ValueError("Pinned raster size or SHA256 changed")
 
 
+
+# Same checksum-pinned tile, at most three more bounded disjoint cohorts.
+# Each selection is recorded before any elevation reads for that cohort.
+MAX_CONTINUATION_BATCHES = 3
+EXPECTED_ELIGIBLE = 337
+
+def continuation_batches(segments, excluded, first, eligible, bounds, transform):
+    ids = {r["roadId"] for r in first}
+    if len(ids) != len(first) or ids & excluded or eligible < len(ids):
+        raise ValueError("Invalid first cohort")
+    used = set(excluded) | ids
+    remaining = eligible - len(ids)
+    for index in range(1, MAX_CONTINUATION_BATCHES + 1):
+        if not remaining:
+            break
+        chosen, count = third["select"](segments, used, bounds, transform)
+        new_ids = {r["roadId"] for r in chosen}
+        if (count != remaining or not new_ids or len(new_ids) != len(chosen)
+                or new_ids & used or len(new_ids) > count):
+            raise ValueError("Continuation selection accounting changed")
+        yield index, chosen, count, sorted(used)
+        used.update(new_ids)
+        remaining -= len(new_ids)
+
+def sample_rows(ds, chosen):
+    rows = []
+    for road in chosen:
+        pieces = []
+        for q in road["pieces"]:
+            p = batch["piece_profile"](ds,q["startXY"],q["endXY"])
+            p.update({k:q[k] for k in ("vertexIndex","startLonLat","endLonLat","startXY","endXY")})
+            p["pieceSHA256"] = batch["sha"](batch["canonical"](p))
+            pieces.append(p)
+        rows.append({"roadId":road["roadId"],"pieces":pieces,
+                     **{k:math.fsum(p[k] for p in pieces) for k in ("lengthGridM","knownGridM","unknownGridM")}})
+    totals = {k:math.fsum(r[k] for r in rows) for k in ("lengthGridM","knownGridM","unknownGridM")}
+    if not math.isclose(totals["knownGridM"]+totals["unknownGridM"],totals["lengthGridM"],abs_tol=1e-6,rel_tol=0):
+        raise ValueError("Support not conserved")
+    return rows, totals
+
+
 def main(roads_path, plan_path, out):
     network.set_network_enabled(False)
     third["require_sha"](roads_path.read_bytes(), third["ROAD_SHA"], "road source")
@@ -72,6 +113,8 @@ def main(roads_path, plan_path, out):
                 raise ValueError("No eligible new roads")
             selection = batch["canonical"](chosen)
             third["require_sha"](selection, SELECTION_SHA, "fourth selection")
+            if eligible != EXPECTED_ELIGIBLE:
+                raise ValueError("Pinned tile eligible road count changed")
             (out / "selection.json").write_bytes(selection)
             receipt = {"status":"checksum-pinned-not-independent-review","sourceId":SOURCE,
                        "catalogSHA256":CATALOG_SHA,"catalogCandidateCount":337,
@@ -83,19 +126,7 @@ def main(roads_path, plan_path, out):
                        "chosenRoadCount":len(chosen),"insetGridM":third["INSET_M"],
                        "caps":[third["MAX_ROADS"],third["MAX_PIECES"],third["MAX_LENGTH"]]}
             (out / "selection-receipt.json").write_bytes(batch["canonical"](receipt))
-            rows = []
-            for road in chosen:
-                pieces = []
-                for q in road["pieces"]:
-                    p = batch["piece_profile"](ds,q["startXY"],q["endXY"])
-                    p.update({k:q[k] for k in ("vertexIndex","startLonLat","endLonLat","startXY","endXY")})
-                    p["pieceSHA256"] = batch["sha"](batch["canonical"](p))
-                    pieces.append(p)
-                rows.append({"roadId":road["roadId"],"pieces":pieces,
-                             **{k:math.fsum(p[k] for p in pieces) for k in ("lengthGridM","knownGridM","unknownGridM")}})
-            totals = {k:math.fsum(r[k] for r in rows) for k in ("lengthGridM","knownGridM","unknownGridM")}
-            if not math.isclose(totals["knownGridM"]+totals["unknownGridM"],totals["lengthGridM"],abs_tol=1e-6,rel_tol=0):
-                raise ValueError("Support not conserved")
+            rows, totals = sample_rows(ds, chosen)
             result = {"status":"nominal-native-raw-support-only","sourceId":SOURCE,
                       "asset":asset,"header":header,"operation":op.description,"operationAccuracyM":op.accuracy,
                       "selectionSHA256":receipt["selectionSHA256"],"planSHA256":receipt["planSHA256"],
@@ -108,7 +139,58 @@ def main(roads_path, plan_path, out):
                               "selectionSHA256":receipt["selectionSHA256"],**totals}))
 
 
+            # Preserve original replay outputs unchanged; new cohorts are separate.
+            previous_hashes = [*receipt["priorSelectionSHA256"], SELECTION_SHA]
+            remaining = eligible - len(chosen)
+            summary = []
+            for index, additional, count, prior_ids in continuation_batches(
+                    plan["segments"], excluded, chosen, eligible, tuple(ds.bounds),
+                    lambda x,y: op.transform(x,y,errcheck=True)):
+                sub = out / f"continuation-{index}"
+                sub.mkdir(exist_ok=False)
+                selection_bytes = batch["canonical"](additional)
+                selection_sha = batch["sha"](selection_bytes)
+                (sub / "selection.json").write_bytes(selection_bytes)
+                (sub / "selection-receipt.json").write_bytes(batch["canonical"]({
+                    **receipt, "status":"new-selection-not-yet-pinned", "excludedPriorIds":prior_ids,
+                    "excludedIdsSHA256":batch["sha"](batch["canonical"](prior_ids)),
+                    "priorSelectionSHA256":list(previous_hashes), "selectionSHA256":selection_sha,
+                    "eligibleRoadCount":count,"chosenRoadCount":len(additional)}))
+                new_rows, new_totals = sample_rows(ds, additional)
+                new_result = {**result,"selectionSHA256":selection_sha,"roads":new_rows,
+                              "totals":new_totals,"selectionChecksumPinned":False}
+                (sub / "result.json").write_bytes(batch["canonical"](new_result))
+                remaining = count - len(additional)
+                summary.append({"batch":index,"selectionSHA256":selection_sha,
+                                "roadCount":len(additional),"remaining":remaining,**new_totals})
+                previous_hashes.append(selection_sha)
+            (out / "continuation-summary.json").write_bytes(batch["canonical"]({
+                "status":"raw-candidates-not-qualified","rasterSHA256":RASTER_SHA,
+                "initialRemaining":eligible-len(chosen),"remaining":remaining,"batches":summary}))
+            print(json.dumps({"continuation":summary,"remaining":remaining}))
+
+
 class Fixtures(unittest.TestCase):
+    def test_continuation_disjoint_and_bounded(self):
+        roads = [{"roadId":f"r{i:03d}","pieces":[{"vertexIndex":0,
+                  "startLonLat":[2,2],"endLonLat":[5,5],"insideCatalogQuery":True}]}
+                 for i in range(338)]
+        excluded = {"r000"}
+        first, eligible = third["select"](roads,excluded,(0,0,10,10),lambda x,y:(x,y))
+        batches = list(continuation_batches(roads,excluded,first,eligible,(0,0,10,10),lambda x,y:(x,y)))
+        self.assertEqual([len(x[1]) for x in batches],[100,100,37])
+        self.assertEqual([x[2] for x in batches],[237,137,37])
+        ids = [r["roadId"] for r in first] + [r["roadId"] for x in batches for r in x[1]]
+        self.assertEqual(len(set(ids)),337)
+        self.assertNotIn("r000",ids)
+        self.assertEqual([len(x[3]) for x in batches],[101,201,301])
+
+    def test_continuation_rejects_changed_eligible_count(self):
+        roads = [{"roadId":"new","pieces":[{"vertexIndex":0,
+                  "startLonLat":[2,2],"endLonLat":[5,5],"insideCatalogQuery":True}]}]
+        with self.assertRaisesRegex(ValueError,"accounting changed"):
+            list(continuation_batches(roads,set(),[],2,(0,0,10,10),lambda x,y:(x,y)))
+
     def test_raster_pin(self):
         require_asset({"bytes": SIZE, "sha256": RASTER_SHA})
         for asset in ({"bytes": SIZE, "sha256": "0" * 64}, {"bytes": SIZE + 1, "sha256": RASTER_SHA}):
