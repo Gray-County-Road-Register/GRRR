@@ -41,9 +41,9 @@ def exclusions(plan):
 
 cohorts = eleventh["cohorts"]
 
-# First acquisition: do not claim pinned replay until evidence reconciled.
-RASTER_SHA = None
-PINS = ()
+# First acquisition artifact 17158774102; archive and selection reconciled.
+RASTER_SHA = "840d2cd3776597c02b9c34803fef44a3c9173ad551970b7a34645a035a30bc49"
+PINS = ((46, 46, "c7efda58c4ef0c678d81b4670223da87564b02a3e65ec5c046351de4c4f83c5d"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -143,10 +143,15 @@ class Fixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
-    def test_first_acquisition_not_pinned(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"new", 52, 52)
+    def test_replay_pins(self):
+        self.assertEqual(RASTER_SHA, "840d2cd3776597c02b9c34803fef44a3c9173ad551970b7a34645a035a30bc49")
+        self.assertEqual(PINS, ((46, 46, "c7efda58c4ef0c678d81b4670223da87564b02a3e65ec5c046351de4c4f83c5d"),))
+        with self.assertRaises(ValueError):
+            check_pin(1, b"changed", 46, 46)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"changed", 52, 46)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"changed", 46, 46)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
