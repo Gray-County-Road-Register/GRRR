@@ -1,0 +1,166 @@
+"""Gray County traffic context. Spatial matches are review candidates only."""
+import calendar
+from collections import Counter, defaultdict
+from datetime import date
+import json
+import math
+from pathlib import Path
+import sys
+
+from traffic_sources import digest, encode, require, FEDERAL, LAYERS
+
+FIPS='20069'
+SHAS={'AADT_Flow_Map':'7f0ee77f41c64b1a810ea744a4b76efb',
+      'AADT_NonState':'cc05252d8a724d7580e0a7a14437d00c',
+      'Speed_Limits':'9d642d977f5f4525be1c51c47dc2f9ed'}
+
+def number(v):
+    require(type(v) in (str,int,float) and math.isfinite(float(v)) and float(v)>=0,'invalid nonnegative number')
+    return float(v)
+
+def unique(rows,key):
+    require(rows and len(set(map(key,rows)))==len(rows),'empty or duplicate records')
+
+def monthly(rows):
+    unique(rows,lambda r:r['date'][:10])
+    by=defaultdict(list)
+    for row in rows:
+        require((row['county_fips'],row['state_code'],row['level'])==(FIPS,'KS','County'),'wrong mobility geography')
+        day=date.fromisoformat(row['date'][:10])
+        by[day.strftime('%Y-%m')].append(number(row['trips']) if row.get('trips') is not None else None)
+    first,last=sorted(by)[0],sorted(by)[-1]
+    periods=[]
+    for y in range(int(first[:4]),int(last[:4])+1):
+        for m in range(1,13):
+            key=f'{y:04d}-{m:02d}'
+            if first<=key<=last:
+                values=[v for v in by[key] if v is not None]
+                days=calendar.monthrange(y,m)[1]
+                periods.append(dict(month=key,expectedDays=days,reportedDays=len(values),
+                                    meanDailyTrips=sum(values)/days if len(values)==days else None))
+    return periods
+
+def freight(rows):
+    def pair(r):
+        ids=(r['orig_county_fips'].zfill(5),r['dest_ctfips'].zfill(5))
+        require(FIPS in ids and all(v.isdigit() and len(v)==5 for v in ids) and str(r['year'])=='2025','wrong freight cohort')
+        return ids
+    unique(rows,pair)
+    bins=Counter()
+    for r in rows:
+        times=[number(r['tt_percentile_'+k]) for k in ('25','50','75')]
+        require(times==sorted(times) and r['pair_moves'],'invalid freight data')
+        bins[r['pair_moves']]+=1
+    return dict(directedPairs=len(rows),sampleMoveBands=dict(bins),year=2025)
+
+def crossing_summary(rows):
+    unique(rows,lambda r:r['crossingid'])
+    years=Counter()
+    n=0
+    for r in rows:
+        require(r['countycode']==FIPS and r['statecode']=='20','wrong crossing county')
+        if (r['crossingclosed'],r['crossingtype'],r['crossingposition'],r['crossingpurpose'])!=('No','Public','At Grade','Highway'):
+            continue
+        n+=1
+        if r.get('annualaveragedailytrafficcount') and r.get('annualaveragedailytrafficyear'):
+            number(r['annualaveragedailytrafficcount'])
+            year=int(r['annualaveragedailytrafficyear'])
+            require(1900<=year<=date.today().year,'invalid count year')
+            years[str(year)]+=1
+    return dict(inventory=len(rows),openPublicHighwayAtGrade=n,datedTrafficCounts=dict(years),undatedOrMissing=n-sum(years.values()))
+
+def roadway(name,rows):
+    props=[x['properties'] for x in rows]
+    unique(props,lambda p:p['EventID'])
+    limit=name=='Speed_Limits'
+    fields=['SpeedLimit'] if limit else ['AADTCount','CombinationTruck','SingleUnitTruck']
+    for p in props:
+        require(p['RouteID'] and p['EventID'] and p['FromMeasure']<p['ToMeasure'],'invalid event')
+        require(p['KDOTUseOnly'] is None and p['LocError']=='NO ERROR' and p['LRSToDate'] is None,'review event status')
+        if not limit:
+            require(1990<=int(p['AADTCountYear'])<=date.today().year,'invalid AADT year')
+        for field in fields:
+            if p[field] is not None:
+                number(p[field])
+    stat=dict(records=len(rows),missing={k:sum(p[k] is None for p in props) for k in fields})
+    if not limit:
+        stat['countYears']=dict(Counter(str(p['AADTCountYear']) for p in props))
+    return stat
+
+def summary(data):
+    result={k:roadway(k,data[k]) for k in LAYERS}
+    periods=monthly(data['daily'])
+    dates=[x['date'][:10] for x in data['daily']]
+    result['daily']=dict(first=min(dates),last=max(dates),records=len(dates),
+                         usableDays=sum(p['reportedDays'] for p in periods),
+                         completeMonths=sum(p['meanDailyTrips'] is not None for p in periods))
+    result['freight']=freight(data['freight'])
+    result['crossings']=crossing_summary(data['crossings'])
+    rail=data['rail_reports']
+    unique(rail,lambda r:r['calendar_year'])
+    for x in rail:
+        require(2008<=int(x['calendar_year'])<=date.today().year and
+                0<int(x['reports'])<=int(x['records']) and 0<=int(x['crossings'])<=int(x['records']),'invalid FRA totals')
+    result['rail_reports']=dict(recordsSince2008=sum(int(x['records']) for x in rail),mergeWithCrashTotals=False)
+    return result, periods
+
+def candidates(data,raw):
+    from pyproj import CRS, Transformer, network
+    from shapely.geometry import shape
+    from shapely.ops import transform
+    from shapely import STRtree
+    network.set_network_enabled(False)
+    crs=CRS.from_epsg(6468)
+    scale=crs.axis_info[0].unit_conversion_factor
+    require('Kansas South' in crs.name and scale>0,'unexpected projected CRS')
+    op=Transformer.from_crs(4326,crs,always_xy=True,allow_ballpark=False)
+    def project(feature):
+        line=transform(op.transform,shape(feature['geometry']))
+        require(line.is_valid and not line.is_empty and line.length>0 and
+                line.geom_type in ('LineString','MultiLineString'),'invalid geometry')
+        return line
+    segments=json.loads(raw)['features']
+    unique(segments,lambda f:f['properties']['NGSEGID'].strip())
+    require(len(segments)==1985,'road inventory changed; rebaseline')
+    paths=[project(f) for f in segments]
+    index=STRtree(paths)
+    links=[{'roadId':'ng911:'+s['properties']['NGSEGID'].strip(),'candidates':{},'accepted':False} for s in segments]
+    for key in LAYERS:
+        for event in data[key]:
+            line=project(event)
+            zone=line.buffer(15/scale,cap_style='flat')
+            for i in index.query(zone):
+                road=paths[i]
+                overlap=road.intersection(zone).length
+                if overlap*scale>=50 and overlap/road.length>=.5:
+                    links[i]['candidates'].setdefault(key,[]).append(dict(eventId=event['properties']['EventID'],
+                            coveredFraction=round(overlap/road.length,6)))
+    return dict(crs=crs.name,epsg=6468,operationAccuracyM=op.accuracy,sourceSHA256=digest(raw),
+                status='unverified proximity only',roads=sorted(links,key=lambda x:x['roadId']))
+
+def analyze(folder,registry):
+    manifest=json.loads((folder/'manifest.json').read_bytes())
+    require(manifest['complete'] and manifest['county']==FIPS,'incomplete stage')
+    data={}
+    for key in LAYERS+list(FEDERAL):
+        item=manifest['sources'][key]
+        expected=SHAS[key] if key in LAYERS else FEDERAL[key][1]
+        require(item['sourceId']==expected and item['status']=='staged','unexpected source')
+        raw=(folder/(key+'.json')).read_bytes()
+        require(digest(raw)==item['sha256'],'digest mismatch')
+        data[key]=json.loads(raw)
+        require(len(data[key])==item['count'],'record count mismatch')
+    stats,periods=summary(data)
+    match=candidates(data,registry.read_bytes())
+    coverage={}
+    for which in [LAYERS[:2],LAYERS[2:]]:
+        counts=Counter(sum(len(item['candidates'].get(k,[])) for k in which) for item in match['roads'])
+        coverage['traffic' if len(which)==2 else 'speed']=dict(none=counts[0],one=counts[1],multiple=sum(counts.values())-counts[0]-counts[1])
+    result=dict(sourceSummary=stats,candidateLinks=coverage,county=FIPS,acceptedLinks=0,
+                rateEstimationAllowed=False,publicRelease=False,manifestSHA256=digest((folder/'manifest.json').read_bytes()))
+    for name,value in [('candidate-links',match),('monthly-mobility',periods),('analysis',result)]:
+        (folder/(name+'.json')).write_bytes(encode(value))
+    print('traffic',json.dumps(result,sort_keys=True))
+
+if __name__=='__main__':
+    analyze(Path(sys.argv[1]),Path(sys.argv[2]))
