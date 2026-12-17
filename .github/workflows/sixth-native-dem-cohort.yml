@@ -1,0 +1,47 @@
+name: Sixth native DEM cohort
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/sixth-native-dem-cohort.py'
+      - '.github/workflows/sixth-native-dem-cohort.yml'
+permissions:
+  contents: read
+jobs:
+  raw-support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PROJ_NETWORK: 'OFF'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Regression and exclusion tests
+        run: |
+          python safety-preview/terrain-profile.py --test
+          python safety-preview/pinned-tile-road-batch.py --test
+          python safety-preview/third-native-dem-cohort.py --test
+          python safety-preview/fourth-native-dem-cohort.py --test
+          python safety-preview/fifth-native-dem-cohort.py --test
+          python safety-preview/sixth-native-dem-cohort.py --test
+      - name: Replay frozen prior road plan
+        run: node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/prior-plan.json"
+      - name: Acquire one new native raster and sample disjoint roads
+        run: python safety-preview/sixth-native-dem-cohort.py data/gray-roads.geojson "$RUNNER_TEMP/prior-plan.json" "$RUNNER_TEMP/sixth-native-cohort"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sixth-native-dem-cohort
+          path: |
+            ${{ runner.temp }}/sixth-native-cohort/
+            ${{ runner.temp }}/prior-plan.json
+          retention-days: 7
+          if-no-files-found: error
