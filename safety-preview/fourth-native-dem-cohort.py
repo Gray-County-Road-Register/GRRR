@@ -56,6 +56,21 @@ def require_asset(asset):
 # Each selection is recorded before any elevation reads for that cohort.
 MAX_CONTINUATION_BATCHES = 3
 EXPECTED_ELIGIBLE = 337
+# Verified against artifact 17076220346, exact source head 047a310.
+CONTINUATION_PINS = (
+    (100, 237, "1725070d548f70398998d5eb6a88a17829ae7a9fcd2bf8713826fb9e32015202"),
+    (100, 137, "cbfc1367d3d0b90b914eb1d884e36f195a248d15c7df71391af3ca67827c6ea9"),
+    (37, 37, "6d287ae13a40802f46f2dfc3ebc6f7d62f67fa01608def515c1af0c4c5fb3f91"),
+)
+
+def require_continuation(index, chosen, eligible, selection_bytes):
+    if not 1 <= index <= len(CONTINUATION_PINS):
+        raise ValueError("Unexpected continuation index")
+    expected_chosen, expected_eligible, expected_sha = CONTINUATION_PINS[index-1]
+    if len(chosen) != expected_chosen or eligible != expected_eligible:
+        raise ValueError("Pinned continuation count changed")
+    third["require_sha"](selection_bytes, expected_sha, "continuation selection")
+
 
 def continuation_batches(segments, excluded, first, eligible, bounds, transform):
     ids = {r["roadId"] for r in first}
@@ -149,21 +164,24 @@ def main(roads_path, plan_path, out):
                 sub = out / f"continuation-{index}"
                 sub.mkdir(exist_ok=False)
                 selection_bytes = batch["canonical"](additional)
+                require_continuation(index, additional, count, selection_bytes)
                 selection_sha = batch["sha"](selection_bytes)
                 (sub / "selection.json").write_bytes(selection_bytes)
                 (sub / "selection-receipt.json").write_bytes(batch["canonical"]({
-                    **receipt, "status":"new-selection-not-yet-pinned", "excludedPriorIds":prior_ids,
+                    **receipt, "status":"checksum-pinned-not-independent-review", "excludedPriorIds":prior_ids,
                     "excludedIdsSHA256":batch["sha"](batch["canonical"](prior_ids)),
                     "priorSelectionSHA256":list(previous_hashes), "selectionSHA256":selection_sha,
                     "eligibleRoadCount":count,"chosenRoadCount":len(additional)}))
                 new_rows, new_totals = sample_rows(ds, additional)
                 new_result = {**result,"selectionSHA256":selection_sha,"roads":new_rows,
-                              "totals":new_totals,"selectionChecksumPinned":False}
+                              "totals":new_totals,"selectionChecksumPinned":True}
                 (sub / "result.json").write_bytes(batch["canonical"](new_result))
                 remaining = count - len(additional)
                 summary.append({"batch":index,"selectionSHA256":selection_sha,
                                 "roadCount":len(additional),"remaining":remaining,**new_totals})
                 previous_hashes.append(selection_sha)
+            if remaining != 0 or len(summary) != len(CONTINUATION_PINS):
+                raise ValueError("Pinned continuation incomplete")
             (out / "continuation-summary.json").write_bytes(batch["canonical"]({
                 "status":"raw-candidates-not-qualified","rasterSHA256":RASTER_SHA,
                 "initialRemaining":eligible-len(chosen),"remaining":remaining,"batches":summary}))
@@ -190,6 +208,16 @@ class Fixtures(unittest.TestCase):
                   "startLonLat":[2,2],"endLonLat":[5,5],"insideCatalogQuery":True}]}]
         with self.assertRaisesRegex(ValueError,"accounting changed"):
             list(continuation_batches(roads,set(),[],2,(0,0,10,10),lambda x,y:(x,y)))
+
+    def test_continuation_pin_rejects_changed_bytes(self):
+        with self.assertRaisesRegex(ValueError,"Pinned continuation selection changed"):
+            require_continuation(1, [None] * 100, 237, b"changed")
+
+    def test_continuation_pin_rejects_count_and_index(self):
+        for index, count, eligible in ((0, 100, 237), (4, 100, 237),
+                                       (1, 99, 237), (2, 100, 138)):
+            with self.assertRaises(ValueError):
+                require_continuation(index, [None] * count, eligible, b"changed")
 
     def test_raster_pin(self):
         require_asset({"bytes": SIZE, "sha256": RASTER_SHA})
