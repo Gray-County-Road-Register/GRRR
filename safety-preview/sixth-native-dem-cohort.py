@@ -45,6 +45,27 @@ def exclusions(plan):
 
 cohorts = fifth["cohorts"]
 
+# Verified exact-head archive 17090905054; pins authorize raw replay only.
+RASTER_SHA = "abc2465ef18bf1ce255efda4c3579d4ed0854129a4e0b5f7fa01e8b8f2cfe075"
+PINS = (
+    (100, 138, "7e041505a40deca10264b4279cbc0360c22a9270d9d1abb4a7770008da8555c4"),
+    (38, 38, "69407d53eef1b22c7595f94484d26c3aceb061c39e6c7b409816021b0e13b3e2"),
+)
+
+
+def check_pin(index, selection, eligible, count):
+    if not 1 <= index <= len(PINS):
+        raise ValueError("Unexpected sixth cohort index")
+    expected_count, expected_eligible, digest = PINS[index - 1]
+    if (count, eligible) != (expected_count, expected_eligible):
+        raise ValueError("Pinned sixth cohort count changed")
+    third["require_sha"](selection, digest, "sixth cohort selection")
+
+
+def check_complete(summary):
+    if len(summary) != len(PINS) or summary[-1]["remaining"] != 0:
+        raise ValueError("Pinned sixth cohort replay incomplete")
+
 
 def main(roads_path, plan_path, out):
     network.set_network_enabled(False)
@@ -60,6 +81,8 @@ def main(roads_path, plan_path, out):
     with tempfile.TemporaryDirectory() as temp:
         tile = Path(temp) / "native.tif"
         asset = batch["mask"]["pilot"]["fetch_asset"](URL, tile, batch["mask"]["CAP"])
+        if asset["sha256"] != RASTER_SHA:
+            raise ValueError("Pinned raster checksum changed")
         if asset["bytes"] != SIZE:
             raise ValueError("Catalog raster size changed")
         with rasterio.open(tile) as ds:
@@ -72,9 +95,10 @@ def main(roads_path, plan_path, out):
                 sub = out / f"batch-{index}"
                 sub.mkdir(exist_ok=False)
                 selection = batch["canonical"](chosen)
+                check_pin(index, selection, eligible, len(chosen))
                 sha = batch["sha"](selection)
                 (sub / "selection.json").write_bytes(selection)
-                receipt = {"status":"new-unpinned-raw-candidate", "sourceId":SOURCE,
+                receipt = {"status":"checksum-pinned-raw-candidate", "sourceId":SOURCE,
                            "catalogSHA256":fourth["CATALOG_SHA"], "catalogArtifactId":16985495335,
                            "catalogCandidateCount":138, "asset":asset, "header":header,
                            "excludedPriorIds":used, "excludedIdsSHA256":batch["sha"](batch["canonical"](used)),
@@ -92,12 +116,13 @@ def main(roads_path, plan_path, out):
                           "roadGeometryVerified":False,"verticalDatumVerified":False,
                           "gridToGroundApplied":False,"continuousTerrainVerified":False,
                           "countywideCoverageVerified":False,"visibilityAssessmentAuthorized":False,
-                          "selectionIndependentlyPinned":False,"selectionChecksumPinned":False,
-                          "rasterChecksumPinned":False}
+                          "selectionIndependentlyPinned":False,"selectionChecksumPinned":True,
+                          "rasterChecksumPinned":True}
                 (sub / "result.json").write_bytes(batch["canonical"](result))
                 summary.append({"batch":index,"selectionSHA256":sha,"roadCount":len(rows),
                                 "remaining":eligible-len(rows),**totals})
                 prior_hashes.append(sha)
+            check_complete(summary)
             (out / "summary.json").write_bytes(batch["canonical"]({
                 "status":"raw-candidates-not-qualified","rasterSHA256":asset["sha256"],
                 "remaining":summary[-1]["remaining"],"batches":summary}))
@@ -118,6 +143,20 @@ class Fixtures(unittest.TestCase):
         ids = [r["roadId"] for x in rows for r in x[1]]
         self.assertEqual(len(set(ids)),138)
         self.assertNotIn("r000",ids)
+
+    def test_pin_rejects_changed_counts_and_bytes(self):
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"changed", 137, 100)
+        with self.assertRaises(ValueError):
+            check_pin(1, b"changed", 138, 100)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(3, b"changed", 0, 0)
+
+    def test_incomplete_replay(self):
+        for rows in ([], [{"remaining": 0}], [{"remaining": 38}, {"remaining": 1}]):
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                check_complete(rows)
+        check_complete([{"remaining": 38}, {"remaining": 0}])
 
     def test_no_eligible(self):
         with self.assertRaisesRegex(ValueError,"No eligible"):
