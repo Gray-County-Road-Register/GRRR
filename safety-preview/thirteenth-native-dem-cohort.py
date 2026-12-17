@@ -41,9 +41,9 @@ def exclusions(plan):
 
 cohorts = twelfth["cohorts"]
 
-# First acquisition; pin only after native output reconciliation.
-RASTER_SHA = None
-PINS = ()
+# Acquired artifact 17163486810: ZIP and selection reconciled locally.
+RASTER_SHA = "3e49e617d198e25189491db245026e0faf96b55284bf2f2de7d1ff80181ba2a0"
+PINS = ((50, 50, "6a67e659801bc70ce4abfb4faafd1faf973cf1c7b1c632e662856d3fcb80f37f"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -143,10 +143,16 @@ class Fixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
-    def test_first_acquisition_unpinned(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"candidate", 50, 50)
+    def test_pinned_replay(self):
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(len(PINS), 1)
+        self.assertEqual(PINS[0][:2], (50, 50))
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 51, 50)
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 50, 50)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"candidate", 50, 50)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
