@@ -25,9 +25,17 @@ def schema(meta, year):
     choices = [k for k in DEST_FIELDS if k in types]
     require(len(choices)==1,"missing or ambiguous destination field")
     dest = choices[0]
-    require(all(types.get(k)=="number" for k in ("orig_county_fips",dest,"year"))
-            and types.get("pair_moves")=="text","BTS schema changed")
-    return dest
+    required = {k: types.get(k) for k in ("orig_county_fips",dest,"year","pair_moves")}
+    require(all(required[k] in ("number","text") for k in ("orig_county_fips",dest,"year"))
+            and required["pair_moves"]=="text",
+            f"BTS {year} schema changed: {required!r}")
+    return dest, required
+
+def county_filter(dest, types):
+    def clause(field):
+        literal = f"'{FIPS}'" if types[field]=="text" else FIPS
+        return f"{field}={literal}"
+    return f"({clause('orig_county_fips')} OR {clause(dest)})"
 
 def county_id(v):
     require(type(v) in (str,int) and re.fullmatch(r"[0-9]{1,5}",str(v)) is not None,
@@ -61,9 +69,9 @@ def acquire(year):
     log=[]
     meta_url=BTS+"api/views/"+key
     meta=fetch(log,meta_url)
-    dest=schema(meta,year)
+    dest, types=schema(meta,year)
     url=BTS+"resource/"+key+".json"
-    where=f"(orig_county_fips={FIPS} OR {dest}={FIPS})"
+    where=county_filter(dest, types)
     count_params={"$select":"count(*) as n","$where":where}
     before=fetch(log,url,**count_params)
     rows=fetch(log,url,**{"$select":f"orig_county_fips,{dest},year,pair_moves",
@@ -72,9 +80,9 @@ def acquire(year):
     after=fetch(log,url,**count_params)
     require(int(before[0]["n"])==int(after[0]["n"])==len(rows),"BTS count mismatch")
     latest=fetch(log,meta_url)
-    require(schema(latest,year)==dest and latest.get("rowsUpdatedAt")==meta.get("rowsUpdatedAt"),
+    require(schema(latest,year)==(dest,types) and latest.get("rowsUpdatedAt")==meta.get("rowsUpdatedAt"),
             "BTS metadata changed during retrieval")
-    return {**stats,"sourceId":key,"sourceTitle":meta["name"],"destinationField":dest,
+    return {**stats,"sourceId":key,"sourceTitle":meta["name"],"destinationField":dest,"fieldTypes":types,
             "rowsUpdatedAt":meta.get("rowsUpdatedAt"),"license":meta["license"]["name"],
             "subsetSHA256":digest(encode(rows)),"requests":log}
 
@@ -97,10 +105,22 @@ class Fixtures(unittest.TestCase):
 
     def test_schema_aliases(self):
         for year,dest in [(2018,DEST_FIELDS[0]),(2025,DEST_FIELDS[1])]:
-            self.assertEqual(schema(self.meta(year,dest),year),dest)
+            self.assertEqual(schema(self.meta(year,dest),year)[0],dest)
         m=self.meta(2018,DEST_FIELDS[0])
         m["columns"].append(dict(fieldName=DEST_FIELDS[1],dataTypeName="number"))
         with self.assertRaises(ValueError): schema(m,2018)
+
+    def test_text_and_mixed_schema(self):
+        d=DEST_FIELDS[0]
+        m=self.meta(2018,d)
+        for col in m["columns"]:
+            if col["fieldName"] in (d,"year"):
+                col["dataTypeName"]="text"
+        dest, types=schema(m,2018)
+        self.assertEqual(county_filter(dest,types),f"(orig_county_fips=20069 OR {d}='20069')")
+        m["columns"][0]["dataTypeName"]="calendar_date"
+        with self.assertRaisesRegex(ValueError,"2018 schema changed"):
+            schema(m,2018)
 
     def test_period_direction_and_bands(self):
         d=DEST_FIELDS[0]
