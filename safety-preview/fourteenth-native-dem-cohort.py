@@ -41,9 +41,9 @@ def exclusions(plan):
 
 cohorts = thirteenth["cohorts"]
 
-# First acquisition: pin only after archive reconciliation.
-RASTER_SHA = None
-PINS = ()
+# First acquisition artifact 17174102604: ZIP digest, CRC, selection and exclusion checks verified.
+RASTER_SHA = "4a8ca24b740e147535dd4985e07c4d602d4177e8e5b06171abf648e77db6c1ad"
+PINS = ((43, 43, "5422016431ed6012bfb23928b3fbe35930c4af395d2b8913efcd832fedc4471c"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -143,10 +143,16 @@ class Fixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
-    def test_first_acquisition_unpinned(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"candidate", 43, 42)
+    def test_acquisition_pins(self):
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(len(PINS), 1)
+        self.assertEqual(PINS[0][:2], (43, 43))
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 43, 42)
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 43, 43)
+        with self.assertRaises(ValueError):
+            check_pin(2, b"candidate", 43, 43)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
