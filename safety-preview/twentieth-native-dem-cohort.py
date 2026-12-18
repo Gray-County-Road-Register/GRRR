@@ -43,9 +43,9 @@ def exclusions(plan):
 
 cohorts = fourteenth["cohorts"]
 
-# First acquisition; pin actual raster and selection only after evidence reconciliation.
-RASTER_SHA = None
-PINS = ()
+# Artifact 17210789358, SHA256 3e084d5319462d3a3cfaee7c5b025e1ee87e2468d506cfe3fb566ff269b9d020.
+RASTER_SHA = "b7b90d6fd59e5e56f8721b480639ab7037d48fe0c4854b22840a93664ab77cf4"
+PINS = ((30, 30, "c4839634a1fa604b7d3abf844e970af7bf92be4b9b2d3ac57107645823ca28fc"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -59,7 +59,7 @@ def check_pin(index, selection, eligible, count):
 
 def check_complete(summary):
     if not summary or summary[-1]["remaining"] != 0 or (PINS and len(summary) != len(PINS)):
-        raise ValueError("Nineteenth cohort incomplete")
+        raise ValueError("Twentieth cohort incomplete")
 
 
 def main(roads_path, plan_path, out):
@@ -146,9 +146,15 @@ class Fixtures(unittest.TestCase):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
     def test_acquisition_pins(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"candidate", 30, 30)
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(len(PINS), 1)
+        self.assertEqual(PINS[0][:2], (30, 30))
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 30, 29)
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            check_pin(2, b"candidate", 30, 30)
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 30, 30)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
