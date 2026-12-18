@@ -1,0 +1,63 @@
+{
+  "selectionSHA256": "a0ae7826ca2f23eb9724e4978ba743d3ec796635ad78d63bfc4081c7bf7a5ea9",
+  "counts": {
+    "roads": 1388,
+    "parts": 4945,
+    "intervals": 1175547,
+    "unknown": 5204,
+    "gridM": 1129387.7690795057,
+    "unknownM": 5110.509505471977,
+    "tiles": 15,
+    "batches": 22
+  },
+  "mismatchedProfiles": 0,
+  "dRoadRays": 3520,
+  "dRoadReportDifferences": 0,
+  "samplesSeconds": {
+    "python": [
+      {
+        "profiles": 21.102185230000487,
+        "profilesWithJsonAndHash": 24.239118178001263,
+        "dRoadModel": 0.6086944059998132
+      },
+      {
+        "profiles": 21.861679124000148,
+        "profilesWithJsonAndHash": 25.263030110000727,
+        "dRoadModel": 0.5931202189999567
+      }
+    ],
+    "rust": [
+      {
+        "profiles": 14.90244961800181,
+        "profilesWithJsonAndHash": 18.154114314002527,
+        "dRoadModel": 0.03360281899995243
+      },
+      {
+        "profiles": 14.644171950000327,
+        "profilesWithJsonAndHash": 17.915596462999474,
+        "dRoadModel": 0.031801635999727296
+      }
+    ]
+  },
+  "median": {
+    "profiles": {
+      "pythonSeconds": 21.481932177000317,
+      "rustSeconds": 14.773310784001069,
+      "speedup": 1.4541041267651682
+    },
+    "profilesWithJsonAndHash": {
+      "pythonSeconds": 24.751074144000995,
+      "rustSeconds": 18.034855388501,
+      "speedup": 1.3724021407891214
+    },
+    "dRoadModel": {
+      "pythonSeconds": 0.6009073124998849,
+      "rustSeconds": 0.032702227499839864,
+      "speedup": 18.375118713330078
+    }
+  },
+  "python": "3.12.16",
+  "rasterio": "1.4.3",
+  "numpy": "2.2.6",
+  "gdal": "3.9.3"
+}

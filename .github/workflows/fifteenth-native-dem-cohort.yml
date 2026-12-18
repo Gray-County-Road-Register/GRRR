@@ -2,6 +2,7 @@ name: Fifteenth native DEM cohort
 on:
   pull_request:
     paths:
+      - 'safety-preview/terrain-rust/**'
       - 'safety-preview/fifteenth-native-dem-cohort.py'
       - '.github/workflows/fifteenth-native-dem-cohort.yml'
 permissions:
@@ -12,6 +13,7 @@ jobs:
     timeout-minutes: 12
     env:
       PROJ_NETWORK: 'OFF'
+      GRRR_TERRAIN_ENGINE: 'rust'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,6 +26,10 @@ jobs:
           python-version: '3.12'
       - run: >-
           python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Build the GRRR terrain extension
+        run: |
+          cargo test --release --locked --manifest-path safety-preview/terrain-rust/Cargo.toml
+          python -m pip install --no-deps ./safety-preview/terrain-rust
       - name: Regression and exclusion tests
         run: |
           python safety-preview/terrain-profile.py --test

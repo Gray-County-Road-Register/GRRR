@@ -8,6 +8,8 @@ separate gates. Conservative cell inclusion handles edges and corner touches.
 import argparse
 import json
 import math
+import os
+from importlib.util import find_spec
 import unittest
 from pathlib import Path
 
@@ -89,6 +91,15 @@ def pixel_profile(ds, start_xy, end_xy):
     return {"lengthM": length, "horizontalCRS": ds.crs.to_string(),
             "intervals": intervals, "verticalDatumVerified": False,
             "continuousTerrainVerified": False, "status": "raw-profile-only"}
+
+
+# Prefer the locally built accelerator. A broken native installation or a
+# calculation error must remain visible rather than silently switching engines.
+_engine = os.environ.get("GRRR_TERRAIN_ENGINE", "auto")
+if _engine not in {"auto", "python", "rust"}:
+    raise ValueError("Unknown GRRR_TERRAIN_ENGINE")
+if _engine == "rust" or (_engine == "auto" and find_spec("grrr_terrain") is not None):
+    from grrr_terrain import pixel_profile
 
 
 class ProfileTests(unittest.TestCase):
