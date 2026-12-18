@@ -52,8 +52,9 @@ def exclusions(plan):
 cohorts = fourteenth["cohorts"]
 
 # First acquisition; pin raster and selection only after evidence reconciliation.
-RASTER_SHA = None
-PINS = ()
+# Verified original artifact 17261943154; archive SHA256 dedb2dab4ae99a884ce18d5390be412c736e054aa553719dc90e1eb83c340afc.
+RASTER_SHA = "e4e351e543f3c1756c98966ab1c81b01fc51d061eec6b0aff2b1e3ca64f853b9"
+PINS = ((7, 7, "d611c1d84c6dbf668fccd0387bf3838b2a65b7fed650d5f55bce0cf9fdfe1c20"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -154,9 +155,15 @@ class Fixtures(unittest.TestCase):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
     def test_acquisition_pins(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"candidate", 8, 8)
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(len(PINS), 1)
+        self.assertEqual(PINS[0][:2], (7, 7))
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"candidate", 7, 7)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 6, 7)
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 7, 7)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
