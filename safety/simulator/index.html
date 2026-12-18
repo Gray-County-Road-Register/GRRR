@@ -175,6 +175,9 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 #settings summary{color:var(--green);font-size:15px}
 #settings .control{margin-top:9px;padding-top:10px}
 #settings .help{font-size:13px}
+#dustControls select{font:inherit;color:var(--ink);width:100%;padding:7px;background:white;border-radius:6px;border:1px solid #a7bfb2;margin:5px 0 10px}
+#dustControls label{font-weight:650}#windReadout{color:var(--green)}
+#windKey{color:#765023;font-weight:650}
 #settings h2{margin-top:0;padding-top:0;border:0}
 #impactBox{margin-top:9px}
 #scenario small{display:block;font-size:13px}
@@ -369,26 +372,26 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <aside id="inputs">
 <div id="basicPanel">
 <div class="row"><h2>Approaching vehicles</h2><button id="swap" aria-label="Swap vehicles, eye heights and speeds">⇄ Swap</button></div>
-<p class="help" id="speedHelp">Full braking starts after the drivers can see each other and the selected reaction time has passed. Set speed to 0 to park.</p>
+<p class="help" id="speedHelp">Full braking follows first sight and the selected reaction time. The 0.5 s default models a fast response. Set speed to 0 to park.</p>
 <div id="vehicles"><section class="driverBox" aria-label="Your vehicle">
 <div class="driverTop"><label for="driverType">Your vehicle</label><span id="driverPosition"></span></div>
 <div class="carControls"><select id="driverType"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select>
-<div class="value"><input type="number" id="driverMphValue" min="0" max="85" step="1" value="55" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
-<input type="range" id="driverMph" min="0" max="85" step="1" value="55" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp">
+<div class="value"><input type="number" id="driverMphValue" min="0" max="85" step="1" value="60" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
+<input type="range" id="driverMph" min="0" max="85" step="1" value="60" aria-label="Your vehicle speed in mph" aria-describedby="speedHelp">
 <div class="response">
-<label>Braking<select id="driverBrake" aria-label="Your braking" aria-describedby="speedHelp"><option value="none">No braking</option><option value="full">Full braking</option></select></label>
-<label>Reaction (s)<input type="number" id="driverReaction" aria-label="Your reaction time in seconds" min="0" max="5" step=".1" value="2.5"></label>
+<label>Braking<select id="driverBrake" aria-label="Your braking" aria-describedby="speedHelp"><option value="none">No braking</option><option value="full" selected>Full braking</option></select></label>
+<label>Reaction (s)<input type="number" id="driverReaction" aria-label="Your reaction time in seconds" min="0" max="5" step=".1" value="0.5"></label>
 </div>
 <div class="driveStats"><span>To crossing<strong id="driverArrival"></strong></span><span>Gravel stop<strong id="driverStop"></strong></span></div>
 <p class="stopInfo" id="driverRange"></p>
 </section><section class="driverBox" aria-label="Other vehicle">
 <div class="driverTop"><label for="otherType">Other vehicle</label><span id="otherPosition"></span></div>
 <div class="carControls"><select id="otherType"><option value="car">Car</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option><option value="bus">Bus</option><option value="semi">Semi</option><option value="tractor">Farm tractor</option><option value="custom">Other / custom</option></select>
-<div class="value"><input type="number" id="otherMphValue" min="0" max="85" step="1" value="55" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
-<input type="range" id="otherMph" min="0" max="85" step="1" value="55" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp">
+<div class="value"><input type="number" id="otherMphValue" min="0" max="85" step="1" value="60" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp"><span>mph</span></div></div>
+<input type="range" id="otherMph" min="0" max="85" step="1" value="60" aria-label="Other vehicle speed in mph" aria-describedby="speedHelp">
 <div class="response">
-<label>Braking<select id="otherBrake" aria-label="Other driver’s braking" aria-describedby="speedHelp"><option value="none">No braking</option><option value="full">Full braking</option></select></label>
-<label>Reaction (s)<input type="number" id="otherReaction" aria-label="Other driver’s reaction time in seconds" min="0" max="5" step=".1" value="2.5"></label>
+<label>Braking<select id="otherBrake" aria-label="Other driver’s braking" aria-describedby="speedHelp"><option value="none">No braking</option><option value="full" selected>Full braking</option></select></label>
+<label>Reaction (s)<input type="number" id="otherReaction" aria-label="Other driver’s reaction time in seconds" min="0" max="5" step=".1" value="0.5"></label>
 </div>
 <div class="driveStats"><span>To crossing<strong id="otherArrival"></strong></span><span>Gravel stop<strong id="otherStop"></strong></span></div>
 <p class="stopInfo" id="otherRange"></p>
@@ -432,6 +435,17 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <input type="range" id="edgeOther" min="10" max="300" step="1" value="30" aria-label="Setback from other road in feet" aria-describedby="edgeOtherHelp">
 <p class="help" id="edgeOtherHelp">Measure perpendicular to the other vehicle path.</p></div>
 </details>
+<details id="dustControls"><summary>Road dust and wind</summary>
+<div class="control">
+<label for="dustAmount">Dust behind moving vehicles</label>
+<select id="dustAmount"><option value="0">Off</option><option value=".5">Light</option><option value="1" selected>Moderate</option><option value="1.65">Heavy</option></select>
+<div class="row"><label for="windSpeed">Wind speed</label><b id="windReadout"></b></div>
+<input type="range" min="0" max="35" step="1" value="8" id="windSpeed">
+<label for="windTo">Wind blows toward</label>
+<select id="windTo"><option value="0">→ Right</option><option value="1" selected>↘ Lower right</option><option value="2">↓ Down</option><option value="3">↙ Lower left</option><option value="4">← Left</option><option value="5">↖ Upper left</option><option value="6">↑ Up</option><option value="7">↗ Upper right</option></select>
+<p class="help">Directions follow the overhead view. Larger, faster vehicles raise more dust. As it rises, wind spreads and thins the trail. Pause the replay and change the wind to compare the same moment.</p>
+<p class="help">This illustration assumes dry gravel. Dust height and drift are estimates. Wind and dust affect only the drawing.</p>
+</div></details>
 <details id="fenceControls"><summary>Fence, weeds and debris</summary>
 <div id="perimeter" hidden>
 <p class="help">Both 60 ft rights-of-way extend 30 ft from the road centerlines. The 50 ft road setback starts at the right-of-way edge.</p>
@@ -486,7 +500,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </aside>
 <div class="panel" id="drawings">
 <div id="scenario"></div>
-<div class="legend"><span><i class="blue"></i>Line of sight</span><span><i class="red"></i>Blocked or touching</span><span><i class="brown"></i>Ground</span><span><i id="swatch" class="green"></i><span id="legendKind">Crop</span></span></div>
+<div class="legend"><span><i class="blue"></i>Line of sight</span><span><i class="red"></i>Blocked or touching</span><span><i class="brown"></i>Ground</span><span><i id="swatch" class="green"></i><span id="legendKind">Crop</span></span><span id="windKey"></span></div>
 <figure>
 <div class="viewbar"><h3>1. Crossing views</h3>
 <div class="views" role="group" aria-label="Overhead view">
@@ -494,7 +508,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </div></div>
 <div id="movieBar">
 <button id="play" aria-controls="plan pov">▶ Play crossing</button>
-<div id="demos"><span>55 mph setups</span><button id="hitDemo" title="Set both vehicles 300 ft back at 55 mph">Collision</button><button id="missDemo" title="Set both speeds to 55 mph for a 0.20 s gap before braking">Near miss</button></div>
+<div id="demos"><span>60 mph setups</span><button id="hitDemo" title="Set both vehicles 300 ft back at 60 mph">Collision</button><button id="missDemo" title="Set both speeds to 60 mph for a 0.20 s gap before braking">Near miss</button></div>
 <div id="transport" hidden>
 <button id="restart">Restart</button>
 <select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="8">8×</option></select>
@@ -517,7 +531,7 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 <div id="cockpit"><span id="povLine"></span>
 <button id="povPlay" aria-controls="plan pov">▶ Play</button></div>
 </div>
-<p id="povHelp">Simulated wide-angle view. Cross traffic approaches <b id="direction"></b>. “Clear” means the line between drivers’ eyes is open. The vehicle may be out of frame, or its roof may appear earlier.</p>
+<p id="povHelp">Cross traffic approaches <b id="direction"></b>. A roof or dust trail can reveal traffic early. Panels can hide both. Only a clear line between the drivers’ eyes starts the reaction clock.</p>
 </section>
 </div>
 <div id="timeRow" hidden><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="Replay time in seconds"><span id="duration"></span></div>
@@ -569,8 +583,8 @@ footer{padding-top:12px;border-top:1px solid var(--line)}
 </figure>
 <details class="estimate"><summary>How the timing and gravel stops work</summary>
 <p id="driverBreakdown"></p><p id="otherBreakdown"></p>
-<p>The time to the crossing uses each driver’s eye position. For stopping comparisons the near edge of the crossing lane is one half of the other vehicle’s width from the crossing. First sight is the earliest unobstructed line between both drivers’ eyes from the selected starting positions. It counts as immediate when clear at the start. Touching an obstruction counts as blocked. The reaction interval starts at first sight and includes the time to notice and respond. In a real crossing, a driver might notice part of the other vehicle earlier or fail to see it in time. No braking keeps the starting speed. Full braking uses a constant deceleration until stopped. Impact occurs when the two rectangular vehicles first touch, with no steering. Vehicle dimensions and eye offsets are examples. The still drawing uses enlarged icons. In the replay, the colored outlines show the modeled vehicle dimensions. The camera zooms toward the crossing. The 55 mph examples set starting distances for a collision or near miss without braking. They keep your braking choices, which can change the outcome.</p>
-<p>Stopping distance adds reaction travel, brake lag and braking distance. For speed v in ft/s the braking term is v² divided by (2 × 32.174 × friction). Each driver starts with the <a href="https://safety.fhwa.dot.gov/speedmgt/ref_mats/fhwasa10001/fhwasa10001.pdf#page=18">2.5-second design assumption</a> for perception and reaction and an example <a href="https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/2005%20CDL%20DRIVER%20MANUAL%20FINAL%20July%202010.pdf#page=73">0.5-second air-brake delay</a> for buses and semis.</p>
+<p>The time to the crossing uses each driver’s eye position. For stopping comparisons the near edge of the crossing lane is one half of the other vehicle’s width from the crossing. First sight is the earliest unobstructed line between both drivers’ eyes from the selected starting positions. It counts as immediate when clear at the start. Touching an obstruction counts as blocked. The reaction interval starts at first sight and includes the time to notice and respond. The dust trail is illustrative and stays below 15 ft. The camera draws it behind the terrain and obstructions. Changing wind or dust does not change the timing. In a real crossing, a driver might notice part of the other vehicle earlier or fail to see it in time. No braking keeps the starting speed. Full braking uses a constant deceleration until stopped. Impact occurs when the two rectangular vehicles first touch, with no steering. Vehicle dimensions and eye offsets are examples. The still drawing uses enlarged icons. In the replay, the colored outlines show the modeled vehicle dimensions. The camera zooms toward the crossing. The 60 mph examples set starting distances for a collision or near miss without braking. They keep your braking choices, which can change the outcome.</p>
+<p>Stopping distance adds reaction travel, brake lag and braking distance. For speed v in ft/s the braking term is v² divided by (2 × 32.174 × friction). The 0.5 s starting reaction is a fast-response scenario. To compare with the <a href="https://safety.fhwa.dot.gov/speedmgt/ref_mats/fhwasa10001/fhwasa10001.pdf#page=18">2.5-second design assumption</a> for perception and reaction, enter 2.5 s in Basic. The model adds an illustrative <a href="https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/2005%20CDL%20DRIVER%20MANUAL%20FINAL%20July%202010.pdf#page=73">0.5-second air-brake delay</a> for buses and semis.</p>
 <p>The estimate uses 0.30, the midpoint of the <a href="https://www.compliancetrainingonline.com/sites/cto/files/2026-01/MSHA_PH99-I-4.pdf#page=55">MSHA dry loose-gravel friction range of 0.20–0.40</a>. The short and long estimates vary traction alone. Road grade, moisture, gravel depth, tires, brakes, driver response and loading can change the result considerably. No local stopping tests are assumed.</p></details>
 <div id="demo"><h3 id="demoTitle">Try the same crop at two elevations</h3>
 <p class="help" id="demoText">Start with a 4 ft crop on level ground. Lower the field 2 ft and watch the crop tops drop below the blue line.</p>
@@ -775,6 +789,45 @@ const sight = (() => {
   }
   // Local feet: forward along this road and across toward the approaching
   // traffic. The second camera swaps both axes before mirroring the picture.
+  // Illustrative wind in the fixed overhead frame (right = +X, down = +Y).
+  // Puffs are indexed by emission time. Seeking or switching seats must
+  // produce exactly the same trail, independent of frame rate.
+  const dustSlots=64,emissions=20;
+  function dustTrail(car,t,across,wind) {
+    if(!wind.amount || !car.v) return [];
+    const strength=Math.sqrt(car.width/6)*Math.pow(car.length/15,.24);
+    const angle=wind.to*Math.PI/4,wx=Math.cos(angle),wy=Math.sin(angle);
+    const gust=wind.speed*5280/3600;
+    const lifetime=dustSlots/emissions/(1+gust*.013);
+    const last=Math.floor(t*emissions),trail=[];
+    for(let i=last-dustSlots+1;i<=last;i++) {
+      const born=i/emissions,age=t-born,u=age/lifetime;
+      if(age<0 || u>=1) continue;
+      // Before time zero, assume steady approach at the set speed.
+      const {back,v}=stateAt(car,born);
+      if(!v) continue;
+      const seed=i*43.728+(across?71:12);
+      const roll=Math.sin(seed*.41+Math.sin(i*2.3)+age*2),eddy=Math.sin(seed+age*1.4);
+      const speed=v/88,load=strength*Math.sqrt(speed);
+      const lift=1-Math.exp(-age*1.45);
+      const drift=gust*age*(.2+.63*lift);
+      const spread=age*(3.7+gust*.112);
+      const radius=(car.width*.77+spread)*(.95+.24*roll);
+      const lane=Math.sin(seed*.62)*car.width*.32+eddy*(1.1+spread*.57);
+      // The wake is independent of any panel setting. Even a large
+      // vehicle's plume thins below the 15 ft example's high edge.
+      const height=(1.6+Math.min(12.35,load*(3+lift*5.65)))*(.94+.06*eddy);
+      // The suspended wake emerges around axle height and lifts with age.
+      const base=Math.min(height*.54,1.35+(1-Math.exp(-age*2))*2.35+age*.26);
+      const rear=back+car.length-car.nose+1.9+1.4*lift*roll;
+      const alpha=Math.min(.92,wind.amount*.74*strength*speed*(1-u)**1.65*
+        Math.min(1,age*24)*(.88+.12*roll));
+      if(alpha<.004) continue;
+      trail.push({slot:(i+dustSlots)%dustSlots,x:(across?rear:lane)+drift*wx,
+        y:(across?lane:rear)+drift*wy,radius,base,height,alpha,age,roll});
+    }
+    return trail;
+  }
   function camera(p,a,b,time,otherSeat) {
     const [self,target]=otherSeat?[b,a]:[a,b];
     const motion=stateAt(self,time),cross=stateAt(target,time);
@@ -1156,7 +1209,7 @@ const sight = (() => {
     }
     return result.seasonal ? [bounds.minDays,bounds.maxDays] : [0,0];
   }
-  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,firstSight,response,stateAt,encounter,replay,positions,camera,impactLoads,effectLength,reaction,tracker};
+  return {targets,eye,toe,run,ray,rise,profile,compare,proxyDays,approach,firstSight,response,stateAt,encounter,replay,positions,camera,impactLoads,effectLength,reaction,tracker,dustTrail,dustSlots};
 })();
 </script>
 <script>
@@ -1167,7 +1220,7 @@ const solarDefaults={bank:0,crop:15,edge:80,edgeOther:80,back:300,distance:300,
   fenceX:80,fenceY:80,weeds:1.5,debris:2};
 const cropDefaults={...defaults,distance:610};
 const controls=Object.keys(solarDefaults);
-const reactions={driver:2.5,other:2.5};
+const reactions={};
 const speeds=["driverMph","otherMph"];
 let scenes={crop:{...cropDefaults},solar:{...solarDefaults}};
 let advanced=false;
@@ -1332,7 +1385,7 @@ function traffic(p) {
   const base=sight.encounter(startA,startB);
   $("sightTime").textContent=seen===null?"No clear view before "+(hit===null?"the replay ends":"contact"):
     seen===0?"First sight at the start · 0.00 s":"First sight at "+seconds(seen);
-  $("sightPositions").textContent=seen===null?"Neither driver gets a visual cue.":
+  $("sightPositions").textContent=seen===null?"The drivers’ eye line stays blocked.":
     "You "+ft(a.feet-a.v*seen)+" back · Other "+ft(b.feet-b.v*seen)+" back"+
     (hit===null?"":" · "+seconds(hit-seen)+" to contact");
   for(const [id,car,cross] of [["driver",a,b],["other",b,a]]) {
@@ -1348,7 +1401,7 @@ function traffic(p) {
     let note;
     if(!car.v) note="Already stopped.";
     else if(!car.full) note=range+"Speed stays constant.";
-    else if(seen===null) note="No visual cue to brake.";
+    else if(seen===null) note="No clear eye line to trigger braking.";
     else if(hit!==null && hit<=car.brakeAt) note="Contact before slowing. Needs "+seconds(car.reactionSec+car.lag)+" after first sight.";
     else if(hit!==null) note="Braking at "+seconds(car.brakeAt)+" · "+liveSpeed(car,hit)+" at contact.";
     else if(car.brakeAt>=((car.feet+car.length-car.nose+cross.width/2)/car.v)) note="Clears the crossing before slowing.";
@@ -1444,6 +1497,88 @@ function landscape(p,w,h,x0,y0,scale,roadWidth) {
 // profile remain the original scenario, and the input distances never tick down.
 let snapshot,film=null;
 // One perspective camera, driven only by the existing crossing clock.
+// Build a soft, irregular cloud once. Reuse it on the map and in both
+// cameras. A fixed seed keeps the wisps stable at every playback rate.
+function dustSprite(){
+  const tile=document.createElement?.("canvas");
+  if(!tile) return null;
+  const n=112;
+  tile.width=tile.height=n;
+  const g=tile.getContext("2d");
+  if(!g) return null;
+  let seed=17;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<94;i++){
+    const angle=i*2.4,d=.58*Math.sqrt(rand()),r=(.13+rand()*.35)*(1-d*.48);
+    const x=(1+Math.cos(angle)*d)*n/2,y=(1+Math.sin(angle)*d)*n/2;
+    const cloud=g.createRadialGradient(x,y,0,x,y,r*n/2);
+    const shade=rand()*.51+y/n;
+    cloud.addColorStop(0,shade<.58?"#fff8e2ed":shade<.88?"#fadba39e":"#8a6946c5");
+    cloud.addColorStop(.54,"#e7cb9f55");
+    cloud.addColorStop(1,"#d6b48400");
+    g.fillStyle=cloud;
+    g.fillRect(0,0,n,n);
+  }
+  return tile;
+}
+const plume=dustSprite();
+// A soft shadow on the overhead stamp separates the airborne trail
+// from pale gravel. Keep it out of the perspective image.
+function overheadPuff(){
+  const sprite=document.createElement("canvas");
+  sprite.width=sprite.height=128;
+  const g=sprite.getContext("2d");
+  g.shadowColor="#50381e60";
+  g.shadowBlur=16;g.shadowOffsetY=10;g.shadowOffsetX=7;
+  g.drawImage(plume,0,0,120,120);
+  return sprite.toDataURL();
+}
+const dustStamp=plume?'<image id="dustStamp" x="-1" y="-1" width="2" height="2" href="'+overheadPuff()+'"/>':
+  '<circle id="dustStamp" r=".8" fill="#e4c297"/>';
+function dustLayer(x,y,scale) {
+  const slots='<use href="#dustStamp" opacity="0"/>'.repeat(sight.dustSlots);
+  return '<defs>'+dustStamp+'</defs><g aria-hidden="true" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')">'+
+    '<g id="dustA">'+slots+'</g><g id="dustB">'+slots+'</g></g>';
+}
+function windSettings(){
+  const amount=+$("dustAmount").value,speed=+$("windSpeed").value,to=+$("windTo").value;
+  const label=speed?speed+" mph":"Calm";
+  $("windReadout").textContent=label;
+  $("windSpeed").setAttribute("aria-valuetext",label);
+  $("windTo").disabled=!speed || !amount;
+  $("windSpeed").disabled=!amount;
+  $("windKey").textContent=amount?"Dust · "+(speed?"Wind "+"→↘↓↙←↖↑↗"[to]+" "+label:"Calm"):"Dust off";
+  return {amount,speed,to};
+}
+function paintDust(scene,time){
+  const wind=scene.wind;
+  scene.dust=[sight.dustTrail(scene.a,time,false,wind),sight.dustTrail(scene.b,time,true,wind)];
+  for(const [index,trail] of scene.dust.entries()) {
+    const layer=$(index?"dustB":"dustA");
+    layer.setAttribute("visibility",trail.length?"visible":"hidden");
+    if(!trail.length || !layer.children) continue;
+    const active=new Set();
+    for(const puff of trail){
+      const {slot,x,y,radius,alpha,roll}=puff;
+      active.add(slot);
+      const el=layer.children[slot];
+      el.setAttribute("transform","translate("+x+" "+y+") rotate("+(roll*20)+") scale("+
+        radius*(index?1.93:1.86)+" "+radius*(index?1.86:1.93)+")");
+      el.setAttribute("opacity",alpha);
+    }
+    for(let i=0;i<layer.children.length;i++)
+      if(!active.has(i)) layer.children[i].setAttribute("opacity",0);
+  }
+}
+function changeWind(){
+  const scene=film||snapshot,t=film?.time??0;
+  snapshot.wind=scene.wind=windSettings();
+  paintDust(scene,t);
+  renderDriver(scene,t);
+}
+$("dustAmount").addEventListener("change",changeWind);
+$("windSpeed").addEventListener("input",changeWind);
+$("windTo").addEventListener("change",changeWind);
 // The world uses feet. Each screen column traces a vertical plane through
 // the eye. Road surfaces are flat, the inside corner uses the profile's rise.
 let otherSeat=false, straight=false;
@@ -1663,6 +1798,29 @@ const windshield=(()=>{
       }
     }
     g.putImageData(frame,0,0);
+  }
+  // Project the crossroad wake at the same world positions as the plan.
+  // Draw it before the vehicle and the near corner. This lets gaps reveal
+  // dust while soil, weeds, debris, crops and panels mask it pixel by pixel.
+  function crossDust(cam) {
+    if(!plume || !cam.dust?.length) return;
+    const {sin,cos,f}=lens;
+    g.save();
+    for(const puff of cam.dust){
+      const x=otherSeat?puff.y:puff.x;
+      const d=cam.motion.back-(otherSeat?puff.x:puff.y);
+      const z=x*sin+d*cos;
+      if(z<=1 || d<0) continue;
+      const scale=f/z;
+      const center=W*.5+scale*(x*cos-d*sin);
+      const width=puff.radius*scale*2;
+      if(center+width/2<0 || center-width/2>W) continue;
+      const feet=horizon+(cam.eye-puff.base)*scale;
+      const height=(puff.height-puff.base)*scale;
+      g.globalAlpha=puff.alpha*.84;
+      g.drawImage(plume,center-width/2,feet-height,width,height);
+    }
+    g.restore();
   }
   function polygon(c,points,paint) {
     const {f,sin,cos}=lens;
@@ -1897,6 +2055,7 @@ const windshield=(()=>{
     if(!lens || cam.kick || lens.deflected || lens.straight!==straight) setLens(cam.kick);
     if(cam.kick) cam.eye-=cam.kick.shake*cam.kick.strength*.22;
     road(cam);
+    crossDust(cam);
     vehicle(cam);
     corner(p,cam);
     grit(cam);
@@ -1926,6 +2085,7 @@ function motionColor(phase) {
 function renderDriver(scene,time,clear) {
   const {a,b,p}=scene;
   const c=sight.camera(p,a,b,time,otherSeat);
+  c.dust=scene.dust?.[otherSeat?0:1];
   c.kick=sight.reaction(scene.loads,otherSeat,scene.effect);
   const approaching=c.motion.back>0 && c.cross.back>0;
   const x=otherSeat?c.motion.back:c.cross.back,y=otherSeat?c.cross.back:c.motion.back;
@@ -2016,7 +2176,7 @@ function renderStage() {
   const {p,a,b}=film;
   const width=Math.max(250,$("plan").clientWidth||680),height=400;
   const close=Math.min(width,height)/103;
-  const spaceX=width/2-21,spaceY=height/2-87;
+  const spaceX=width/2-53,spaceY=height/2-87;
   // Ease into the crossing as the trailing ends approach. A parked vehicle
   // well outside the crossing must not hold the camera at a distant zoom.
   function zoom(x,y) {
@@ -2032,6 +2192,7 @@ function renderStage() {
   el.innerHTML=landscape(p,ox*2,oy*2,ox,oy,1,17)+
     '<g transform="translate('+ox+' '+oy+')">'+
     rect(-a.width/2,-b.width/2,a.width,b.width,"#fffc",0,'fill-opacity=".28" stroke="white" stroke-dasharray="2 1" stroke-width=".4"')+
+    dustLayer(0,0,1)+
     '<line id="visibleRay" stroke="#004994" stroke-width="2.5" vector-effect="non-scaling-stroke"/>'+
     rig("rigA",a,"#62d9fa")+rig("rigB",b,"#ffbe50")+
     '<g id="contact">'+'<circle r="9" fill="none" stroke="white" stroke-width="4"/>'+
@@ -2047,6 +2208,7 @@ function paintFrame(time,effect=0) {
   const done=t>=run.end;
   const reacting=done && effect>0 && effect<sight.effectLength && film.loads && $("impactFx").checked;
   film.effect=reacting?effect:0;
+  paintDust(film,t);
   const clear=eyeLine(film,t,x,y);
   const ray=$("visibleRay");
   ray.setAttribute("visibility",clear?"visible":"hidden");
@@ -2145,7 +2307,7 @@ window.addEventListener("pagehide",()=>{if(film) freeze(film.time)});
 window.addEventListener("visibilitychange",()=>{if(document.hidden && film) freeze(film.time)});
 function exampleRun(near) {
   const {a,b}=snapshot;
-  const speed=55;
+  const speed=60;
   // Leave about 0.20 s between the rear of A and the front of B,
   // adjusting the starts for the actual selected vehicle dimensions.
   const lead=a.length-a.nose+b.width/2+b.nose+a.width/2+speed*5280/3600*.2;
@@ -2184,7 +2346,7 @@ function plan(p,r,section,{a,b,event}) {
     exitOffscreen=section.field && point(section.field.leave)[0]>w-9;
     const roadWidth=Math.min(50,17*scale);
     const icon=Math.min(.9,Math.max(.65,roadWidth/34));
-    let svg=landscape(p,w,h,x0,y0,scale,roadWidth);
+    let svg=landscape(p,w,h,x0,y0,scale,roadWidth)+dustLayer(x0,y0,scale);
     // Keep both live speeds and arrival clocks readable even with a vehicle off-screen.
     const width=Math.min((w-20)/2,186);
     const plate=(left,name,car)=>rect(left,7,width,46,"#092f2af2",7)+
@@ -2563,7 +2725,7 @@ function draw(){
   const section=sight.profile(p,r.targetFt);
   explain(p,r);
   const motion=traffic(p);
-  snapshot={p,...motion};
+  snapshot={p,...motion,wind:windSettings()};
   snapshot.loads=showLoads(snapshot);
   exitFilm();
   const preset=["edge","edgeOther","fenceX","fenceY"].every(k=>p[k]===solarDefaults[k]);
@@ -2572,6 +2734,7 @@ function draw(){
     '<small>60 ft public ROW · 30 ft from each centerline + 50 ft setback = 80 ft</small>':
     '<b>Crop example</b> · Plants '+ft(p.crop)+' · Setbacks '+ft(p.edge)+' / '+ft(p.edgeOther)+' · Soil '+signed(p.bank);
   plan(p,r,section,motion);
+  paintDust(snapshot,0);
   renderDriver(snapshot,0);
   side(p,r,section);
 }
@@ -2678,25 +2841,27 @@ function loadExample(bank,crop,opening=0) {
 }
 $("flatDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15):loadExample(0,4));
 $("lowDemo").addEventListener("click",()=>kind==="solar"?loadExample(0,15,4):loadExample(-2,4));
-$("reset").addEventListener("click",()=>{
+function resetSimulator(){
   cornerDetail=true; nearProfile=false;otherSeat=false;straight=false;
   setLarge(false);
   $("pulse").value="120";
   $("impactFx").checked=!motionPreference?.matches;
   $("rate").value="1";
   for(const id of ["driver","other"]) {
-    $(id+"Brake").value="none";
-    $(id+"Reaction").value=reactions[id]=2.5;
+    $(id+"Brake").value="full";
+    $(id+"Reaction").value=reactions[id]=.5;
   }
   $("year").value="2024";
   kind="solar";
   scenes={crop:{...cropDefaults},solar:{...solarDefaults}};
-  setValue("driverMph",55);setValue("otherMph",55);
+  for(const id of speeds) setValue(id,60);
+  $("dustAmount").value="1";$("windSpeed").value="8";$("windTo").value="1";
   $("heightControls").open=true;
   setMenu(false);
   modeLabels();
   loadExample(solarDefaults.bank,solarDefaults.crop,defaultGap);
-});
+}
+$("reset").addEventListener("click",resetSimulator);
 function setMenu(value) {
   advanced=value;
   $("basic").setAttribute("aria-pressed",String(!advanced));
@@ -2713,10 +2878,10 @@ $("toggleSettings").addEventListener("click",()=>{
   setMenu(!advanced);
   $("inputs").scrollIntoView?.({block:"start"});
 });
-for(const id of ["heightControls","fenceControls","positionControls"]) {
+for(const id of ["heightControls","dustControls","fenceControls","positionControls"]) {
   $(id).addEventListener("toggle",()=>{
     if ($(id).open) {
-      for(const other of ["heightControls","fenceControls","positionControls"])
+      for(const other of ["heightControls","dustControls","fenceControls","positionControls"])
         if(id!==other) $(other).open=false;
       $("inputs").scrollTop=0;
     }
@@ -2738,8 +2903,6 @@ window.addEventListener("resize",()=>{
   const r=sight.compare(p);
   side(p,r,sight.profile(p,r.targetFt));
 });
-setMenu(false);
-modeLabels();
-loadExample(solarDefaults.bank,solarDefaults.crop,defaultGap);
+resetSimulator();
 </script>
 </body></html>

@@ -273,7 +273,7 @@ test("both simulator views resolve local textures for each vehicle and surface",
     const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
     assert.equal(new Set([...Object.keys(fields),...ids]).size,Object.keys(fields).length+ids.length);
     for (const [,id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id),id);
-    for (const [,id] of svg.matchAll(/<use href="#([^"]+)"/g)) assert.ok(names.has(id),id);
+    for (const [,id] of svg.matchAll(/<use href="#([^"]+)"/g)) assert.ok(names.has(id) || id==='dustStamp' && ids.includes(id),id);
     return svg;
   }
   // Measure the actual dimension lines and the profile rail, including after zoom.
@@ -346,14 +346,14 @@ test("both simulator views resolve local textures for each vehicle and surface",
   assert.equal(+fields.edgeOther.value,80);
   assert.equal(+fields.fenceX.value,80);
   assert.equal(+fields.fenceY.value,80);
-  assert.equal(fields.driverStop.textContent,"539 ft");
-  assert.equal(fields.driverArrival.textContent,"3.72 s");
-  assert.match(fields.impact.textContent,/3\.61 s/);
+  assert.equal(fields.driverStop.textContent,"445 ft");
+  assert.equal(fields.driverArrival.textContent,"3.53 s");
+  assert.match(fields.impact.textContent,/3\.41 s/);
   assert.equal(fields.mowKey.hidden,true);
   assert.doesNotMatch(fields.plan.innerHTML,/rowHatch/);
   for(const layer of ["fence","weeds","debris"]) assert.match(fields.profile.innerHTML,new RegExp('data-layer="'+layer+'"'));
   slide("driverMph",35);
-  assert.match(fields.plan.innerHTML,/35 mph · 5\.84 s.*55 mph · 3\.72 s/);
+  assert.match(fields.plan.innerHTML,/35 mph · Stops.*60 mph · 3\.48 s/);
   assert.match(fields.impact.textContent,/No overlap/);
   slide("otherMph",0);
   assert.match(fields.plan.innerHTML,/0 mph · Stopped/);
@@ -379,8 +379,8 @@ test("both simulator views resolve local textures for each vehicle and surface",
   checkGraphics();
   fields.reset.click();
   fields.cropMode.click();
-  assert.equal(+fields.driverMph.value,55);
-  assert.equal(+fields.otherMph.value,55);
+  assert.equal(+fields.driverMph.value,60);
+  assert.equal(+fields.otherMph.value,60);
   assert.equal(fields.settings.hidden,true);
 });
 
@@ -417,13 +417,13 @@ test("playback uses elapsed time, pauses, seeks and cancels on edits",()=>{
   const {fields:f,step,pending,parts,events}=simulatorUI(read("../safety/simulator/index.html"));
   f.rate.value="1";
   f.hitDemo.click();
-  assert.equal(f.outcome.textContent,"Collision · 3.61 s");
+  assert.equal(f.outcome.textContent,"Collision · 3.41 s");
   assert.equal(pending(),1);
   step(1000);
   assert.equal(f.elapsed.textContent,"1.00 s");
-  assert.equal(f.clockA.textContent,"55 mph · 2.72 s");
-  assert.match(parts.rigA.transform,/translate\(0 219\.33/);
-  assert.match(parts.rigB.transform,/translate\(219\.33/);
+  assert.equal(f.clockA.textContent,"60 mph · 2.53 s");
+  assert.match(parts.rigA.transform,/translate\(0 212/);
+  assert.match(parts.rigB.transform,/translate\(212/);
   f.play.click();
   assert.equal(pending(),0);
   f.rate.value=".25";
@@ -437,7 +437,7 @@ test("playback uses elapsed time, pauses, seeks and cancels on edits",()=>{
   f.play.click();
   step(9000);
   assert.equal(pending(),0);
-  assert.equal(f.elapsed.textContent,"3.61 s");
+  assert.equal(f.elapsed.textContent,"3.41 s");
   assert.equal(parts.contact.visibility,"visible");
   f.play.click();
   assert.equal(f.elapsed.textContent,"0.00 s");
@@ -451,7 +451,7 @@ test("playback uses elapsed time, pauses, seeks and cancels on edits",()=>{
   assert.match(f.plan.innerHTML,/35 mph/);
   f.solarMode.click();
   f.missDemo.click();
-  assert.equal(f.outcome.textContent,"Near miss · 0.20 s gap");
+  assert.equal(f.outcome.textContent,"Near miss · 0.25 s gap");
   assert.doesNotMatch(f.plan.innerHTML,/rowHatch|NaN|Infinity/);
   f.moment.click();
   assert.equal(pending(),0);
@@ -464,7 +464,7 @@ test("playback uses elapsed time, pauses, seeks and cancels on edits",()=>{
   f.endReplay.click();
   f.driverType.value="semi"; f.driverType.change();
   f.missDemo.click();
-  assert.match(f.outcome.textContent,/Near miss · 0\.20 s gap/);
+  assert.match(f.outcome.textContent,/Near miss · 0\.37 s gap/);
   f.reset.click();
   assert.equal(pending(),0);
   assert.equal(f.rate.value,"1");
@@ -562,10 +562,13 @@ test("both independent braking settings update the replay, arrival, baseline and
   f.rate.value="1";
   f.solarMode.click();
   select("driverBrake","full");
+  select("otherBrake","none");
+  f.driverReaction.validity={valid:true};
+  f.driverReaction.value="2.5"; f.driverReaction.input();
   f.hitDemo.click();
-  assert.match(f.sightTime.textContent,/1\.69 s/);
+  assert.match(f.sightTime.textContent,/1\.55 s/);
   assert.match(f.driverRange.textContent,/Contact before slowing/);
-  assert.match(f.phaseA.textContent,/View blocked · 1\.69 s/);
+  assert.match(f.phaseA.textContent,/View blocked · 1\.55 s/);
   assert.equal(parts.visibleRay.visibility,"hidden");
   f.viewSight.click();
   assert.equal(pending(),0);
@@ -574,6 +577,7 @@ test("both independent braking settings update the replay, arrival, baseline and
   assert.equal(f.phaseB.textContent,"No braking");
   f.endReplay.click();
   f.reset.click();
+  select("driverBrake","none");
   f.bare.click();
   f.equal.click();
   for(const id of ["driverMph","otherMph"]) { f[id].value="35";f[id].input() }
@@ -586,7 +590,7 @@ test("both independent braking settings update the replay, arrival, baseline and
   assert.equal(f.phaseB.textContent,"Braking");
   assert.equal(parts.rigBLights.visibility,"visible");
   assert.equal(parts.rigALights.visibility,"hidden");
-  assert.match(f.clockB.textContent,/28 mph/);
+  assert.match(f.clockB.textContent,/15 mph/);
   assert.match(f.clockA.textContent,/35 mph/);
   select("driverBrake","full");
   assert.equal(pending(),0);
@@ -603,9 +607,9 @@ test("both independent braking settings update the replay, arrival, baseline and
   assert.equal(f.otherBrake.value,"full");
   assert.equal(+f.otherReaction.value,1.2);
   f.reset.click();
-  assert.equal(f.otherBrake.value,"none");
-  assert.equal(+f.otherReaction.value,2.5);
-  assert.equal(f.comparison.hidden,true);
+  assert.equal(f.otherBrake.value,"full");
+  assert.equal(+f.otherReaction.value,.5);
+  assert.equal(f.comparison.hidden,false);
 });
 
 
@@ -640,10 +644,10 @@ test("driver pane follows first sight, seeks, switches seats and enlarges on a s
   f.povPlay.click();
   step(1000);
   assert.equal(f.povLine.textContent,"Eye line blocked");
-  assert.equal(f.povSpeed.textContent,"55 mph · Driving");
+  assert.equal(f.povSpeed.textContent,"60 mph · Driving");
   f.povB.click();
   assert.equal(f.direction.textContent,"from the left");
-  assert.equal(f.povSpeed.textContent,"55 mph · Driving");
+  assert.equal(f.povSpeed.textContent,"60 mph · Driving");
   f.look.click();
   assert.equal(f.look.textContent,"Look left");
   f.expand.click();
@@ -656,8 +660,8 @@ test("driver pane follows first sight, seeks, switches seats and enlarges on a s
   assert.equal(f.povLine.textContent,"Eye line clear");
   assert.equal(parts.visibleRay.visibility,"visible");
   f.povA.click();
-  assert.equal(f.elapsed.textContent,"1.69 s");
-  assert.equal(f.povSpeed.textContent,"55 mph · Reacting");
+  assert.equal(f.elapsed.textContent,"1.55 s");
+  assert.equal(f.povSpeed.textContent,"60 mph · Reacting");
   assert.equal(f.look.textContent,"Look right");
   f.seek.value=.25;f.seek.input();
   assert.equal(f.povLine.textContent,"Eye line blocked");
@@ -666,7 +670,7 @@ test("driver pane follows first sight, seeks, switches seats and enlarges on a s
   step(8000);
   assert.equal(pending(),0);
   assert.equal(f.povPlay.textContent,"↻ Replay");
-  assert.equal(f.elapsed.textContent,"3.61 s");
+  assert.equal(f.elapsed.textContent,"3.41 s");
   f.povPlay.click();
   assert.equal(pending(),1);
   f.reset.click();
@@ -679,6 +683,7 @@ test("driver pane follows first sight, seeks, switches seats and enlarges on a s
 test("POV speed follows braking, parked vehicles, edits and a near miss",()=>{
   const {fields:f,step,pending}=simulatorUI(read("../safety/simulator/index.html"));
   f.rate.value="1";
+  f.driverBrake.value="none"; f.driverBrake.change();
   f.bare.click();
   f.equal.click();
   for(const id of ["driverMph","otherMph"]) { f[id].value=35;f[id].input() }
@@ -686,7 +691,7 @@ test("POV speed follows braking, parked vehicles, edits and a near miss",()=>{
   f.povB.click();
   f.povPlay.click();
   step(3500);
-  assert.equal(f.povSpeed.textContent,"28 mph · Braking");
+  assert.equal(f.povSpeed.textContent,"15 mph · Braking");
   f.povA.click();
   assert.equal(f.povSpeed.textContent,"35 mph · Driving");
   f.otherType.value="bus";f.otherType.change();
@@ -776,10 +781,10 @@ test("impact reaction holds contact time, supports pause and seek, and cancels o
   f.hitDemo.click();
   assert.equal(f.impactFx.checked,true);
   assert.equal(f.loadData.hidden,false);
-  assert.match(f.loadGA.textContent,/11\.7 g/);
+  assert.match(f.loadGA.textContent,/10\.9 g/);
   assert.match(f.loadSummary.textContent,/120 ms/);
-  step(3680);
-  assert.equal(f.elapsed.textContent,"3.61 s");
+  step(3480);
+  assert.equal(f.elapsed.textContent,"3.41 s");
   assert.equal(parts.contact.visibility,"visible");
   assert.equal(f.povLine.textContent,"Impact illustration");
   assert.equal(pending(),1);
@@ -791,13 +796,13 @@ test("impact reaction holds contact time, supports pause and seek, and cancels o
   step(800);
   assert.equal(pending(),0);
   assert.equal(f.povPlay.textContent,"↻ Replay");
-  assert.equal(f.elapsed.textContent,"3.61 s");
+  assert.equal(f.elapsed.textContent,"3.41 s");
   f.seek.value=.75;f.seek.input();
   assert.doesNotMatch(f.povLine.textContent,/Impact/);
   f.impactFx.checked=false;f.impactFx.change();
-  f.restart.click();step(3680);
+  f.restart.click();step(3480);
   assert.equal(pending(),0);
-  assert.match(f.phaseA.textContent,/Avg. 11\.7 g/);
+  assert.match(f.phaseA.textContent,/Avg. 10\.9 g/);
   f.endReplay.click();
   f.missDemo.click();step(6500);
   assert.equal(f.loadData.hidden,true);
@@ -928,7 +933,7 @@ test("opening and resetting show the solar example with one closed perimeter",()
     assert.match(f.plan.innerHTML,/data-layer="tracker"/);
     assert.match(f.plan.innerHTML,/data-layer="chain-link"><path d="M[^"]+ h[^"]+ v[^"]+ h-[^"]+ Z"/);
     assert.match(f.profile.innerHTML,/data-layer="rack-section"/);
-    assert.match(f.sightTime.textContent,/1\.69 s/);
+    assert.match(f.sightTime.textContent,/1\.55 s/);
   }
   initial();
   f.bothView.click();
@@ -937,7 +942,7 @@ test("opening and resetting show the solar example with one closed perimeter",()
   f.tiltFlat.click();
   assert.equal(f.povLine.textContent,"Eye line clear");
   f.tiltAway.click();
-  assert.match(f.sightTime.textContent,/1\.58 s/);
+  assert.match(f.sightTime.textContent,/1\.45 s/);
   f.cropMode.click();
   assert.match(f.plan.innerHTML,/rowHatch/);
   assert.doesNotMatch(f.plan.innerHTML,/data-layer="tracker"|chain-link/);
@@ -954,12 +959,13 @@ test("top speed readouts follow the selected seat and actual brake onset",()=>{
   f.rate.value="1";
   f.driverType.value="semi"; f.driverType.change();
   f.driverBrake.value="full"; f.driverBrake.change();
+  f.otherBrake.value="none"; f.otherBrake.change();
   f.tiltFlat.click();
   f.povPlay.click();
-  step(1000);
+  step(300);
   assert.equal(f.povSpeed.motion,"driving");
   assert.match(f.povSpeed.textContent,/Reacting/);
-  step(1700);
+  step(400);
   assert.equal(f.povSpeed.motion,"driving");
   assert.match(f.povSpeed.textContent,/Brake lag/);
   step(400);
@@ -969,6 +975,118 @@ test("top speed readouts follow the selected seat and actual brake onset",()=>{
   assert.equal(f.phaseA.motion,"braking");
   assert.equal(f.clockB.motion,"driving");
   f.povB.click();
-  assert.equal(f.povSpeed.textContent,"55 mph · Driving");
+  assert.equal(f.povSpeed.textContent,"60 mph · Driving");
   assert.equal(f.povSpeed.motion,"driving");
+});
+
+test("both approaches open and reset to the same 60 mph fast response",()=>{
+  const {fields:f}=simulatorUI(read("../safety/simulator/index.html"));
+  const defaults=()=>{
+    for(const id of ["driver","other"]){
+      assert.equal(+f[id+"Mph"].value,60);
+      assert.equal(+f[id+"MphValue"].value,60);
+      assert.equal(f[id+"Brake"].value,"full");
+      assert.equal(+f[id+"Reaction"].value,.5);
+      assert.match(f[id+"Range"].textContent,/Braking at 2\.05 s · 51 mph at contact/);
+    }
+    assert.equal(+f.dustAmount.value,1);
+    assert.equal(+f.windSpeed.value,8);
+    assert.equal(+f.windTo.value,1);
+    assert.match(f.sightTime.textContent,/1\.55 s/);
+    assert.equal(f.impact.textContent,"3.41 s to first contact");
+  };
+  defaults();
+  for(const id of ["driver","other"]){
+    f[id+"Mph"].value=35; f[id+"Mph"].input();
+    f[id+"Brake"].value="none"; f[id+"Brake"].change();
+    const r=f[id+"Reaction"]; r.validity={valid:true}; r.value="2.5"; r.input();
+  }
+  f.windSpeed.value=18;f.windSpeed.input();
+  f.windTo.value="4";f.windTo.change();
+  f.dustAmount.value="0";f.dustAmount.change();
+  f.reset.click();
+  defaults();
+});
+
+test("wind advects both wakes in the same frame and size and speed scale emission",()=>{
+  const {approach,dustTrail,dustSlots,stateAt}=simulatorModel();
+  const calm={speed:0,to:0,amount:1},east={...calm,speed:12};
+  const car=approach("car",60,300),heavy=approach("semi",60,300),slow=approach("car",25,300);
+  const time=1.17;
+  for(const across of [true,false]){
+    const still=dustTrail(car,time,across,calm);
+    assert.ok(still.length>20 && still.length<=dustSlots);
+    assert.equal(new Set(still.map(f=>f.slot)).size,still.length);
+    const rear=stateAt(car,time).back+car.length-car.nose;
+    assert.ok(still.every(f=>(across?f.x:f.y)>rear));
+    assert.ok(still[0].base>still.at(-1).base && still[0].alpha<still.at(-1).alpha);
+    const blown=dustTrail(car,time,across,east);
+    assert.ok(blown.length<still.length);
+    const west=dustTrail(car,time,across,{...east,to:4});
+    for(const f of blown){
+      const old=still.find(s=>s.slot===f.slot);
+      const reverse=west.find(s=>s.slot===f.slot);
+      assert.ok(f.x>reverse.x && Math.abs(f.y-reverse.y)<1e-9);
+      assert.ok(f.radius>old.radius && f.alpha<=old.alpha);
+    }
+    const big=dustTrail(heavy,time,across,calm),small=dustTrail(slow,time,across,calm);
+    const height=trail=>Math.max(...trail.map(s=>s.height));
+    const mass=trail=>trail.reduce((a,s)=>a+s.radius*s.alpha,0);
+    assert.ok(height(small)<height(still) && height(still)<height(big) && height(big)<15);
+    assert.ok(mass(small)<mass(still) && mass(still)<mass(big));
+    assert.ok(mass(dustTrail(car,time,across,{...calm,amount:1.65}))>mass(still));
+    assert.deepEqual(dustTrail(car,time,across,calm),still);
+  }
+});
+
+test("wakes follow the rear at emission, thin after stopping and never start for parked vehicles",()=>{
+  const {approach,response,stateAt,dustTrail}=simulatorModel();
+  const wind={amount:1,speed:0,to:0};
+  const car=response(approach("car",35,300,.5),0,true);
+  assert.equal(dustTrail(approach("car",0,300),0,false,wind).length,0);
+  assert.equal(dustTrail(car,2,false,{...wind,amount:0}).length,0);
+  const start=dustTrail(car,0,false,wind);
+  assert.ok(start.length>0 && start.every(f=>f.y>300));
+  const t=car.stopAt+.2;
+  const old=dustTrail(car,t,false,wind);
+  assert.ok(old.length>0);
+  for(const f of old) {
+    assert.ok(t-f.age<car.stopAt);
+    const rear=stateAt(car,t-f.age).back+car.length-car.nose;
+    assert.ok(f.y>=rear && f.y<rear+4);
+  }
+  assert.equal(dustTrail(car,car.stopAt+4,false,wind).length,0);
+});
+
+test("changing wind and switching seats at a paused frame keeps the same crossing and dust history",()=>{
+  const {fields:f,parts,step,pending}=simulatorUI(read("../safety/simulator/index.html"));
+  f.play.click();step(1000);f.play.click();
+  assert.equal(pending(),0);
+  assert.equal(parts.dustA.visibility,"visible");
+  assert.equal(parts.dustB.visibility,"visible");
+  const expected=[f.impact.textContent,f.sightTime.textContent,f.elapsed.textContent,f.driverStop.textContent];
+  for(const layer of [parts.dustA,parts.dustB])
+    layer.children=Array.from({length:64},()=>({setAttribute(k,v){this[k]=v}}));
+  const trails=()=>JSON.stringify([parts.dustA,parts.dustB].map(layer=>
+    layer.children.map(f=>f.opacity?[f.opacity,f.transform]:null)));
+  f.windSpeed.input();
+  const before=trails();
+  f.windTo.value="5";f.windTo.change();
+  assert.notEqual(trails(),before);
+  f.povB.click();
+  f.windTo.value="1";f.windTo.change();
+  assert.equal(trails(),before);
+  f.dustAmount.value="0";f.dustAmount.change();
+  assert.equal(parts.dustA.visibility,"hidden");
+  assert.equal(parts.dustB.visibility,"hidden");
+  assert.equal(pending(),0);
+  assert.deepEqual([f.impact.textContent,f.sightTime.textContent,f.elapsed.textContent,f.driverStop.textContent],expected);
+  f.dustAmount.value="1";f.dustAmount.change();
+  f.seek.value=2.6;f.seek.input();
+  assert.notEqual(trails(),before);
+  f.seek.value=1;f.seek.input();
+  assert.equal(trails(),before);
+  f.driverMph.value="0";f.driverMph.input();
+  assert.equal(parts.dustA.visibility,"hidden");
+  assert.equal(parts.dustB.visibility,"visible");
 });
