@@ -266,6 +266,7 @@ test("both simulator views resolve local textures for each vehicle and surface",
   }
 
   const {fields}=simulatorUI(html);
+  fields.cropMode.click();
   function checkGraphics() {
     const svg = fields.plan.innerHTML + fields.profile.innerHTML;
     assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
@@ -311,12 +312,14 @@ test("both simulator views resolve local textures for each vehicle and surface",
   assert.doesNotMatch(fields.stations.innerHTML,/Enter field|Leave field/);
   assert.doesNotMatch(fields.profile.innerHTML,/tex-leaves|#ffdb86/);
   fields.reset.click();
+  fields.cropMode.click();
   for(const vehicle of ["car","suv","pickup","van","bus","semi","tractor","custom"]) {
     fields.driverType.value=vehicle;
     fields.driverType.change();
     assert.ok(checkGraphics().includes("#tex-"+(vehicle==="custom"?"car":vehicle)));
   }
   fields.reset.click();
+  fields.cropMode.click();
   assert.match(checkGraphics(),/#tex-leaves/);
   fields.solarMode.click();
   fields.lowDemo.click();
@@ -327,6 +330,7 @@ test("both simulator views resolve local textures for each vehicle and surface",
   assert.doesNotMatch(fields.profile.innerHTML,/#tex-leaves|url\(#modules\)/);
   const slide=(key,value)=>{fields[key].value=String(value);fields[key].input()};
   fields.reset.click();
+  fields.cropMode.click();
   assert.equal(fields.settings.hidden,true);
   assert.match(checkGraphics(),/data-layer="mow-zone"/);
   assert.doesNotMatch(fields.plan.innerHTML,/data-layer="inside-row"/);
@@ -374,6 +378,7 @@ test("both simulator views resolve local textures for each vehicle and surface",
   assert.equal(fields.nearView.disabled,true);
   checkGraphics();
   fields.reset.click();
+  fields.cropMode.click();
   assert.equal(+fields.driverMph.value,55);
   assert.equal(+fields.otherMph.value,55);
   assert.equal(fields.settings.hidden,true);
@@ -463,7 +468,7 @@ test("playback uses elapsed time, pauses, seeks and cancels on edits",()=>{
   f.reset.click();
   assert.equal(pending(),0);
   assert.equal(f.rate.value,"1");
-  assert.match(f.plan.innerHTML,/rowHatch/);
+  assert.match(f.plan.innerHTML,/data-layer="chain-link"/);
   f.driverMph.value="0"; f.driverMph.input();
   f.otherMph.value="0"; f.otherMph.input();
   assert.equal(f.play.disabled,true);
@@ -558,9 +563,9 @@ test("both independent braking settings update the replay, arrival, baseline and
   f.solarMode.click();
   select("driverBrake","full");
   f.hitDemo.click();
-  assert.match(f.sightTime.textContent,/1\.74 s/);
+  assert.match(f.sightTime.textContent,/1\.69 s/);
   assert.match(f.driverRange.textContent,/Contact before slowing/);
-  assert.match(f.phaseA.textContent,/View blocked · 1\.74 s/);
+  assert.match(f.phaseA.textContent,/View blocked · 1\.69 s/);
   assert.equal(parts.visibleRay.visibility,"hidden");
   f.viewSight.click();
   assert.equal(pending(),0);
@@ -635,10 +640,10 @@ test("driver pane follows first sight, seeks, switches seats and enlarges on a s
   f.povPlay.click();
   step(1000);
   assert.equal(f.povLine.textContent,"Eye line blocked");
-  assert.equal(f.povSpeed.textContent,"55 mph · View blocked");
+  assert.equal(f.povSpeed.textContent,"55 mph · Driving");
   f.povB.click();
   assert.equal(f.direction.textContent,"from the left");
-  assert.equal(f.povSpeed.textContent,"55 mph · No braking");
+  assert.equal(f.povSpeed.textContent,"55 mph · Driving");
   f.look.click();
   assert.equal(f.look.textContent,"Look left");
   f.expand.click();
@@ -651,7 +656,7 @@ test("driver pane follows first sight, seeks, switches seats and enlarges on a s
   assert.equal(f.povLine.textContent,"Eye line clear");
   assert.equal(parts.visibleRay.visibility,"visible");
   f.povA.click();
-  assert.equal(f.elapsed.textContent,"1.74 s");
+  assert.equal(f.elapsed.textContent,"1.69 s");
   assert.equal(f.povSpeed.textContent,"55 mph · Reacting");
   assert.equal(f.look.textContent,"Look right");
   f.seek.value=.25;f.seek.input();
@@ -683,7 +688,7 @@ test("POV speed follows braking, parked vehicles, edits and a near miss",()=>{
   step(3500);
   assert.equal(f.povSpeed.textContent,"28 mph · Braking");
   f.povA.click();
-  assert.equal(f.povSpeed.textContent,"35 mph · No braking");
+  assert.equal(f.povSpeed.textContent,"35 mph · Driving");
   f.otherType.value="bus";f.otherType.change();
   assert.equal(pending(),0);
   f.povB.click();
@@ -856,4 +861,114 @@ test("playing, jumping and exiting preserve the stage without scrolling the page
     assert.equal(height,preview);
     f.endReplay.click();
   }
+});
+
+const solarScene={mode:"synthetic",kind:"solar",tilt:100,back:300,distance:300,
+  edge:80,edgeOther:80,fenceX:80,fenceY:80,bank:0,crop:15,gap:2.5,weeds:1.5,debris:2,driver:3.5,other:3.5};
+
+test("solar rows pivot together within the setbacks and leave the aisles open",()=>{
+  const {tracker,profile,ray}=simulatorModel();
+  const full=tracker(solarScene);
+  assert.equal(full.rows.length,31);
+  for(const tilt of [-100,-50,0,50,100]) {
+    const p={...solarScene,tilt},rack=tracker(p);
+    assert.equal(Math.sign(rack.angle),Math.sign(tilt));
+    assert.ok(Math.abs(rack.angle)<Math.PI/2);
+    assert.ok(rack.low>=p.gap-1e-9 && rack.high<=p.crop+1e-9);
+    for(const [i,row] of rack.rows.entries()) {
+      assert.equal(row.axis,full.rows[i].axis);
+      assert.ok(row.left>=p.edge && row.right<=rack.farX);
+      assert.equal(rack.bottom(row,row.axis)+rack.thick/2,8.75);
+      assert.ok(Math.abs(Math.hypot(row.right-row.left,rack.bottom(row,row.right)-rack.bottom(row,row.left))-16)<1e-8);
+    }
+    const section=profile(p,300);
+    assert.equal(section.fences.length,2);
+    assert.equal(section.sections.filter(s=>s.post).length,5);
+    // With reversed tilt the ray exits the fifth row before its low edge.
+    assert.equal(section.hits.length,tilt===100?5:tilt===-100?4:0);
+  }
+  assert.equal(ray({...solarScene,tilt:0},300).status,"clear");
+  assert.equal(ray({...solarScene,tilt:0,debris:4},300).debrisHit,true);
+  assert.equal(profile({...solarScene,crop:0,gap:0},300).sections.length,0);
+  assert.throws(()=>tracker({...solarScene,tilt:101}),/tilt/);
+});
+
+test("first sight and static contact follow the actual tilted edge at both setbacks",()=>{
+  const {approach,compare,firstSight,ray}=simulatorModel();
+  const a=approach("car",55,300);
+  for(const tilt of [-100,100]) {
+    const p={...solarScene,edge:95,edgeOther:82,tilt};
+    const rise=p.crop-p.gap-.25,run=Math.sqrt(16**2-rise**2);
+    const x=p.edge+8+Math.sign(tilt)*run*((p.driver-p.gap-.25)/rise-.5);
+    // From the right, the first contact is the underside of the tilted panel.
+    const entry=tilt>0?x:x-.25*run/rise;
+    const seen=firstSight(p,a,a);
+    assert.ok(Math.abs(seen-(300-p.edgeOther-entry)/a.v)<1e-6);
+    assert.ok(Math.abs(compare(p).combined.contactFt-entry/(1-p.edgeOther/p.back))<1e-7);
+    for(const offset of [-.001,.001]) {
+      const back=a.feet-a.v*(seen+offset);
+      assert.equal(ray({...p,back},back).status,offset<0?"intercepted":"clear");
+    }
+  }
+  assert.equal(firstSight({...solarScene,tilt:0},a,a),0);
+  const corner={...solarScene,tilt:0,back:301,debris:5};
+  const station=compare(corner).combined.contactFt;
+  assert.notEqual(ray(corner,station).status,"clear");
+  assert.equal(ray(corner,station-.0001).status,"clear");
+});
+
+test("opening and resetting show the solar example with one closed perimeter",()=>{
+  const {fields:f}=simulatorUI(read("../safety/simulator/index.html"));
+  function initial() {
+    assert.equal(f.settings.hidden,true);
+    assert.equal(f.solarGuide.hidden,false);
+    assert.equal(+f.tilt.value,100);
+    assert.equal(+f.gapValue.value,2.5);
+    for(const id of ["edge","edgeOther","fenceX","fenceY"]) assert.equal(+f[id].value,80);
+    assert.match(f.plan.innerHTML,/data-layer="tracker"/);
+    assert.match(f.plan.innerHTML,/data-layer="chain-link"><path d="M[^"]+ h[^"]+ v[^"]+ h-[^"]+ Z"/);
+    assert.match(f.profile.innerHTML,/data-layer="rack-section"/);
+    assert.match(f.sightTime.textContent,/1\.69 s/);
+  }
+  initial();
+  f.bothView.click();
+  assert.equal((f.plan.innerHTML.match(/data-layer="tracker"/g)||[]).length,31);
+  f.advanced.click();
+  f.tiltFlat.click();
+  assert.equal(f.povLine.textContent,"Eye line clear");
+  f.tiltAway.click();
+  assert.match(f.sightTime.textContent,/1\.58 s/);
+  f.cropMode.click();
+  assert.match(f.plan.innerHTML,/rowHatch/);
+  assert.doesNotMatch(f.plan.innerHTML,/data-layer="tracker"|chain-link/);
+  f.solarMode.click();
+  assert.equal(+f.tilt.value,-100);
+  f.reset.click();
+  initial();
+});
+
+test("top speed readouts follow the selected seat and actual brake onset",()=>{
+  const {fields:f,step}=simulatorUI(read("../safety/simulator/index.html"));
+  for(const el of [f.clockA,f.clockB,f.phaseA,f.phaseB,f.povSpeed])
+    el.setAttribute=(k,v)=>{if(k==="data-motion") el.motion=v};
+  f.rate.value="1";
+  f.driverType.value="semi"; f.driverType.change();
+  f.driverBrake.value="full"; f.driverBrake.change();
+  f.tiltFlat.click();
+  f.povPlay.click();
+  step(1000);
+  assert.equal(f.povSpeed.motion,"driving");
+  assert.match(f.povSpeed.textContent,/Reacting/);
+  step(1700);
+  assert.equal(f.povSpeed.motion,"driving");
+  assert.match(f.povSpeed.textContent,/Brake lag/);
+  step(400);
+  assert.equal(f.povSpeed.motion,"braking");
+  assert.match(f.povSpeed.textContent,/Braking/);
+  assert.equal(f.clockA.motion,"braking");
+  assert.equal(f.phaseA.motion,"braking");
+  assert.equal(f.clockB.motion,"driving");
+  f.povB.click();
+  assert.equal(f.povSpeed.textContent,"55 mph · Driving");
+  assert.equal(f.povSpeed.motion,"driving");
 });
