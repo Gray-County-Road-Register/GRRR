@@ -2,6 +2,7 @@ name: Relative road elevation pilot
 on:
   pull_request:
     paths:
+      - 'safety-preview/terrain-rust/**'
       - '.github/workflows/road-relative-elevation.yml'
       - 'safety-preview/relative_*.py'
       - 'safety-preview/test_relative_*.py'
@@ -18,6 +19,7 @@ jobs:
     timeout-minutes: 10
     env:
       PROJ_NETWORK: 'OFF'
+      GRRR_TERRAIN_ENGINE: 'rust'
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +35,10 @@ jobs:
             sudo apt-get update -q
             sudo apt-get install -y poppler-utils
           fi
+      - name: Build the GRRR terrain extension
+        run: |
+          cargo test --release --locked --manifest-path safety-preview/terrain-rust/Cargo.toml
+          python -m pip install --no-deps ./safety-preview/terrain-rust
       - name: Check offset cancellation, terrain intervals and data gaps
         run: |
           python safety-preview/terrain-profile.py --test
