@@ -9,6 +9,8 @@ from collections import Counter
 from hashlib import sha256
 import json
 import math
+import os
+from importlib.util import find_spec
 from pathlib import Path
 import sys
 
@@ -145,6 +147,15 @@ class Chord:
         # allowance independently to both endpoints and the terrain.
         return dict(out, baseLowFt=low, baseHighFt=high, lowFt=low-allowance,
                     highFt=high+allowance, relation=relation(low-allowance, high+allowance))
+
+
+# Prefer the locally built accelerator. A broken native installation or a
+# calculation error must remain visible rather than silently switching engines.
+_engine = os.environ.get("GRRR_TERRAIN_ENGINE", "auto")
+if _engine not in {"auto", "python", "rust"}:
+    raise ValueError("Unknown GRRR_TERRAIN_ENGINE")
+if _engine == "rust" or (_engine == "auto" and find_spec("grrr_terrain") is not None):
+    from grrr_terrain import Chord, relative_rows
 
 
 def counts(rays, allowance):
