@@ -1,5 +1,6 @@
 name: Twenty-second native DEM cohort
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - 'safety-preview/terrain-rust/**'
@@ -54,12 +55,15 @@ jobs:
           python safety-preview/twentieth-native-dem-cohort.py --test
           python safety-preview/twenty-first-native-dem-cohort.py --test
           python safety-preview/twenty-second-native-dem-cohort.py --test
+      # Historical pinned acquisitions are opt-in; PRs retain Rust and regression tests.
       - name: Replay frozen prior road plan
+        if: github.event_name == 'workflow_dispatch'
         run: node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/prior-plan.json"
       - name: Acquire one new native raster and sample disjoint roads
+        if: github.event_name == 'workflow_dispatch'
         run: python safety-preview/twenty-second-native-dem-cohort.py data/gray-roads.geojson "$RUNNER_TEMP/prior-plan.json" "$RUNNER_TEMP/twenty-second-native-cohort"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
         with:
           name: twenty-second-native-dem-cohort
           path: |
