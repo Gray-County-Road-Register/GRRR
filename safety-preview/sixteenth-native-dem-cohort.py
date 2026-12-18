@@ -39,9 +39,9 @@ def exclusions(plan):
 
 cohorts = fourteenth["cohorts"]
 
-# First acquisition; pin actual raster and selection only after verified evidence.
-RASTER_SHA = None
-PINS = ()
+# Verified first-acquisition artifact 17186435489, run 50205671466.
+RASTER_SHA = "fee3629059ec23314afc55d3ac8363865b6f1a5e4c5591a7065a2371f74f3447"
+PINS = ((41, 41, "923c1a1e57db6dbe96f1af8e1e7b33d82adf94ffece4bd6c6721361dc4618017"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -142,15 +142,25 @@ class Fixtures(unittest.TestCase):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
     def test_acquisition_pins(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"candidate", 41, 41)
+        self.assertEqual(RASTER_SHA, "fee3629059ec23314afc55d3ac8363865b6f1a5e4c5591a7065a2371f74f3447")
+        self.assertEqual(PINS, ((41, 41, "923c1a1e57db6dbe96f1af8e1e7b33d82adf94ffece4bd6c6721361dc4618017"),))
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 40, 41)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 41, 40)
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 41, 41)
+        for index in (0, 2):
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                check_pin(index, b"candidate", 41, 41)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 check_complete(rows)
         check_complete([{"remaining": 0}])
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            check_complete([{"remaining": 0}, {"remaining": 0}])
 
     def test_no_eligible(self):
         with self.assertRaisesRegex(ValueError,"No eligible"):
