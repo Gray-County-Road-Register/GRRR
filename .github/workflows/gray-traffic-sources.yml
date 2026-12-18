@@ -1,0 +1,69 @@
+name: Gray County traffic sources
+on:
+  # Independent staging before the existing Sunday safety refresh. No Pages changes.
+  schedule:
+    - cron: '35 12 * * 0'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'data/gray-roads.geojson'
+      - 'safety-preview/traffic_sources.py'
+      - 'safety-preview/historical_freight.py'
+      - 'safety-preview/test_traffic_sources.py'
+      - 'safety-preview/traffic_analysis.py'
+      - 'safety-preview/tmas_probe.py'
+      - 'safety-preview/test_tmas_probe.py'
+      - '.github/workflows/gray-traffic-sources.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROJ_NETWORK: 'OFF'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --only-binary=:all: pyproj==3.7.2 shapely==2.1.2 numpy==2.2.6
+      - name: Check incomplete data, vintage, location and classification guards
+        working-directory: safety-preview
+        run: python -m unittest -v test_traffic_sources test_tmas_probe
+      - run: python safety-preview/traffic_sources.py "$RUNNER_TEMP/traffic"
+      - run: python safety-preview/tmas_probe.py "$RUNNER_TEMP/traffic"
+      - run: python safety-preview/traffic_analysis.py "$RUNNER_TEMP/traffic" data/gray-roads.geojson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-traffic-sources
+          path: |
+            ${{ runner.temp }}/traffic/analysis.json
+            ${{ runner.temp }}/traffic/monthly-mobility.json
+            ${{ runner.temp }}/traffic/tmas.json
+            ${{ runner.temp }}/traffic/checksums.json
+          retention-days: 21
+          if-no-files-found: error
+
+  historical-freight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python safety-preview/historical_freight.py --test
+      - run: python safety-preview/historical_freight.py "$RUNNER_TEMP/historical-freight.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-freight-summary
+          path: ${{ runner.temp }}/historical-freight.json
+          retention-days: 21
+          if-no-files-found: error
