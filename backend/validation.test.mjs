@@ -1,3 +1,4 @@
+import {normalizePhoto} from "./normalize-photo.mjs";
 import assert from 'node:assert/strict';
 import {validate,fingerprintInput} from './validation.mjs';
 const today="2026-12-05";
@@ -235,9 +236,9 @@ import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {stripTypeScriptTypes} from "node:module";
 const intake=readFileSync(new URL("./intake.ts",import.meta.url),"utf8").replace(/^import .*;$/gm,"");
-const load=new Function("Deno","fetch","jpeg","checkEnvelope","readBounded","hashBody","validate","fingerprintInput",stripTypeScriptTypes(intake));
+const load=new Function("Deno","fetch","jpeg","checkEnvelope","readBounded","hashBody","validate","fingerprintInput","normalizePhoto",stripTypeScriptTypes(intake));
 const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
-async function submit(input,status="queued"){
+async function submit(input,status="queued",codec=null){
  let handler,enqueued,stored,encoded;
  const env={SUPABASE_URL:"https://loocovbqmvypvsjzdflu.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"fixture",TURNSTILE_SECRET_KEY:"fixture",GRRR_GATEWAY_SECRET:"a".repeat(64)};
  const fetch=async(url,options)=>{
@@ -253,12 +254,12 @@ async function submit(input,status="queued"){
   if(path.endsWith("/grrr_photo_finalize"))return Response.json(true);
   throw Error("Unexpected service");
  };
- const jpeg={
-  decode:bytes=>({width:1,height:1,data:bytes.slice(2,3),exifBuffer:"private",comments:["private"]}),
+ const jpeg=codec||{
+  decode:bytes=>({width:1,height:1,data:Uint8Array.of(bytes[2],0,0,255),exifBuffer:"private",comments:["private"]}),
   encode(image){encoded=image;return {data:new Uint8Array([255,216,...image.data,255,217])};}
  };
  const bytes=new TextEncoder().encode(JSON.stringify(input));
- load({serve:fn=>{handler=fn;},env:{get:key=>env[key]}},fetch,jpeg,()=>({digest:digest(bytes)}),()=>bytes,digest,validate,fingerprintInput);
+ load({serve:fn=>{handler=fn;},env:{get:key=>env[key]}},fetch,jpeg,()=>({digest:digest(bytes)}),()=>bytes,digest,validate,fingerprintInput,normalizePhoto);
  const res=await handler(new Request("https://test.invalid/",{method:"POST",headers:{Origin:"https://gray-county-road-register.github.io","Content-Type":"application/json"},body:bytes}));
  return {code:res.status,status:(await res.json()).status,enqueued,stored,encoded};
 }
@@ -282,3 +283,33 @@ assert.equal(uploaded.enqueued.p.fingerprint,digest(fingerprintInput(uploaded.en
 assert.equal((await submit({...valid,photo})).enqueued.p.fingerprint,digest(regular));
 assert.equal((await submit(valid)).enqueued.p.fingerprint,digest(regular));
 console.log("PASS: linked text and normalized image intake, missing target refusal, stable unrelated reports");
+
+// Reproduce a legal client JPEG that grows past the limit on the server.
+// Force one resize and verify the digest and metadata apply to the final bytes.
+const sizes=[],large=new Uint8Array(512001),small=Uint8Array.of(255,216,42,255,217);
+const overflowCodec={
+ decode(){return {width:3,height:1,data:Uint8Array.of(20,0,0,255,40,0,0,255,60,0,0,255),exifBuffer:"private"};},
+ encode(image,quality){
+  assert.deepEqual(Object.keys(image).sort(),["data","height","width"]);
+  assert.equal(quality,75);
+  sizes.push([image.width,image.height]);
+  if(image.width===3)return {data:large};
+  assert.deepEqual([...image.data],[30,0,0,255,60,0,0,255]);
+  return {data:small};
+ }
+};
+const shrunk=await submit(attached,"queued",overflowCodec);
+assert.deepEqual(sizes,[[3,1],[2,1]]);
+assert.equal(shrunk.code,202);
+assert.deepEqual(shrunk.stored,small);
+assert.equal(shrunk.enqueued.p_bytes,small.length);
+assert.equal(shrunk.enqueued.p_sha,digest(small));
+assert.equal(shrunk.enqueued.p.fingerprint,digest(fingerprintInput(shrunk.enqueued.p,digest(small))));
+let attempts=0;
+const tooBig=await submit(attached,"queued",{...overflowCodec,encode(){attempts++;return {data:large};}});
+assert.equal(attempts,3);
+assert.equal(tooBig.code,400);
+assert.equal(tooBig.status,"photo_too_large_after_normalization");
+assert.equal(tooBig.enqueued,undefined);
+assert.equal(tooBig.stored,undefined);
+console.log("PASS: bounded pixel reduction before reservation, final bytes and digest, terminal rejection without writes");

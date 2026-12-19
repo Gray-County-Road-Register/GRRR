@@ -65,8 +65,11 @@ export async function compressPhoto(file){
  try{
  if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>pixelLimit)throw Error(dimensionsError);
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)throw Error("Photo conversion unavailable.");
- for(const edge of [2000,1600,1280,960,640]){
- const factor=Math.min(1,edge/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*factor));canvas.height=Math.max(1,Math.round(bitmap.height*factor));
+ // Leave room for server JPEG decoding, including high-detail square photos.
+ // The server independently checks the final byte count after re-encoding.
+ const memoryScale=Math.sqrt(2100000/(bitmap.width*bitmap.height));
+ for(const edge of [1600,1280,960,640]){
+ const factor=Math.min(1,memoryScale,edge/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*factor));canvas.height=Math.max(1,Math.round(bitmap.height*factor));
  ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
  for(const quality of [.85,.72,.6]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));if(blob?.type==="image/jpeg"&&blob.size>0&&blob.size<=PHOTO_LIMIT)return blob;}
  }

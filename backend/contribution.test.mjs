@@ -42,3 +42,28 @@ assert(!Object.hasOwn(p,"update_for"));assert(!Object.hasOwn(p,"update_kind"));
 await assert.rejects(sendObservation(cfg,p,async()=>({status:409,json:async()=>({status:"possible_duplicate"})})),e=>e.code==="possible_duplicate");
 await assert.rejects(sendObservation(cfg,p,async()=>({status:400,json:async()=>({status:"invalid_update"})})),/selected observation/);
 console.log("PASS: updates require a precise parent, valid type, notes or photo, renewed consent and verification");
+
+for(const [code,http,match] of [
+ ["invalid_photo",400,/couldn’t read/],
+ ["photo_too_large_after_normalization",400,/too large after compression/],
+ ["photo_upload_closed",503,/uploads are paused/],
+ ["body_too_large",413,/upload is too large/]
+]){
+ let count=0;
+ await assert.rejects(sendObservation(cfg,{...p,photo:"fixture"},async()=>{
+  count++;return {status:http,json:async()=>({status:code})};
+ }),e=>e.rejected===true&&e.code===code&&match.test(e.message));
+ assert.equal(count,1);
+}
+for(const reply of [
+ async()=>{throw Error("lost");},
+ async()=>({status:503,json:async()=>({status:"photo_too_large_after_normalization"})}),
+ async()=>({status:202,json:async()=>null}),
+ async()=>({status:500,json:async()=>{throw Error("invalid");}})
+]){
+ let count=0;
+ await assert.rejects(sendObservation(cfg,p,async()=>{count++;return reply();}),
+  e=>!e.rejected&&/before retrying/.test(e.message));
+ assert.equal(count,1);
+}
+console.log("PASS: confirmed photo rejections are distinct from ambiguous receipts, with no resend");

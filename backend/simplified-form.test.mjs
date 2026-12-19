@@ -286,3 +286,16 @@ photoFields["report-location"].textContent="Newer manual choice";
 photoEnv.removeEvidence();
 assert.equal(photoFields["report-location"].textContent,"Newer manual choice");
 console.log("PASS: gallery choice invalidates older GPS and clears only photo prompts");
+
+for(const linked of [false,true]){
+ let tries=0;
+ await quickSubmit({...accepted,widget:null,
+  buildPayload:input=>linked?{...input,update_for:"parent"}:input,
+  sendObservation:async()=>{tries++;throw Object.assign(Error("Choose a smaller photo."),{code:"photo_too_large_after_normalization",rejected:true});},
+  removeEvidence(){assert.fail("lost the draft after a rejection");},
+  showReceipt(){assert.fail("displayed a successful receipt for a rejection");}
+ });
+ assert.equal(tries,1);
+ assert.equal(status.textContent,(linked?"Update":"Report")+" wasn’t saved. Choose a smaller photo.");
+}
+console.log("PASS: confirmed rejections retain the photo and report with clear next steps");
