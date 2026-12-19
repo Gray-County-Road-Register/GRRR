@@ -105,10 +105,15 @@ function renderUpdate(){
  }[kind];
 }
 for(const b of $("update-choices").children)b.addEventListener("click",()=>{
- if(!state.suggestion||submitting||state.suggestion.kind===b.dataset.updateKind)return;
- state.suggestion.kind=b.dataset.updateKind;
- resetReview();syncNote();
- if(b.dataset.updateKind==="duplicate")$("description").focus();
+ const kind=b.dataset.updateKind;
+ if(!state.suggestion||submitting||evidenceBusy||(kind==="photo"&&cfg.photoEnabled!==true))return;
+ if(state.suggestion.kind!==kind){
+  state.suggestion.kind=kind;
+  resetReview();syncNote();
+ }
+ // Keep the native picker within this tap, including after a cancellation.
+ if(kind==="photo")openPicker(false);
+ else if(kind==="duplicate")$("description").focus();
 });
 $("cancel-update").addEventListener("click",()=>{
  if(!state.suggestion||submitting)return;
@@ -1018,7 +1023,7 @@ $("date").addEventListener("input",()=>{
  manualDate=true;photoDate=false;$("date-source").textContent="";
 });
 function openPicker(camera){
- if(submitting)return;
+ if(submitting||evidenceBusy)return;
  picker.value="";
  cameraStarted=camera?Date.now():null;
  // Only a new capture can use the phone's current location.

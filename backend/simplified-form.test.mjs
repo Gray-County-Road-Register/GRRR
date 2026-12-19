@@ -36,7 +36,7 @@ function extract(from,to){
  };
  const browser=vm.createContext({
   $:id=>id==="evidence-photo"?picker:{addEventListener(name,fn){events[id]=fn;}},
-  submitting:false,cameraStarted:null,Date:{now:()=>1234},configurePhotoPicker
+  submitting:false,evidenceBusy:false,cameraStarted:null,Date:{now:()=>1234},configurePhotoPicker
  });
  vm.runInContext(extract('const picker=$("evidence-photo")','function clearPhotoChoices('),browser);
  events["take-photo"]();assert.equal(browser.cameraStarted,1234);
@@ -61,6 +61,23 @@ function extract(from,to){
  await assert.rejects(compressPhoto({type:"application/pdf",size:150}),/Unsupported photo/);
 }
 console.log("PASS: Android Files for additions, camera capture for new photos, image validation retained");
+{
+ let tap,selected=0,changes=0;
+ const button={dataset:{updateKind:"photo"},addEventListener:(_,callback)=>{tap=callback;}};
+ const ctx=vm.createContext({
+  $:()=>({children:[button]}),cfg:{photoEnabled:true},submitting:false,evidenceBusy:false,
+  state:{suggestion:{kind:"update"}},resetReview:()=>changes++,syncNote(){},
+  openPicker:camera=>{assert.equal(camera,false);selected++;}
+ });
+ vm.runInContext(extract('for(const b of $("update-choices").children)b.addEventListener','$("cancel-update").addEventListener'),ctx);
+ tap();assert.equal(ctx.state.suggestion.kind,"photo");assert.equal(selected,1);
+ tap();assert.equal(selected,2);assert.equal(changes,1);
+ ctx.submitting=true;tap();ctx.submitting=false;
+ ctx.evidenceBusy=true;tap();ctx.evidenceBusy=false;
+ ctx.cfg.photoEnabled=false;tap();ctx.cfg.photoEnabled=true;
+ ctx.state.suggestion=null;tap();assert.equal(selected,2);
+}
+console.log("PASS: Add photo opens files in one tap and can reopen after cancel");
 const search=vm.runInContext(extract("function reportMatches(","function showRoadMatches(")+"\nreportMatches",context);
 const near=search(roads,"V and 15");
 assert.equal(near.length,4);

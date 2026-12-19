@@ -363,7 +363,7 @@ function photoState(){
  $("upload-photo").classList.toggle("secondary",published);
  say("photo-state",[
   r.has_approved_photo?"The public photo stays visible until a replacement is approved.":"",
-  r.has_pending_photo?(published?"A different photo is still waiting in Photos. Approving your new photo here leaves that one in review.":"Another upload for review will replace the waiting photo."):"",
+  r.has_pending_photo?(published?"One photo is waiting in Photos. Approving a new photo here keeps that one in review.":"Another upload for review will replace the waiting photo."):"",
   !r.has_approved_photo&&!r.has_pending_photo?"No photo attached.":""
  ].filter(Boolean).join(" "));
 }
