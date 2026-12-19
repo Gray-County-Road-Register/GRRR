@@ -44,6 +44,22 @@ const zeroLength={...road,geometry:{type:"LineString",coordinates:[[-100,37],[-1
 assert.equal(observationLocations([midpoint],[zeroLength]).unplaced,1);
 console.log("PASS: all published observations, trusted position formats and explicit midpoint fallback");
 
+// A rounded road projection is distinct from both the midpoint fallback
+// and a measured point. Later photo approval must not collapse these pins.
+const rounded={...text,id:"auto",source:"Anonymous community observation · automated review",position:"37.006, -100.000 (Approximate road pin)"};
+const [pin]=observationLocations([rounded],inventory).points;
+assert.equal(pin.source,"Approximate road pin");assert.equal(pin.approximate,true);
+assert.equal(pin.lat,37.006);assert.equal(pin.lon,-100);
+const photoPins=photoLocations([r,{...rounded,has_approved_photo:true},
+ {...photo,position:"37.006000, -100.000000 (Manual pin)"}],inventory);
+assert.equal(photoPins.length,3);
+for(const position of ["37.006000, -100.000000 (Approximate road pin)","37.006, -100.000 (Approximate road pin) note",
+ "37.500, -100.000 (Approximate road pin)","37.006, -100.010 (Approximate road pin)"]){
+ const [fallback]=observationLocations([{...rounded,position}],inventory).points;
+ assert.equal(fallback.source,"Road segment midpoint");assert.equal(fallback.approximate,true);
+}
+console.log("PASS: rounded public road pins remain approximate with and without an approved photo");
+
 const filtered=opts=>observationLocations(records,inventory,opts).points.map(p=>p.record.id);
 assert.deepEqual(filtered({withPhotos:false}),["text","other","midpoint"]);
 assert.deepEqual(filtered({withoutPhotos:false}),["photo"]);

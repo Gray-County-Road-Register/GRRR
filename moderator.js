@@ -183,12 +183,37 @@ $("change-road").addEventListener("click",()=>showRoadPicker($("road-picker").hi
 $("road-search").addEventListener("input",()=>searchRoads());
 $("more-roads").addEventListener("click",()=>searchRoads($("road-matches").childElementCount+12));
 
+function reviewLabel(row){
+ if(row.status==="published"&&row.auto_review==="published"){
+  return row.audit_sample===true?"Published automatically · Selected for a spot check":"Published automatically";
+ }
+ if(row.status!=="pending")return "";
+ switch(row.auto_review){
+  case "manual":return "Needs manual review.";
+  case "linked":return "Compare this update with the published report.";
+  case "flags":return "Check the submission flags before publishing.";
+  case "date":return "Check the observation date.";
+  case "location":return "Check the road and location.";
+  case "text":return "Review the wording before publishing.";
+  case "duplicate":return "Possible duplicate. Check for an existing report to merge.";
+  case "limited":return "Automatic publishing limit reached. Review manually.";
+  case "error":return "Automatic review could not finish. Review manually.";
+  default:return "";
+ }
+}
 function recordCard(r){
  const card=el("article"),info=el("div"),meta=el("p"),description=el("p",r.description);
  card.className="record";meta.className="metadata";description.className="excerpt";
  meta.textContent=[r.observed_on,cap(r.category),r.update_for?cap(r.update_kind||"Update")+" request":"",ref(r.id),r.has_approved_photo?"Public photo":"",r.has_pending_photo?"Photo awaiting review":"",hasDraft(r)?"Private draft":""].filter(Boolean).join(" · ");
  const heading=el("h3",roadName(r));heading.dataset.road=r.segment_id;
- info.append(heading,meta,description);
+ info.append(heading,meta);
+ const review=reviewLabel(r);
+ if(review){
+  const note=el("p",review);
+  note.className=r.status==="pending"||r.audit_sample===true?"review-note check":"review-note";
+  info.append(note);
+ }
+ info.append(description);
  card.append(info,button(r.status==="published"?"Edit report":"Review report","edit-record",()=>{openEditor(r);if(current)current.card=card;}));
  if(r.status==="published"){
   const post=button("Facebook post","secondary gcw-button",()=>{
@@ -217,7 +242,13 @@ async function load(name=tab,more=false,message=""){
  say("list-heading",cap(name)+" observations");
  const q=$("queue");
  for(const r of data.records)q.append(recordCard(r));
- if(!q.children.length)q.append(el("p","No "+name+" observations."));
+ if(!q.children.length){
+  q.append(el("p","No "+name+" observations."));
+  if(name==="pending"){
+   q.append(el("p","Photos still need separate approval, even when the report is already public."),
+    button("Check photo queue","check-photos",()=>navigate("photos")));
+  }
+ }
  next=data.next;$("load-more").hidden=!next;
  say("status",message);
 }
@@ -402,7 +433,7 @@ function openEditor(row){
  $("reports").hidden=true;$("editor").hidden=false;$("county-brief").hidden=true;
  say("status","");say("editor-heading",pending?"Review pending observation":"Edit published observation");
  say("report-id",ref(row.id));
- say("flags",row.flags?.length?"Check before publication · "+row.flags.join(", "):"");
+ say("flags",[reviewLabel(row),row.flags?.length?"Check before publication · "+row.flags.join(", "):""].filter(Boolean).join(" "));
  $("target-picker").hidden=true;$("choose-target").setAttribute("aria-expanded","false");
  say("choose-target","Merge with another report");
  $("observed_on").max=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
