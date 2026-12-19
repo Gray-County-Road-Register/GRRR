@@ -1,0 +1,88 @@
+name: Thirty-second native DEM cohort
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/terrain-rust/**'
+      - 'safety-preview/thirty-second-native-dem-cohort.py'
+      - '.github/workflows/thirty-second-native-dem-cohort.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay retained historical DEM cohort'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  raw-support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PROJ_NETWORK: 'OFF'
+      GRRR_TERRAIN_ENGINE: 'rust'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Build the GRRR terrain extension
+        run: |
+          cargo test --release --locked --manifest-path safety-preview/terrain-rust/Cargo.toml
+          python -m pip install --no-deps ./safety-preview/terrain-rust
+      - name: Regression and exclusion tests
+        run: |
+          python safety-preview/terrain-profile.py --test
+          python safety-preview/pinned-tile-road-batch.py --test
+          python safety-preview/third-native-dem-cohort.py --test
+          python safety-preview/fourth-native-dem-cohort.py --test
+          python safety-preview/fifth-native-dem-cohort.py --test
+          python safety-preview/sixth-native-dem-cohort.py --test
+          python safety-preview/seventh-native-dem-cohort.py --test
+          python safety-preview/eighth-native-dem-cohort.py --test
+          python safety-preview/ninth-native-dem-cohort.py --test
+          python safety-preview/tenth-native-dem-cohort.py --test
+          python safety-preview/eleventh-native-dem-cohort.py --test
+          python safety-preview/twelfth-native-dem-cohort.py --test
+          python safety-preview/thirteenth-native-dem-cohort.py --test
+          python safety-preview/fourteenth-native-dem-cohort.py --test
+          python safety-preview/fifteenth-native-dem-cohort.py --test
+          python safety-preview/sixteenth-native-dem-cohort.py --test
+          python safety-preview/seventeenth-native-dem-cohort.py --test
+          python safety-preview/eighteenth-native-dem-cohort.py --test
+          python safety-preview/nineteenth-native-dem-cohort.py --test
+          python safety-preview/twentieth-native-dem-cohort.py --test
+          python safety-preview/twenty-first-native-dem-cohort.py --test
+          python safety-preview/twenty-second-native-dem-cohort.py --test
+          python safety-preview/twenty-third-native-dem-cohort.py --test
+          python safety-preview/twenty-fourth-native-dem-cohort.py --test
+          python safety-preview/twenty-fifth-native-dem-cohort.py --test
+          python safety-preview/twenty-sixth-native-dem-cohort.py --test
+          python safety-preview/twenty-seventh-native-dem-cohort.py --test
+          python safety-preview/twenty-eighth-native-dem-cohort.py --test
+          python safety-preview/twenty-ninth-native-dem-cohort.py --test
+          python safety-preview/thirtieth-native-dem-cohort.py --test
+          python safety-preview/thirty-first-native-dem-cohort.py --test
+          python safety-preview/thirty-second-native-dem-cohort.py --test
+      # Historical integrations retain regression tests, not live acquisition.
+      - name: Replay frozen prior road plan
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
+        run: node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/prior-plan.json"
+      - name: Acquire one new native raster and sample disjoint roads
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
+        run: python safety-preview/thirty-second-native-dem-cohort.py data/gray-roads.geojson "$RUNNER_TEMP/prior-plan.json" "$RUNNER_TEMP/thirty-second-native-cohort"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
+        with:
+          name: thirty-second-native-dem-cohort
+          path: |
+            ${{ runner.temp }}/thirty-second-native-cohort/
+            ${{ runner.temp }}/prior-plan.json
+          retention-days: 7
+          if-no-files-found: error

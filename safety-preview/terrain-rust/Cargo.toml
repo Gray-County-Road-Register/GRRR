@@ -1,0 +1,15 @@
+[package]
+name = "grrr-terrain"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+python = ["dep:pyo3", "pyo3/extension-module"]
+
+[dependencies]
+pyo3 = { version = "0.25", optional = true, features = ["abi3-py310"] }
