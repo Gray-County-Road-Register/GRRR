@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seasonal crash reports · Gray County research</title>
+<style>
+:root{--ink:#173b34;--muted:#4d645e;--green:#076551;--blue:#376587;--line:#d3ded6;--paper:#fffefa;--warm:#efb45a}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4ed;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1190px;margin:auto;padding:0 30px 30px}
+h1,h2,h3,p,figure,fieldset{margin:0}
+h1{font-size:clamp(32px,4.6vw,54px);line-height:1.07;letter-spacing:-.046em}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.025em}
+header,.brand,.line,.filters,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:17px 0;border-bottom:1px solid #c6d5ca}
+.brand,.eyebrow{font-size:12px;letter-spacing:1.35px;text-transform:uppercase;font-weight:730}
+.brand svg{width:36px;flex:none}
+a{color:var(--green);text-underline-offset:.2em}
+.model{color:white;background:#10594b;padding:10px 16px;border-radius:8px;font-weight:650;font-size:14px;text-decoration:none}
+.model:hover{background:#073f35}
+.intro{padding:26px 0 20px}
+.intro p{margin-top:9px;color:var(--muted)}
+.filters{align-items:end;justify-content:start;flex-wrap:wrap;gap:14px 28px;padding:0 0 20px}
+fieldset{border:0;min-width:0;padding:0}
+legend,.label{display:block;font-size:14px;font-weight:680;padding:0 0 5px}
+select,.choices{font:inherit;color:inherit;border:1px solid #a4bbae;background:var(--paper);border-radius:9px}
+select{min-height:46px;font-weight:600;padding:0 12px;cursor:pointer}
+.choices{display:flex;gap:3px;padding:3px}
+.choices label{position:relative;flex:1;display:flex}
+[type=radio]{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.choices span{width:100%;text-align:center;font-size:14px;font-weight:660;padding:8px 14px;border-radius:6px;white-space:nowrap}
+.choices label:hover span{background:#e5f1ec}
+.choices input:checked+span{color:white;background:var(--green)}
+:is(a,summary,select):focus-visible,input:focus-visible+span{outline:3px solid #ce7a0c;outline-offset:3px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section,aside{padding:24px 26px;background:var(--paper);border:1px solid var(--line);border-radius:14px;min-width:0}
+.small,figcaption,footer,.hint,details{color:var(--muted);font-size:14px}
+.small{margin-top:6px}
+.barline{margin:22px 0}
+.row{align-items:baseline;flex-wrap:wrap;gap:4px}
+.row strong{font-size:25px;letter-spacing:-.6px;line-height:1.12}
+.row span{font-size:16px;font-weight:650}
+.track{height:20px;background:#e9eee8;border-radius:4px;margin-top:7px}
+.track i{height:100%;display:block;background:var(--green);border-radius:4px}
+#restBar{background:var(--blue)}
+figcaption{margin-top:5px}
+.hint{border-top:1px solid var(--line);padding-top:13px}
+.metric{background:#103f38;color:#fffef9}
+.metric .small{color:#d6e8e1}
+.ratio{font-size:52px;line-height:1.14;font-weight:680;letter-spacing:-.04em;margin-top:12px;color:#ffcd83}
+.interval{position:relative;margin:24px 10px 0;height:28px}
+.interval:before,.interval span,.point{content:"";position:absolute;top:50%;transform:translateY(-50%)}
+.interval:before{width:100%;height:2px;background:#6b9189}
+.interval:after{content:"";position:absolute;left:33.3333%;height:100%;border-left:2px dashed #fff}
+.interval span{height:6px;background:var(--warm);border-radius:3px}
+.point{width:15px;height:15px;background:#fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #103f38;z-index:1}
+.axis{display:grid;grid-template-columns:repeat(4,1fr);margin:0 10px 16px;position:relative;height:21px;color:#d6e8e1;font-size:13px}
+.axis span{position:absolute;transform:translateX(-50%)}
+.axis span:nth-child(2){left:33.3333%}.axis span:nth-child(3){left:66.6667%}.axis span:last-child{left:100%}
+.metric p+p{margin-top:7px}
+.subhead{margin:28px 0 14px;font-size:24px}
+label.select{display:block;margin:14px 0}
+label.select select{width:100%;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:9px 4px;text-align:right}
+th{font-weight:640}th:first-child{text-align:left;padding-left:0}
+thead{font-size:13px;color:var(--muted)}
+.terrain{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:baseline;margin:10px 0 12px}
+.terrain b{font-size:24px;color:var(--green);text-align:right}
+.terrain span{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+details{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--green);font-weight:660}
+details p{max-width:86ch;margin-top:10px}
+footer{margin-top:18px;flex-wrap:wrap}
+@media(max-width:840px){
+.layout{grid-template-columns:1fr;gap:14px}main{max-width:680px;padding-inline:18px}
+section,aside{padding:20px}
+}
+@media(max-width:560px){
+main{padding-inline:13px}.brand{font-size:10px;letter-spacing:.65px;gap:8px}.brand svg{width:30px}
+.model{padding:10px 12px;font-size:13px;flex:none}
+.filters>*{width:100%}.filters select{width:100%}.choices span{font-size:13px;padding:10px 4px}
+section,aside{padding:17px 15px}h2{font-size:20px}
+.terrain{gap:0 12px}.line{flex-wrap:wrap}
+}
+@media(max-width:355px){.choices{flex-wrap:wrap}.choices label{flex:1 1 100%}.brand svg{display:none}}
+@media print{body{background:white}.metric{print-color-adjust:exact}section,aside{break-inside:avoid}.model{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="8" fill="#10594b"/><path d="M5 28L18 8M13 30L21 8M33 28L23 8M25 30L22 8" stroke="#f8d487" stroke-width="2"/><path d="M4 19h30" stroke="#fff" stroke-width="3"/></svg>GRRR &nbsp; / &nbsp; Gray County research</div>
+<a class="model" href="seasonal-visibility.html">Sight-line model →</a>
+</header>
+<div class="intro">
+<h1>Seasonal crash reports</h1>
+<p>Gray County, Kansas · 2016–2025 · <span id="total"></span> KDOT reports across all severities</p>
+</div>
+<noscript>Enable JavaScript to view the offline comparisons.</noscript>
+<div class="filters">
+<fieldset><legend>County reports</legend>
+<div class="choices">
+<label><input type="radio" name="group" value="intersection" checked><span>Intersection flag</span></label>
+<label><input type="radio" name="group" value="all"><span>All reports</span></label>
+<label><input type="radio" name="group" value="other"><span>No flag</span></label>
+</div></fieldset>
+<label><span class="label">Months to compare</span><select id="period">
+<option value="jul-sep">July–September</option>
+<option value="aug-sep">August–September</option>
+<option value="jul-oct">July–October</option>
+<option value="jun-aug">June–August</option>
+</select></label>
+</div>
+<div class="layout" aria-live="polite" aria-atomic="true">
+<section>
+<h2>Reports per 100 days</h2>
+<p class="small" id="scope"></p>
+<figure class="barline">
+<div class="row"><span id="windowName"></span><strong id="windowRate"></strong></div>
+<div class="track" aria-hidden="true"><i id="windowBar"></i></div>
+<figcaption id="windowRaw"></figcaption>
+</figure>
+<figure class="barline">
+<div class="row"><span>Remaining months</span><strong id="restRate"></strong></div>
+<div class="track" aria-hidden="true"><i id="restBar"></i></div>
+<figcaption id="restRaw"></figcaption>
+</figure>
+<p class="hint" id="freq"></p>
+<details id="traffic">
+<summary>What if seasonal traffic changed?</summary>
+<label class="select"><span class="label">Assumed daily intersection entries vs. other months</span>
+<select id="volume"><option value="0.8">20% fewer</option><option value="0.9">10% fewer</option><option value="1" selected>Same volume</option><option value="1.05">5% more</option><option value="1.1">10% more</option><option value="1.2">20% more</option></select></label>
+<p id="scenario"></p><p>These volumes are hypothetical. The interval assumes the selected traffic difference is known exactly.</p>
+</details>
+</section>
+<aside class="metric">
+<h2>Seasonal frequency ratio</h2>
+<p class="small">Selected months divided by the rest of the year</p>
+<div class="ratio" id="ratio"></div>
+<p id="bounds"></p>
+<div aria-hidden="true">
+<div class="interval"><span id="range"></span><i id="dot" class="point"></i></div>
+<div class="axis"><span>0.5</span><span>1.0</span><span>1.5</span><span>2.0</span></div>
+</div>
+<p id="interpret"></p>
+<p class="small">The dashed line marks equal frequency. Traffic volumes are unknown, so we cannot estimate risk per vehicle.</p>
+</aside>
+</div>
+<h2 class="subhead">Crops and terrain</h2>
+<p style="margin:-6px 0 15px" class="small">These separate studies use fixed periods and samples. The county filters above apply only to the seasonal comparison.</p>
+<div class="layout">
+<section>
+<h2>Crop rotations at the same junctions</h2>
+<p class="small">Compare consecutive years when mapped corn and sorghum cover differed by at least 15 percentage points.</p>
+<label class="select"><span class="label">Where crop cover was sampled</span><select id="crop">
+<option value="broad">Within 250 m of the junction</option>
+<option value="corners">Between road approaches</option>
+</select></label>
+<div aria-live="polite" aria-atomic="true">
+<p id="pairs"></p>
+<table aria-label="Reports within 250 metres of candidate junctions">
+<thead><tr><th scope="col">Nearby reports</th><th scope="col">Higher cover</th><th scope="col">Lower cover</th></tr></thead>
+<tbody>
+<tr><th scope="row">July–September</th><td id="summerHi"></td><td id="summerLo"></td></tr>
+<tr><th scope="row">Other months</th><td id="otherHi"></td><td id="otherLo"></td></tr>
+</tbody>
+</table>
+<p id="rotation"></p>
+<p class="small" id="timing"></p>
+</div>
+<p class="small">We compare the higher-to-lower frequency ratio per site-day in July–September with that ratio in other months. Both samples count reports within 250 m regardless of intersection flag. Proximity alone cannot identify the movement or cause.</p>
+</section>
+<section>
+<h2>How stable was the terrain pattern?</h2>
+<p class="small" id="sample"></p>
+<div class="terrain">
+<b id="higher"></b><span>corners had higher middle elevation values in the sampled grid along a line joining points 150 m down each road.</span>
+<b id="changed"></b><span>also showed a change between ≤10% and ≥50% mapped corn or sorghum cover.</span>
+<b id="stable"></b><span>kept both patterns for the same pair of years at 125, 150 and 175 m.</span>
+</div>
+<p class="small" id="pixel"></p>
+<p class="small">Elevation references and field conditions need verification. The terrain sample has no linked crashes or confirmed sight obstructions.</p>
+<p style="margin-top:14px"><a href="seasonal-visibility.html">Try a hypothetical crop or solar panel →</a></p>
+</section>
+</div>
+<details>
+<summary>Which junctions have enough mapped road geometry?</summary>
+<p id="geometry"></p>
+<p>The <a href="direction-inventory-reference.json">countywide inventory</a> looks for nearly perpendicular approaches on the same side at 125, 150 and 175 grid meters. A mapped road can end before the real road does. These counts describe available geometry only. Site visibility, lane positions and traffic control require verification.</p>
+</details>
+<details>
+<summary>Sources, uncertainty and offline use</summary>
+<p>The <a href="season-reference.json">KDOT county summary</a> excludes partial 2026 and includes five reports outside the map extent. The intersection flag comes from KDOT and cannot distinguish rural from urban intersections here. The overlapping month selections reuse the same reports. Remaining months can include harvest and other crops.</p>
+<p>Approximate Poisson intervals assume independent counts. Clustering and changes in reporting could widen the uncertainty. The <a href="rotation-reference.json">crop comparison</a> measures annual mapped classes, with no field heights or dates of obstruction. The <a href="terrain-sample-reference.json">USGS terrain sample</a> covers selected corners only.</p>
+<p>The dashboard stores aggregate values inside this file. Keep seasonal-visibility.html and the four reference JSON files beside it to open the model and sources offline.</p>
+</details>
+<footer><span id="checkDate"></span><span>Research preview · No site safety rating</span></footer>
+</main>
+<script type="application/json" id="snapshot">{"checked":"2026-12-14","included":975,"seasons":{"jul-sep":{"days":920,"otherDays":2733,"selected":{"intersection":63,"all":244,"other":181},"rest":{"intersection":157,"all":731,"other":574},"contrasts":{"intersection":{"reportRatio":1.192,"approxPoisson95":[0.8899,1.5968],"higherYears":6},"all":{"reportRatio":0.9916,"approxPoisson95":[0.8578,1.1462],"higherYears":3},"other":{"reportRatio":0.9367,"approxPoisson95":[0.7926,1.1071],"higherYears":4}}},"aug-sep":{"days":610,"otherDays":3043,"selected":{"intersection":41,"all":168,"other":127},"rest":{"intersection":179,"all":807,"other":628},"contrasts":{"intersection":{"reportRatio":1.1426,"approxPoisson95":[0.8138,1.6043],"higherYears":6},"all":{"reportRatio":1.0385,"approxPoisson95":[0.8795,1.2263],"higherYears":6},"other":{"reportRatio":1.0088,"approxPoisson95":[0.8337,1.2208],"higherYears":5}}},"jul-oct":{"days":1230,"otherDays":2423,"selected":{"intersection":85,"all":321,"other":236},"rest":{"intersection":135,"all":654,"other":519},"contrasts":{"intersection":{"reportRatio":1.2403,"approxPoisson95":[0.9455,1.627],"higherYears":7},"all":{"reportRatio":0.9669,"approxPoisson95":[0.846,1.1051],"higherYears":5},"other":{"reportRatio":0.8958,"approxPoisson95":[0.768,1.0448],"higherYears":3}}},"jun-aug":{"days":920,"otherDays":2733,"selected":{"intersection":68,"all":260,"other":192},"rest":{"intersection":152,"all":715,"other":563},"contrasts":{"intersection":{"reportRatio":1.329,"approxPoisson95":[0.9985,1.7689],"higherYears":7},"all":{"reportRatio":1.0802,"approxPoisson95":[0.9373,1.245],"higherYears":5},"other":{"reportRatio":1.0131,"approxPoisson95":[0.86,1.1934],"higherYears":4}}}},"geometry":{"nodes":955,"representedNodes":604,"nodesEveryObserver":575},"crops":{"broad":{"eligiblePairs":1391,"uniqueSites":467,"timingPairs":277,"summer":[10,14],"rest":[24,35],"contrast":[1.0413,0.3973,2.7291]},"corners":{"eligiblePairs":1527,"uniqueSites":477,"timingPairs":298,"summer":[12,15],"rest":[30,32],"contrast":[0.853,0.3441,2.1149]}},"terrain":{"tiles":5,"nodes":120,"corners":349,"higher":10,"changed":4,"stable":0,"pixel":1,"coarse":40}}</script>
+<script>
+'use strict';
+const element = id => document.getElementById(id);
+const put = (id, value) => { element(id).textContent = value; };
+const data = JSON.parse(element('snapshot').textContent);
+const integer = n => n.toLocaleString('en-US');
+const position = value => (value - 0.5) / 1.5 * 100;
+const filters = {
+  intersection: 'KDOT intersection flag set',
+  all: 'All county reports',
+  other: 'KDOT intersection flag unset',
+};
+
+function refreshSeason() {
+  const period = element('period');
+  const group = document.querySelector('[name=group]:checked').value;
+  const { days, otherDays, selected, rest, contrasts } = data.seasons[period.value];
+  const { reportRatio, approxPoisson95: [lo, hi], higherYears } = contrasts[group];
+  const a = selected[group] / days * 100;
+  const b = rest[group] / otherDays * 100;
+  const max = Math.ceil(Math.max(a, b));
+  put('scope', filters[group] + ' · ' + integer(selected[group] + rest[group]) + ' reports');
+  put('windowName', period.selectedOptions[0].textContent);
+  for (const [id, rate, count, duration] of [
+    ['window', a, selected[group], days], ['rest', b, rest[group], otherDays],
+  ]) {
+    put(id + 'Rate', rate.toFixed(2));
+    put(id + 'Raw', integer(count) + ' reports over ' + integer(duration) + ' days');
+    element(id + 'Bar').style.width = (rate / max * 100) + '%';
+  }
+  put('freq', 'The selected months had more reports per day in ' + higherYears + ' of 10 years.');
+  element('traffic').hidden = group !== 'intersection';
+  const factor = Number(element('volume').value);
+  const perEntry = (a / b) / factor;
+  const margin = 1.96 * Math.sqrt(1 / selected[group] + 1 / rest[group]);
+  put('scenario', 'At this volume, the report ratio per entry would be ' + perEntry.toFixed(4) +
+    '× (approximate 95% interval ' + (perEntry * Math.exp(-margin)).toFixed(4) +
+    '–' + (perEntry * Math.exp(margin)).toFixed(4) + ').');
+  put('ratio', reportRatio.toFixed(3) + '×');
+  put('bounds', 'Approximate 95% interval from ' + lo.toFixed(4) + ' to ' + hi.toFixed(4));
+  element('range').style.left = position(lo) + '%';
+  element('range').style.width = (position(hi) - position(lo)) + '%';
+  element('dot').style.left = position(reportRatio) + '%';
+  put('interpret', lo <= 1 && hi >= 1
+    ? 'The interval includes 1. The counts are compatible with either an increase or a decrease.'
+    : 'The interval excludes 1. Seasonal differences alone cannot explain the cause.');
+}
+
+function refreshCrop() {
+  const { eligiblePairs, uniqueSites, timingPairs, summer, rest, contrast: [estimate, low, high] } =
+    data.crops[element('crop').value];
+  put('pairs', integer(eligiblePairs) + ' year pairs at ' + integer(uniqueSites) + ' candidate junctions');
+  put('timing', 'Only ' + integer(timingPairs) + ' of these pairs have regional corn timing for both years (2024–25). Sorghum timing is unavailable.');
+  put('summerHi', summer[0]); put('summerLo', summer[1]);
+  put('otherHi', rest[0]); put('otherLo', rest[1]);
+  put('rotation', 'Seasonal ratio of ratios ' + estimate.toFixed(2) +
+    ' (approximate 95% interval ' + low.toFixed(2) + '–' + high.toFixed(2) + ').');
+}
+
+const geometry = data.geometry;
+put('geometry', 'At ' + integer(geometry.representedNodes) + ' of ' + integer(geometry.nodes) +
+  ' candidate junctions, at least one pair of approaches met the geometry checks. At ' +
+  integer(geometry.nodesEveryObserver) + ', every approach had a matching cross-road arm.');
+const terrain = data.terrain;
+put('total', integer(data.included));
+put('sample', terrain.corners + ' corners at ' + terrain.nodes + ' candidate junctions across ' + terrain.tiles + ' USGS elevation tiles');
+for (const key of ['higher', 'changed', 'stable']) put(key, terrain[key]);
+put('pixel', 'At 150 m, ' + terrain.pixel + ' of ' + terrain.changed +
+  ' corners still qualified after changing one cell’s class in each year. All ' + terrain.coarse +
+  ' comparisons on 30 m grids had too few cells to pass this test.');
+put('checkDate', 'KDOT snapshot · ' + data.checked);
+document.querySelectorAll('[name=group]').forEach(radio => radio.addEventListener('change', refreshSeason));
+element('volume').addEventListener('change', refreshSeason);
+element('period').addEventListener('change', refreshSeason);
+element('crop').addEventListener('change', refreshCrop);
+refreshSeason();
+refreshCrop();
+</script>
+</body>
+</html>
+

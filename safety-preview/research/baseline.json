@@ -1,0 +1,589 @@
+{
+  "evidence": {
+    "commit": "695c8baedeb348c407feaa75fbc0600286f2d6b4",
+    "run": 49391697000,
+    "artifact": 16808073035,
+    "summarySHA256": "3617b1cfb328847e58ded32e20c5f71c3b2064fef6836acbe10066954b87d5d8"
+  },
+  "weekly": {
+    "schema": 1,
+    "source": {
+      "checkedAt": "2026-12-14T04:28:59.653Z",
+      "releaseSHA256": "37dfb4f21eba041f06170f1daa810f18e1400f961e3f2b6e14143b3c659d6e1f",
+      "roadsSHA256": "4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52",
+      "roadItem": "a922f0fa907845a19c4e664055347c61",
+      "roadsExtracted": "2026-12-05T14:19:12.541Z"
+    },
+    "crs": {
+      "source": 4326,
+      "target": 6468,
+      "order": "longitude,latitude",
+      "nominalAccuracyM": 2,
+      "definition": "proj=pipeline step proj=unitconvert xy_in=deg xy_out=rad step proj=lcc lat_0=36.6666666666667 lon_0=-98.5 lat_1=38.5666666666667 lat_2=37.2666666666667 x_0=400000 y_0=400000 ellps=GRS80",
+      "proj": "9.5.1",
+      "pyproj": "3.7.2",
+      "gridFiles": [],
+      "coordinateEpoch": null,
+      "groundScaleApplied": false
+    },
+    "radiiGridM": {
+      "junction": 250,
+      "segment": 100
+    },
+    "baseBudgetRangeM": [
+      75,
+      75
+    ],
+    "additionalUncertaintyM": {
+      "0": {
+        "junction": {
+          "singleInside": 263,
+          "singleBoundary": 59,
+          "multiple": 301,
+          "outside": 384
+        },
+        "segment": {
+          "singleInside": 191,
+          "singleBoundary": 167,
+          "multiple": 646,
+          "outside": 3
+        }
+      },
+      "50": {
+        "junction": {
+          "singleInside": 225,
+          "singleBoundary": 104,
+          "multiple": 321,
+          "outside": 357
+        },
+        "segment": {
+          "singleInside": 0,
+          "singleBoundary": 339,
+          "multiple": 666,
+          "outside": 2
+        }
+      }
+    },
+    "years": [
+      {
+        "year": 2016,
+        "mapped": 104,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 777,
+          "boundaryOnly": 80,
+          "oneOrMoreInside": 98
+        }
+      },
+      {
+        "year": 2017,
+        "mapped": 84,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 740,
+          "boundaryOnly": 103,
+          "oneOrMoreInside": 112
+        }
+      },
+      {
+        "year": 2018,
+        "mapped": 112,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 770,
+          "boundaryOnly": 90,
+          "oneOrMoreInside": 95
+        }
+      },
+      {
+        "year": 2019,
+        "mapped": 111,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 768,
+          "boundaryOnly": 95,
+          "oneOrMoreInside": 92
+        }
+      },
+      {
+        "year": 2020,
+        "mapped": 88,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 711,
+          "boundaryOnly": 126,
+          "oneOrMoreInside": 118
+        }
+      },
+      {
+        "year": 2021,
+        "mapped": 86,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 735,
+          "boundaryOnly": 99,
+          "oneOrMoreInside": 121
+        }
+      },
+      {
+        "year": 2022,
+        "mapped": 105,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 704,
+          "boundaryOnly": 117,
+          "oneOrMoreInside": 134
+        }
+      },
+      {
+        "year": 2023,
+        "mapped": 89,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 763,
+          "boundaryOnly": 96,
+          "oneOrMoreInside": 96
+        }
+      },
+      {
+        "year": 2024,
+        "mapped": 102,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 769,
+          "boundaryOnly": 98,
+          "oneOrMoreInside": 88
+        }
+      },
+      {
+        "year": 2025,
+        "mapped": 89,
+        "coverage": "reported-completeness-unknown",
+        "junctions": {
+          "zeroPossible": 775,
+          "boundaryOnly": 86,
+          "oneOrMoreInside": 94
+        }
+      },
+      {
+        "year": 2026,
+        "mapped": 37,
+        "coverage": "partial",
+        "junctions": {
+          "zeroPossible": 902,
+          "boundaryOnly": 26,
+          "oneOrMoreInside": 27
+        }
+      }
+    ],
+    "inventory": {
+      "nodes": 955,
+      "segments": 1985,
+      "total": 1012,
+      "mapped": 1007,
+      "outside": 5,
+      "missing": 0
+    },
+    "severity": {
+      "damage": 766,
+      "fatal": 24,
+      "other": 152,
+      "serious": 65
+    },
+    "qualifications": {
+      "seasonKnown": false,
+      "trafficExposureKnown": false,
+      "verifiedJunctions": false,
+      "engineeringValidated": false,
+      "sourcePositionAccuracyKnown": false,
+      "causalEstimate": null
+    }
+  },
+  "terrain": {
+    "pilot": {
+      "sourceId": "63e73027d34efa0476ae83d9",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.tif",
+      "sha256": "a0de67ad2e6962b15334032346c23a36f65a9b3b872f538048e49ce60fec13e9",
+      "bytes": 256981704,
+      "nativeEPSG": 26914,
+      "reportedEPSG": 3744
+    },
+    "rawProfileCRS": {
+      "source": 4326,
+      "target": 26914,
+      "order": "longitude,latitude",
+      "nominalAccuracyM": 2,
+      "definition": "proj=pipeline step proj=unitconvert xy_in=deg xy_out=rad step inv proj=hgridshift grids=us_noaa_kshpgn.tif step proj=utm zone=14 ellps=GRS80",
+      "proj": "9.5.1",
+      "pyproj": "3.7.2",
+      "gridFiles": [
+        "us_noaa_kshpgn.tif"
+      ],
+      "coordinateEpoch": null,
+      "groundScaleApplied": false
+    },
+    "datum": {
+      "status": "blocked",
+      "reasons": [
+        "conflicting-horizontal-lineage",
+        "missing-lineage-evidence",
+        "unverified-vertical-crs-or-units",
+        "missing-vertical-evidence"
+      ]
+    },
+    "candidates": 24,
+    "approaches": {
+      "covered": 87,
+      "intervals": 22252
+    },
+    "groundDistanceKnown": false,
+    "sightDistance": null,
+    "verticalUnits": null,
+    "historicalApplicability": null
+  },
+  "pairedCoverage": {
+    "pairedCandidateYears": 240,
+    "noPossibleNearbyReports": 232,
+    "tiedClassModes": 2,
+    "adjacentSameResolutionPairs": 188,
+    "changedModalLandCover": 76,
+    "excludedResolutionTransitions": 24,
+    "exposureAdjustedEstimate": null
+  },
+  "annual": [
+    {
+      "year": 2016,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 23,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 527,
+        "4": 436,
+        "5": 26,
+        "24": 814,
+        "28": 1,
+        "36": 114,
+        "37": 30,
+        "61": 719,
+        "121": 596,
+        "122": 11,
+        "131": 2,
+        "141": 32,
+        "176": 1887,
+        "190": 5,
+        "205": 29
+      }
+    },
+    {
+      "year": 2017,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 23,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 677,
+        "4": 342,
+        "5": 56,
+        "24": 626,
+        "28": 2,
+        "36": 107,
+        "61": 891,
+        "111": 5,
+        "121": 594,
+        "122": 13,
+        "141": 33,
+        "176": 1844,
+        "190": 5,
+        "205": 22,
+        "236": 12
+      }
+    },
+    {
+      "year": 2018,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 23,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 308,
+        "2": 1,
+        "4": 594,
+        "5": 74,
+        "21": 1,
+        "24": 1076,
+        "28": 2,
+        "36": 100,
+        "37": 30,
+        "61": 546,
+        "111": 7,
+        "121": 600,
+        "122": 5,
+        "123": 2,
+        "141": 31,
+        "176": 1749,
+        "190": 6,
+        "195": 2,
+        "205": 43,
+        "236": 52
+      }
+    },
+    {
+      "year": 2019,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 22,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 851,
+        "4": 315,
+        "5": 58,
+        "24": 889,
+        "28": 12,
+        "36": 116,
+        "37": 26,
+        "61": 477,
+        "121": 732,
+        "122": 17,
+        "123": 1,
+        "131": 1,
+        "141": 26,
+        "152": 6,
+        "176": 1617,
+        "190": 1,
+        "205": 82,
+        "236": 2
+      }
+    },
+    {
+      "year": 2020,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 24,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 579,
+        "2": 5,
+        "4": 497,
+        "5": 28,
+        "21": 7,
+        "23": 8,
+        "24": 902,
+        "28": 8,
+        "36": 117,
+        "37": 26,
+        "53": 4,
+        "61": 565,
+        "121": 732,
+        "122": 17,
+        "123": 1,
+        "141": 14,
+        "152": 2,
+        "176": 1643,
+        "190": 2,
+        "195": 1,
+        "205": 69,
+        "225": 1,
+        "236": 1
+      }
+    },
+    {
+      "year": 2021,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 23,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 570,
+        "4": 603,
+        "5": 57,
+        "24": 762,
+        "26": 1,
+        "28": 21,
+        "36": 148,
+        "37": 26,
+        "61": 686,
+        "121": 734,
+        "122": 30,
+        "123": 6,
+        "124": 1,
+        "131": 1,
+        "141": 27,
+        "152": 4,
+        "176": 1438,
+        "190": 2,
+        "195": 3,
+        "205": 107,
+        "236": 2
+      }
+    },
+    {
+      "year": 2022,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 23,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 610,
+        "2": 3,
+        "4": 448,
+        "5": 66,
+        "24": 864,
+        "27": 1,
+        "36": 145,
+        "37": 21,
+        "61": 652,
+        "111": 1,
+        "121": 735,
+        "122": 30,
+        "123": 6,
+        "124": 1,
+        "141": 20,
+        "152": 6,
+        "176": 1512,
+        "190": 3,
+        "195": 4,
+        "205": 90,
+        "236": 11
+      }
+    },
+    {
+      "year": 2023,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 24,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 30,
+      "classCenterCountsWithOverlap": {
+        "1": 511,
+        "4": 878,
+        "5": 3,
+        "24": 665,
+        "29": 1,
+        "36": 159,
+        "37": 21,
+        "59": 2,
+        "61": 721,
+        "121": 736,
+        "122": 30,
+        "123": 6,
+        "124": 1,
+        "131": 1,
+        "141": 20,
+        "152": 7,
+        "176": 1357,
+        "190": 2,
+        "195": 6,
+        "205": 20,
+        "225": 7,
+        "236": 75
+      }
+    },
+    {
+      "year": 2024,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 23,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 10,
+      "classCenterCountsWithOverlap": {
+        "1": 1029,
+        "2": 45,
+        "4": 7863,
+        "6": 15,
+        "21": 4,
+        "24": 5849,
+        "27": 2,
+        "28": 4,
+        "29": 57,
+        "36": 1124,
+        "37": 6,
+        "43": 2,
+        "59": 2,
+        "61": 5167,
+        "111": 5,
+        "121": 6749,
+        "122": 33,
+        "123": 48,
+        "131": 91,
+        "141": 14,
+        "143": 11,
+        "152": 12,
+        "176": 16868,
+        "190": 1,
+        "195": 51,
+        "205": 900,
+        "226": 4,
+        "236": 1169
+      }
+    },
+    {
+      "year": 2025,
+      "releaseCoverage": "reported-completeness-unknown",
+      "candidates": 24,
+      "zeroPossibleNearby": 24,
+      "missingCrashCoverage": 0,
+      "completeWindows": 24,
+      "missingOrPartialWindows": 0,
+      "resolutionM": 10,
+      "classCenterCountsWithOverlap": {
+        "1": 6204,
+        "4": 3627,
+        "24": 7712,
+        "27": 14,
+        "36": 853,
+        "42": 13,
+        "59": 60,
+        "61": 3918,
+        "111": 30,
+        "121": 7761,
+        "122": 1119,
+        "123": 163,
+        "131": 403,
+        "152": 41,
+        "176": 13491,
+        "190": 152,
+        "195": 81,
+        "205": 764,
+        "225": 183,
+        "236": 536
+      }
+    },
+    {
+      "year": 2026,
+      "releaseCoverage": "partial",
+      "candidates": 24,
+      "zeroPossibleNearby": 23,
+      "missingCrashCoverage": 0,
+      "completeWindows": 0,
+      "missingOrPartialWindows": 24,
+      "resolutionM": null,
+      "classCenterCountsWithOverlap": null
+    }
+  ]
+}
