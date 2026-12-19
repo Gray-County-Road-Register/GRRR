@@ -34,6 +34,10 @@ on:
       - '.github/workflows/terrain-catalog-check.yml'
   workflow_dispatch:
     inputs:
+      replay_sources:
+        description: 'Explicitly repeat historical public source retrieval'
+        type: boolean
+        default: false
       reacquire_county:
         description: 'Repeat last county CDL acquisition batch (historical evidence already recorded)'
         type: boolean
@@ -68,6 +72,7 @@ jobs:
           python safety-preview/cdl-county-acquire.py --test
           python safety-preview/cdl-county-verify.py --test
   crop-progress-inventory:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -86,6 +91,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   crop-progress-history-audit:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
     needs: crop-progress-inventory
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -128,6 +134,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   crop-progress-pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -149,6 +156,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   cdl-mirror-pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -170,6 +178,7 @@ jobs:
           path: ${{ runner.temp }}/gray-cdl-mirror-pilot.json
           retention-days: 7
   cdl-mirror-history:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -200,12 +209,14 @@ jobs:
           python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2 shapely==2.1.2
       - run: python safety-preview/cdl-county-plan.py --test
       - name: Plan native county raster tiles without downloading pixels
+        if: github.event_name == 'workflow_dispatch' && (inputs.replay_sources || inputs.reacquire_county)
         env:
           PROJ_NETWORK: 'OFF'
         run: |
           python safety-preview/cdl-county-plan.py --plan "$RUNNER_TEMP/cdl-mask-grid" > "$RUNNER_TEMP/gray-cdl-plan.json"
           python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-cdl-plan.json")); [p.pop("tiles") for p in d["plans"].values()]; print(json.dumps(d,indent=2))'
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && (inputs.replay_sources || inputs.reacquire_county)
         with:
           name: gray-cdl-plan
           path: ${{ runner.temp }}/gray-cdl-plan.json
@@ -289,10 +300,13 @@ jobs:
           node-version: '22'
       - run: node --test safety-preview/terrain-catalog.test.mjs safety-preview/county-terrain-inventory.test.mjs
       - name: Query public terrain product catalog (metadata only)
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         run: node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/gray-terrain-candidates.json"
       - name: Summarize candidate inventory
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         run: node -e 'const m=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/gray-terrain-candidates.json")); console.log("County bounds:",JSON.stringify(m.countyBoundary.bounds),"Boundary SHA256:",m.countyBoundary.sha256,"Catalog candidates:",m.total,"Rectangle screen:",JSON.stringify(m.coverageScreen),"Raster coverage verified:",m.coverageVerified); console.log("Metadata URLs:",m.products.filter(p=>p.metadataURL).length)'
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         with:
           name: gray-terrain-candidates
           path: ${{ runner.temp }}/gray-terrain-candidates.json
@@ -315,26 +329,31 @@ jobs:
           python safety-preview/spatial-reference.py --test
           python safety-preview/spatial-reference.py --diagnostic > "$RUNNER_TEMP/gray-spatial-reference.json"
           cat "$RUNNER_TEMP/gray-spatial-reference.json"
+      - name: Test NADCON staging without retrieval
+        run: python safety-preview/stage-nadcon.py --test
       - name: Stage four bounded NADCON5 grids and rerun operation inventory offline
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         env:
           PROJ_NETWORK: 'OFF'
           PROJ_DATA: ${{ runner.temp }}/gray-nadcon
         run: |
-          python safety-preview/stage-nadcon.py --test
           python safety-preview/stage-nadcon.py "$PROJ_DATA" > "$RUNNER_TEMP/gray-nadcon-manifest.json"
           cat "$RUNNER_TEMP/gray-nadcon-manifest.json"
           python -c 'import os,sys,runpy; from pyproj import datadir; datadir.append_data_dir(os.environ["PROJ_DATA"]); sys.argv=["spatial-reference.py","--diagnostic"]; runpy.run_path("safety-preview/spatial-reference.py",run_name="__main__")' > "$RUNNER_TEMP/gray-spatial-reference-staged.json"
           cat "$RUNNER_TEMP/gray-spatial-reference-staged.json"
           python -c 'import os,sys,runpy; from pyproj import datadir; datadir.append_data_dir(os.environ["PROJ_DATA"]); sys.argv=["spatial-reference.py","--test"]; runpy.run_path("safety-preview/spatial-reference.py",run_name="__main__")'
       - name: Acquire and validate a single public DEM pilot
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         run: |
           python safety-preview/terrain-pilot.py "$RUNNER_TEMP/gray-terrain-candidates.json" "$RUNNER_TEMP/gray-terrain-pilot" > "$RUNNER_TEMP/gray-terrain-pilot-report.json"
           cat "$RUNNER_TEMP/gray-terrain-pilot-report.json"
       - name: Extract raw DEM profile on synthetic pilot geometry
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         run: |
           python safety-preview/terrain-profile.py --pilot "$RUNNER_TEMP/gray-terrain-pilot/pilot.tif" > "$RUNNER_TEMP/gray-terrain-profile-report.json"
           cat "$RUNNER_TEMP/gray-terrain-profile-report.json"
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         with:
           name: gray-terrain-pilot-evidence
           path: |
