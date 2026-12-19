@@ -4,6 +4,12 @@ on:
     paths:
       - 'safety-preview/adjacent-gap-*'
       - '.github/workflows/adjacent-gap-profiles.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -31,10 +37,10 @@ jobs:
           python safety-preview/terrain-profile.py --test
           python safety-preview/pinned-road-gap-diagnostic.py --test
       - name: Sample ten unresolved parts and compare reverse replay
-        if: github.event.pull_request.head.ref == 'feature/adjacent-gap-profiles' && github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: python safety-preview/adjacent-gap-profiles.py "$RUNNER_TEMP/tiles" "$RUNNER_TEMP/gaps"
       - uses: actions/upload-artifact@v4
-        if: success() && github.event.pull_request.head.ref == 'feature/adjacent-gap-profiles' && github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: adjacent-gap-profiles
           path: ${{ runner.temp }}/gaps/
