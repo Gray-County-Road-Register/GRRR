@@ -290,3 +290,28 @@ test("a moderator photo that expands during re-encoding gets one reservation for
  assert.equal(f.calls[1].args.p_bytes,5);
  assert.equal(f.calls[1].args.p_sha,createHash("sha256").update(f.uploads[0].options.body).digest("hex"));
 });
+
+test("one explicit linked decision checks both versions, actor and exact image in one RPC",async()=>{
+ const update={action:"approve_update",id,version,status:"pending",target_id:next,
+  target_version:photoId,photo_id:photoId,reviewed:true,fields};
+ const f=fixture({rpc:{grrr_approve_update:{status:"approved",object_key:objectKey}}});
+ for(const patch of [{status:"published"},{target_id:id},{target_version:"bad"},{reviewed:false},
+    {photo_id:undefined},{photo_id:"bad"},{p_actor:actor},{fields:{...fields,flags:[]}},
+    {fields:{...fields,observed_on:"bad"}},{photo:btoa("bytes")}]){
+  assert.equal((await f.send({...update,...patch})).code,400);
+ }
+ assert.equal(f.calls.length,0);
+ assert.deepEqual(await f.send(update),{code:200,data:{status:"approved"}});
+ assert.deepEqual(f.calls,[{name:"grrr_approve_update",args:{p_actor:actor,p_id:id,p_version:version,
+  p_target_id:next,p_target_version:photoId,p_photo:photoId,p_reviewed:true,p_fields:fields}}]);
+ assert.equal(f.uploads.length,0);
+ assert.equal((await f.send({...update,photo_id:null})).code,200);
+ assert.equal(f.calls[1].args.p_photo,null);
+ for(const [error,status] of [["forbidden",403],["stale",409],["busy",409],["invalid",400]]){
+  const stale=fixture({rpc:{grrr_approve_update:{error}}});
+  assert.equal((await stale.send(update)).code,status);
+  assert.equal(stale.calls.length,1);
+ }
+ const denied=fixture({auth:401});
+ assert.equal((await denied.send(update)).code,401);assert.equal(denied.calls.length,0);
+});

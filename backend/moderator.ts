@@ -51,6 +51,27 @@ function rpcError(result:unknown):Response|null{
  }
 }
 
+// Accept only the versioned public result shown in the update card. The
+// transaction rechecks the stored proposal, target and private photo together.
+async function approveUpdate(body:Fields,target:Fields,rpc:Rpc){
+ if(!only(body,["action","id","status","version","target_id","target_version","photo_id","reviewed","fields"])||
+    body.status!=="pending"||body.reviewed!==true||!isId(body.target_id)||!isId(body.target_version)||
+    body.target_id.toLowerCase()===String(body.id).toLowerCase()||
+    (body.photo_id!==null&&!isId(body.photo_id)))return invalid();
+ const fields=body.fields;
+ if(!isObject(fields)||!only(fields,editable)||!editable.every(key=>typeof fields[key]==="string"))return invalid();
+ const checked=validate({...fields,attested:true,challenge:"moderator"},chicagoDay.format(new Date()));
+ if(checked.error||!checked.record)return reply(400,{error:checked.error||"invalid_fields"});
+ const result=await rpc("grrr_approve_update",{
+  p_actor:target.p_actor,p_id:target.p_id,p_version:target.p_version,
+  p_target_id:body.target_id,p_target_version:body.target_version,
+  p_photo:body.photo_id,p_reviewed:true,p_fields:fields
+ });
+ const error=rpcError(result);
+ if(error)return error;
+ return isObject(result)&&result.status==="approved"?reply(200,{status:"approved"}):unavailable();
+}
+
 async function save(body:Fields,target:Fields,rpc:Rpc){
  const {mode,reason,reviewed,fields}=body;
  const keys=["action","id","version","status","mode","reason","reviewed"];
@@ -174,9 +195,10 @@ Deno.serve(async(req:Request)=>{
    if(!isObject(data)||!Array.isArray(data.records)||(data.next!==null&&!isId(data.next)))return unavailable();
    return reply(200,{records:data.records,next:data.next});
   }
-  if(body.action==="save"||body.action==="attach"){
+  if(body.action==="save"||body.action==="attach"||body.action==="approve_update"){
    if(!isId(body.id)||!isId(body.version)||(body.status!=="pending"&&body.status!=="published"))return invalid();
    const target={p_actor:user.id,p_id:body.id,p_status:body.status,p_version:body.version};
+   if(body.action==="approve_update")return await approveUpdate(body,target,rpc);
    if(body.action==="save")return await save(body,target,rpc);
    return await attach(body,target,rpc,base,serviceHeaders);
   }

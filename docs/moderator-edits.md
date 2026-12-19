@@ -8,6 +8,12 @@ Open a public observation from the map, the observation list, or a road's histor
 
 Open the [moderator console](https://gray-county-road-register.github.io/GRRR/moderator.html). Only enabled GRRR moderators can review or save changes.
 
+**Remember me on this device** is optional. On a trusted device, it keeps a rotating sign-in token in that browser for up to 30 days. GRRR checks moderator access again before showing the queue. Sign out to forget the session. The console saves no password, report text or photos for this feature.
+
+**Approve update** is available directly in Pending and Photos for linked requests. Check the displayed result and any photo for identifying details. One tap applies the update and publishes the previewed photo together. It records your decision in the private history. There is no second prompt. Photo-only and duplicate requests keep the existing public details. Other updates use the displayed proposal. A saved moderator draft takes precedence. To change the result, open **Review report** and edit it manually.
+
+If the photo cannot be shown, refresh the queue. If another photo is waiting on the published report, review that image first. A changed report or photo requires a fresh review. An unlinked photo on a new pending report still requires publishing the report first.
+
 Routine new observations can appear as **Auto-reviewed · reported** with an approximate map pin. The label describes checks on wording and location. The road condition still comes from a community report. Open **Published** to check the first and sixth automatic posts each UTC day. Look for **Selected for a spot check**. Check **Photos** even when **Pending** is empty.
 
 See [Automatic review](automatic-review.md) for the rules and the procedure to pause it.

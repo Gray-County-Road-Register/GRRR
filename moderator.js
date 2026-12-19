@@ -1,3 +1,5 @@
+import {updateBase,updateDecision} from "./update-review.mjs?v=1";
+import {createModeratorSession} from "./moderator-session.mjs?v=1";
 import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
 import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219resize";
@@ -16,6 +18,7 @@ const hasDraft=r=>r.status==="pending"&&(r.has_draft??Boolean(r.edited_at));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const endpoint="/functions/v1/grrr-moderator",photos="/functions/v1/grrr-photos";
 const urls=new Set();
+const submittedUpdates=new WeakSet();
 let token=null,generation=0,busy=false,tab="pending",next=null,current=null;
 let briefing=null,roads=null,loadingRoads=null,attachment=null,preview=null,attachmentName="";
 const fieldIds=["position","description","observed_on","category","activity","condition","severity"];
@@ -28,14 +31,40 @@ const messages={
  busy:"Another upload is in progress. Refresh in a moment.",capacity:"The upload limit has been reached."
 };
 
-async function request(path,body,access=token){
+let storageWarning=false;
+async function authenticate(grant,credentials){
+ const res=await fetch(window.GRRR_CONFIG.url+"/auth/v1/token?grant_type="+grant,{
+  method:"POST",headers:{apikey:window.GRRR_CONFIG.publishableKey,"Content-Type":"application/json"},
+  body:JSON.stringify(credentials),cache:"no-store",signal:AbortSignal.timeout(20000),redirect:"error"
+ });
+ if(!res.ok){
+  const message=grant==="password"&&res.status===400?"Check your email and password.":"Couldn’t verify your session. Try again.";
+  throw Object.assign(Error(message),{status:res.status});
+ }
+ return res.json();
+}
+const loginSession=createModeratorSession({
+ refresh:refresh_token=>authenticate("refresh_token",{refresh_token}),
+ onStorageError:()=>{
+  storageWarning=true;
+  say("session-note","This browser couldn’t remember your sign-in. You can still use this tab.");
+ },
+ onRevoked:()=>{clear(false);say("status","Your session ended. Sign in again.");}
+});
+
+async function request(path,body,access){
  const id=generation;
+ if(access===undefined){
+  access=await loginSession.access();
+  if(id!==generation)throw Error("Signed out.");
+  token=access;
+ }
  const res=await fetch(window.GRRR_CONFIG.url+path,{
   method:"POST",headers:{apikey:window.GRRR_CONFIG.publishableKey,"Content-Type":"application/json",...(access?{Authorization:"Bearer "+access}:{})},
   body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(body.action==="attach"?55000:20000)
  });
  if(id!==generation)throw Error("Signed out.");
- if(path==="/auth/v1/logout")return;
+ if(path.startsWith("/auth/v1/logout"))return;
  if(!res.ok){
   const {error}=await res.json().catch(()=>({}));
   if(res.status===401||res.status===403){
@@ -43,10 +72,10 @@ async function request(path,body,access=token){
    throw Error(res.status===401?"Sign in again. Your login is invalid or expired.":"Account is not authorized.");
   }
   if(res.status===409&&current&&["save","attach"].includes(body.action)&&error!=="busy"){
-   current.stale=true;
+   current.stale=true;$("update-preview").replaceChildren();
    say("editor-status","This report changed. Refresh before making more changes.");
   }
-  if(error==="busy"&&body.mode==="merge")throw Error("Resolve the pending photo on the published report before merging.");
+  if(error==="busy"&&(body.mode==="merge"||body.action==="approve_update"))throw Error("Resolve the pending photo on the published report before merging.");
   if(Object.hasOwn(messages,error))throw Error(messages[error]);
   if(res.status===409)throw Error("This report changed. Refresh to review the latest version before trying again.");
   throw Error("Request failed ("+res.status+"). Refresh to check the latest status.");
@@ -100,6 +129,8 @@ function publicPreview(id){
 }
 function closeEditor(){
  current=null;resetAttachment();
+ releasePreview($("update-preview"));$("update-preview").replaceChildren();$("update-preview").hidden=true;
+ say("decision-help","");
  releasePreview($("current-photo"));$("current-photo").replaceChildren();
  $("county-brief").hidden=false;
  $("target-search").value="";
@@ -115,8 +146,10 @@ function clearPhotos(){
  for(const url of urls)URL.revokeObjectURL(url);
  urls.clear();$("photo-queue").replaceChildren();say("photo-status","");
 }
-function clear(){
+function clear(forget=true){
  generation++;token=null;next=null;
+ if(forget)loginSession.clear();else loginSession.suspend();
+ $("remember").checked=false;$("email").value="";say("session-note","");
  briefing?.reset();briefing=null;$("county-brief").replaceChildren();
  clearPhotos();closeEditor();
  $("password").value="";$("queue").replaceChildren();$("console").hidden=true;$("signin").hidden=false;
@@ -140,7 +173,7 @@ function unsaved(){
 }
 function canLeave(){return !unsaved()||confirm("Discard unsaved changes? This won’t undo completed photo uploads.");}
 window.addEventListener("beforeunload",e=>{if(unsaved()){e.preventDefault();e.returnValue="";}});
-window.addEventListener("pagehide",()=>{clear();say("status","Sign in with your authorized account.");});
+window.addEventListener("pagehide",()=>{clear(false);say("status","Sign in with your authorized account.");});
 
 // Use the public road geometry only for section labels and selection.
 function loadRoads(){
@@ -228,6 +261,90 @@ function analysisHint(row,editor=false){
  }
  return hints.join(" ");
 }
+// Resolve by full IDs, including older requests beyond the first page.
+async function pendingForPhotos(records){
+ const ids=new Set(records.filter(r=>r.parent_status==="pending").map(r=>r.submission_id));
+ const rows=new Map(),seen=new Set();
+ let before;
+ while(ids.size){
+  const page=await request(endpoint,{action:"records",status:"pending",...(before?{before}:{})});
+  if(!Array.isArray(page.records))throw Error("Couldn’t load pending reports.");
+  for(const row of page.records){
+   if(ids.delete(row.id)&&row.status==="pending")rows.set(row.id,row);
+  }
+  before=page.next;
+  if(!before||seen.has(before))break;
+  seen.add(before);
+ }
+ return rows;
+}
+function summary(row){
+ return [roadName(row),row.position,row.observed_on,cap(row.category),row.activity,
+   "Condition "+row.condition,"Severity "+row.severity,row.description].filter(Boolean).join(" · ");
+}
+function updatePanel(row,photo,editor=false){
+ const box=el("section"),feedback=el("p");
+ box.className="update-action";box.dataset.updateId=row.id;feedback.setAttribute("role","status");
+ const {source,body,error}=updateDecision(row,photo);
+ if(error){feedback.textContent=error;box.append(feedback);return box;}
+ const target=row.target,keep=source===target;
+ box.append(el("strong","Published observation · "+ref(target.id)),el("p",summary(target)));
+ if(!keep)box.append(el("strong",hasDraft(row)?"Saved changes to publish":"Update to publish"),el("p",summary(source)));
+ if(keep&&row.description&&row.description!=="Additional photo of the reported condition."){
+  box.append(el("p","Private suggestion · "+row.description));
+ }
+ if(photo&&target.has_approved_photo)box.append(publicPreview(target.id));
+ const effect=keep?"Keep the published details.":"Replace the published details with the update shown above.";
+ box.append(el("p",effect+(photo?(target.has_approved_photo?" Replace the public photo.":" Publish this photo on that report."):"")));
+ const approve=button("Approve update","approve-update",async()=>{
+  if(busy||!token||!box.isConnected||approve.hidden||submittedUpdates.has(row))return;
+  if(editor&&(!current||current.row!==row||current.stale||changed()||attachment||$("reason").value.trim()))return;
+  if(!editor&&!canLeave())return;
+  // Disable the action for this snapshot even if its response is lost.
+  submittedUpdates.add(row);
+  if(current?.row===row)current.stale=true;
+  for(const panel of document.querySelectorAll(".update-action")){
+   if(panel.dataset.updateId!==row.id)continue;
+   const action=panel.querySelector(".approve-update");
+   if(action)action.hidden=true;
+   panel.querySelector("[role=status]").textContent="Refresh to check this update before trying again.";
+  }
+  feedback.textContent="Approving update…";
+  const queueTab=tab;
+  await run(async()=>{
+   const result=await request(endpoint,body);
+   if(result.status!=="approved")throw Error("Approval unconfirmed. Refresh before retrying.");
+   briefing?.invalidate?.();
+   const message=photo?"Update approved. Photo published on the original report.":"Update approved on the original report.";
+   closeEditor();clearPhotos();$("queue").replaceChildren();$("load-more").hidden=true;
+   say("status",message);reveal("status");
+   try{await load(queueTab,false,message);}
+   catch(e){if(token)say("status",message+" Refresh to reload the queue.");else throw e;}
+  });
+  if(box.isConnected)feedback.textContent="Refresh to check the current update before trying again.";
+ });
+ if(photo){
+  approve.hidden=true;
+  const img=el("img");
+  img.hidden=true;img.alt="Photo submitted for this update";
+  box.append(img);
+  feedback.textContent="Loading the photo for review…";
+  request(photos,{action:"view",id:photo.id}).then(async blob=>{
+   if(!box.isConnected)return;
+   if(blob.type!=="image/jpeg"||blob.size<1||blob.size>512000)throw Error();
+   const url=URL.createObjectURL(blob);urls.add(url);img.src=url;
+   try{await img.decode();}
+   catch(e){URL.revokeObjectURL(url);urls.delete(url);throw e;}
+   if(!box.isConnected)return;
+   if(submittedUpdates.has(row))return;
+   img.hidden=false;feedback.textContent="Check the location and look for faces, plates and identifying details.";
+   approve.hidden=false;
+  }).catch(()=>{if(box.isConnected)feedback.textContent="Couldn’t show the photo. Refresh to try again.";});
+ }
+ box.append(feedback,approve);
+ return box;
+}
+
 function recordCard(r){
  const card=el("article"),info=el("div"),meta=el("p"),description=el("p",r.description);
  card.className="record";meta.className="metadata";description.className="excerpt";
@@ -246,6 +363,7 @@ function recordCard(r){
  }
  info.append(description);
  card.append(info,button(r.status==="published"?"Edit report":"Review report","edit-record",()=>{openEditor(r);if(current)current.card=card;}));
+ if(r.status==="pending"&&r.update_for)card.append(updatePanel(r,r.previewPhoto));
  if(r.status==="published"){
   const post=button("Facebook post","secondary gcw-button",()=>{
    if(!busy&&token&&tab==="published"&&card.isConnected)facebook.open(card,post,window.GRRR_CONFIG,r.id,roads);
@@ -265,10 +383,20 @@ async function load(name=tab,more=false,message=""){
  if(name==="photos"){
   const data=await request(photos,{action:"queue"});
   if(!Array.isArray(data.records))throw Error("Could not load photographs.");
-  showTab(name);renderPhotos(data.records);say("status",message);return;
+  const pending=await pendingForPhotos(data.records);
+  showTab(name);renderPhotos(data.records,pending);say("status",message);return;
  }
  const data=await request(endpoint,{action:"records",status:name,...(more?{before:next}:{})});
  if(!Array.isArray(data.records))throw Error("Could not load observations.");
+ if(name==="pending"&&data.records.some(r=>r.update_for&&r.has_pending_photo)){
+  try{
+   const queue=await request(photos,{action:"queue"});
+   for(const row of data.records)row.previewPhoto=queue.records.find(p=>p.submission_id===row.id&&p.kind==="compressed");
+  }catch(e){
+   if(!token)throw e;
+   // Keep text review available if the private photo service is unavailable.
+  }
+ }
  if(!more)showTab(name);
  say("list-heading",cap(name)+" observations");
  const q=$("queue");
@@ -290,36 +418,57 @@ function navigate(name){
 for(const name of ["pending","published","photos"])$(name+"-tab").addEventListener("click",()=>navigate(name));
 $("refresh").addEventListener("click",()=>navigate(tab));
 $("load-more").addEventListener("click",()=>run(()=>load(tab,true)));
-$("login").addEventListener("submit",e=>{
- e.preventDefault();
- run(async()=>{
-  const password=$("password").value;$("password").value="";
-  const data=await request("/auth/v1/token?grant_type=password",{email:$("email").value.trim(),password},null);
-  if(!data.access_token)throw Error("Authentication failed.");
-  token=data.access_token;
-  try{
-   const list=load("pending");
-   await Promise.all([list,loadRoads()]);
-   if(roads){
-    for(const title of $("queue").querySelectorAll("h3[data-road]")){
-     const road=roads.get(title.dataset.road);
-     if(road)title.textContent=road.display;
-    }
+async function enterConsole(restore){
+ const id=generation,remember=$("remember").checked;
+ storageWarning=false;
+ say("session-note","");
+ say("status",restore?"Restoring your sign-in…":"Signing in…");
+ try{
+  if(restore){
+   const access=await loginSession.restore();
+   if(id!==generation)return;
+   if(!access){say("status","Sign in with your authorized account.");return;}
+   token=access;
+  }else{
+   const password=$("password").value;$("password").value="";
+   const data=await authenticate("password",{email:$("email").value.trim(),password});
+   if(id!==generation)return;
+   token=await loginSession.start(data,remember);
+  }
+  // Refreshing an Auth session alone never grants access to moderator data.
+  // Load the role-checked queue before making the console visible.
+  await Promise.all([load("pending"),loadRoads()]);
+  if(!token||id!==generation)return;
+  if(roads){
+   for(const title of $("queue").querySelectorAll("h3[data-road]")){
+    const road=roads.get(title.dataset.road);
+    if(road)title.textContent=road.display;
    }
-   if(!token)return;
-   $("signin").hidden=true;$("console").hidden=false;
-   const session=generation;
-   import("./county-brief.mjs?v=1").then(({mountCountyBrief})=>{
-    if(token&&session===generation)briefing=mountCountyBrief($("county-brief"),window.GRRR_CONFIG);
-   }).catch(()=>{if(token&&session===generation)say("county-brief","County brief unavailable. Refresh to retry.");});
-  }catch(e){clear();throw e;}
- });
+  }
+  $("signin").hidden=true;$("console").hidden=false;
+  $("email").value="";$("remember").checked=false;
+  if(!storageWarning&&loginSession.hasSaved())say("session-note","Remembered on this device. Sign out to forget this login.");
+  import("./county-brief.mjs?v=1").then(({mountCountyBrief})=>{
+   if(token&&id===generation)briefing=mountCountyBrief($("county-brief"),window.GRRR_CONFIG);
+  }).catch(()=>{if(token&&id===generation)say("county-brief","County brief unavailable. Refresh to retry.");});
+ }catch(e){
+  if(id===generation)clear(!restore);
+  if(restore&&loginSession.hasSaved())throw Error("Couldn’t restore your sign-in. Reload to try again or sign in below.");
+  throw e;
+ }
+}
+$("login").addEventListener("submit",e=>{
+ e.preventDefault();run(()=>enterConsole(false));
 });
 $("logout").addEventListener("click",()=>{
  if(busy||!canLeave())return;
- const old=token;clear();say("status","Signed out locally.");
- if(old)request("/auth/v1/logout",{},old).catch(()=>{});
+ const old=token;clear();say("status","Signed out on this device.");
+ if(old)request("/auth/v1/logout?scope=local",{},old).catch(()=>{});
 });
+function resumeSession(){
+ if(!token&&!busy&&loginSession.hasSaved())run(()=>enterConsole(true));
+}
+window.addEventListener("pageshow",e=>{if(e.persisted)resumeSession();});
 
 function options(id,values,selected){
  const select=$(id);
@@ -328,6 +477,17 @@ function options(id,values,selected){
 }
 function updateApproval(){
  const ready=!current.stale&&$("reviewed").checked&&!attachment&&Boolean($("position").value.trim());
+ const edited=changed()||Boolean(attachment)||Boolean($("reason").value.trim());
+ $("update-preview").hidden=!current.row.update_for||edited;
+ const needed=[];
+ if(current.stale)needed.push("Refresh to load the latest version.");
+ else if(attachment)needed.push("Finish the upload or clear the selected photo.");
+ else{
+  if(current.target&&!$("reason").value.trim())needed.push("Enter a private reason for a manual merge.");
+  if(!$("reviewed").checked)needed.push("Check the review box for manual changes.");
+  if(!$("position").value.trim())needed.push("Enter a position.");
+ }
+ say("decision-help",needed.join(" "));
  $("publish").disabled=!ready;
  $("correct").disabled=!ready||!changed()||!$("reason").value.trim();
  $("merge").disabled=!ready||!current.target||!$("reason").value.trim();
@@ -437,7 +597,7 @@ function mergePanel(){
  $("save-draft").hidden=!pending||!!target&&!linked;
  $("reject").hidden=!pending||!!target&&!linked;
  $("correct").hidden=pending;
- say("note-label",merging?(linked?"Reason for merge or rejection (private)":"Reason for merge (required, private)"):pending?"Internal note (required to reject)":"Reason for correction (required, private)");
+ say("note-label",merging?(linked?"Private reason for manual merge or rejection (required)":"Reason for merge (required, private)"):pending?"Internal note (required to reject)":"Reason for correction (required, private)");
  if(!merging)return;
  details("existing-details",target);details("submitted-details",row);
  $("use-target").hidden=!target;
@@ -469,11 +629,14 @@ $("cancel-merge").addEventListener("click",()=>{
 });
 function openEditor(row){
  if(busy||!token)return;
+ if(submittedUpdates.has(row)){
+  say("status","Refresh to check the latest update before reviewing it again.");reveal("status");return;
+ }
+ if(tab==="photos")$("photos").hidden=true;
  facebook.reset();
  const pending=row.status==="pending";
  const target=pending&&row.update_for&&row.target?.id===row.update_for?row.target:null;
- const photoOnly=row.has_pending_photo&&row.description==="Additional photo of the reported condition.";
- const base=target&&!hasDraft(row)&&(photoOnly||["photo","duplicate"].includes(row.update_kind))?target:row;
+ const base=target?updateBase(row):row;
  current={row,target,candidates:[],segment:base.segment_id,baseline:base,stale:false};
  $("reports").hidden=true;$("editor").hidden=false;$("county-brief").hidden=true;
  say("status","");say("editor-heading",pending?"Review pending observation":"Edit published observation");
@@ -483,12 +646,15 @@ function openEditor(row){
  $("target-picker").hidden=true;$("choose-target").setAttribute("aria-expanded","false");
  say("choose-target",pickerLabel(row));
  $("observed_on").max=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ if(row.update_for)$("update-preview").replaceChildren(updatePanel(row,row.previewPhoto,true));
  mergePanel();fillFields(base);photoState();
  $("editor-heading").focus();
 }
 $("back").addEventListener("click",()=>{
  if(busy||!canLeave())return;
- closeEditor();$("list-heading").focus();
+ closeEditor();
+ if(tab==="photos"){$("photos").hidden=false;$("photos-tab").focus();}
+ else $("list-heading").focus();
 });
 async function save(mode){
  if(!current||busy||current.stale)return;
@@ -592,11 +758,13 @@ function uploadAttachment(approveNow){
  },"upload-status");
 }
 
-function renderPhotos(records){
+function renderPhotos(records,pending){
  const list=$("photo-queue");
  if(!records.length)list.append(el("p","No pending photographs."));
  for(const r of records){
   const card=el("article"),img=el("img"),reason=el("textarea"),label=el("label","Internal review reason");
+  const parent=pending.get(r.submission_id);
+  const linked=parent?.update_for&&r.kind==="compressed";
   let seen=false,url=null;
   img.hidden=true;img.alt="Private evidence preview";
   reason.rows=2;reason.maxLength=300;label.append(reason);
@@ -637,8 +805,30 @@ function renderPhotos(records){
   if(r.has_approved_photo&&r.parent_status==="published"&&r.kind==="compressed"){
    card.append(el("p","Approving the replacement will keep the previous image in private history."),el("strong","Current public photo"),publicPreview(r.submission_id),el("strong","Pending replacement"));
   }
-  if(r.parent_status!=="published")card.append(el("p","Publish or merge the observation before approving the photo."));
-  card.append(view,img,label,preserveLabel,actions);list.append(card);
+  if(linked){
+   parent.previewPhoto=r;
+   card.append(updatePanel(parent,r));
+   const review=button("Review report","secondary edit-record",()=>{
+    if(busy||!canLeave())return;
+    openEditor(parent);
+   });
+   card.append(review);
+  }else{
+   card.append(view,img);
+   if(r.parent_status!=="published"){
+    card.append(el("p",parent?"Publish the report first, then review this photo.":"Refresh to check the pending report."));
+    if(parent)card.append(button("Review report","edit-record",()=>{
+     if(busy||!canLeave())return;
+     openEditor(parent);
+    }));
+   }
+  }
+  if(r.parent_status!=="published")approve.remove();
+  label.firstChild.textContent=linked?"Private reason for rejecting the photo":"Internal review reason (required)";
+  if(linked){
+   const reject=el("details");reject.append(el("summary","Reject photo instead"),label,actions);card.append(reject);
+  }else card.append(label,preserveLabel,actions);
+  list.append(card);
  }
 }
 $("purge-expired").addEventListener("click",()=>{
@@ -648,3 +838,5 @@ $("purge-expired").addEventListener("click",()=>{
   await load("photos",false,result.deleted+" expired files deleted. "+result.failed+" need a retry.");
  },"photo-status");
 });
+
+resumeSession();
