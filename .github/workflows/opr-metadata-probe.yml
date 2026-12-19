@@ -1,0 +1,142 @@
+name: Original resolution DEM metadata probe
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/opr-metadata-probe.yml'
+permissions:
+  contents: read
+jobs:
+  opr-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect bounded public USGS cloud listing (no raster access)
+        env:
+          OUTPUT: ${{ runner.temp }}/gray-opr-metadata
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import urllib.parse
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+
+          HOST = 'https://prd-tnm.s3.amazonaws.com'
+          PROJECT = 'StagedProducts/Elevation/OPR/Projects/KS_StatewideFordGray_2018_A18/'
+          UNIT = PROJECT + 'KS_StatewideFordGray_1_2018/'
+          CAP = 4 * 1024 * 1024
+          NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect())
+
+          def read(url, cap):
+              with opener.open(url, timeout=20) as response:
+                  if response.status != 200:
+                      raise ValueError('unexpected HTTP status')
+                  if response.headers.get('Content-Length') is not None:
+                      if int(response.headers['Content-Length']) > cap:
+                          raise ValueError('declared length exceeds cap')
+                  body = response.read(cap + 1)
+                  if len(body) > cap:
+                      raise ValueError('response exceeds cap')
+                  return body
+
+          def parse_listing(body, prefix):
+              if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper():
+                  raise ValueError('unexpected XML declaration')
+              root = ET.fromstring(body)
+              if root.tag != NS + 'ListBucketResult' or root.findtext(NS+'Prefix') != prefix:
+                  raise ValueError('not the requested listing')
+              truncated = root.findtext(NS+'IsTruncated')
+              if truncated not in ('true', 'false'):
+                  raise ValueError('missing truncation status')
+              rows = []
+              for item in root.findall(NS+'Contents'):
+                  key = item.findtext(NS+'Key')
+                  size = int(item.findtext(NS+'Size'))
+                  if not key or not key.startswith(prefix) or size < 0:
+                      raise ValueError('unexpected object')
+                  rows.append({'key': key, 'size': size})
+              prefixes = [x.findtext(NS+'Prefix') for x in root.findall(NS+'CommonPrefixes')]
+              if any(not x or not x.startswith(prefix) or x == prefix for x in prefixes):
+                  raise ValueError('unexpected child prefix')
+              if len({x['key'] for x in rows}) != len(rows) or len(set(prefixes)) != len(prefixes):
+                  raise ValueError('duplicate listing entry')
+              if len(rows) + len(prefixes) > 100:
+                  raise ValueError('listing exceeds requested count')
+              return {'objects': rows, 'childPrefixes': prefixes, 'truncated': truncated == 'true'}
+
+          fixture = b'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Prefix>test/</Prefix><IsTruncated>true</IsTruncated><Contents><Key>test/a.vrt</Key><Size>9</Size></Contents></ListBucketResult>'
+          assert parse_listing(fixture, 'test/') == {'objects': [{'key': 'test/a.vrt', 'size': 9}], 'childPrefixes': [], 'truncated': True}
+          for bad in (fixture.replace(b'test/a.vrt', b'other/a.vrt'), fixture.replace(b'true', b'unknown'), b'<!DOCTYPE bad>' + fixture):
+              try:
+                  parse_listing(bad, 'test/')
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('malformed listing accepted')
+          print('4 listing fixtures passed')
+
+          output = pathlib.Path(os.environ['OUTPUT'])
+          output.mkdir()
+          manifest = {'retrievedAtUTC': datetime.now(timezone.utc).isoformat(),
+                      'sourceGuidance': 'https://www.usgs.gov/the-national-map-data-delivery/gis-data-download',
+                      'prefixesAreHypotheses': True, 'coverageVerified': False,
+                      'rasterDownloaded': False, 'datumVerified': False, 'listings': [], 'metadata': []}
+          def save(name, body):
+              (output / name).write_bytes(body)
+              return {'file': name, 'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest()}
+
+          for label, prefix in [('project', PROJECT), ('unit', UNIT)]:
+              url = HOST + '/?' + urllib.parse.urlencode({'list-type': '2', 'prefix': prefix, 'delimiter': '/', 'max-keys': 100})
+              record = {'url': url, 'prefix': prefix}
+              try:
+                  body = read(url, CAP)
+                  record.update(save(label + '-listing.xml', body))
+                  record.update(parse_listing(body, prefix))
+                  record['status'] = 'listing-retrieved'
+              except (OSError, ValueError, ET.ParseError) as error:
+                  record.update(status='unavailable-or-invalid', error=str(error))
+              manifest['listings'].append(record)
+
+          unit = manifest['listings'][1]
+          candidates = [x for x in unit.get('objects', []) if x['key'].lower().endswith('.vrt') and 0 < x['size'] <= CAP]
+          if len(candidates) == 1:
+              row = candidates[0]
+              url = HOST + '/' + urllib.parse.quote(row['key'], safe='/')
+              record = {'url': url, 'listedBytes': row['size']}
+              try:
+                  body = read(url, CAP)
+                  if len(body) != row['size']:
+                      raise ValueError('object length changed')
+                  if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper():
+                      raise ValueError('unexpected VRT XML declaration')
+                  root = ET.fromstring(body)
+                  if root.tag != 'VRTDataset':
+                      raise ValueError('not VRT metadata')
+                  record.update(save('candidate.vrt', body))
+                  record.update(status='metadata-only', sourceReferences=len(root.findall('.//SourceFilename')))
+              except (OSError, ValueError, ET.ParseError) as error:
+                  record.update(status='unavailable-or-invalid', error=str(error))
+              manifest['metadata'].append(record)
+
+          (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          print(json.dumps(manifest, indent=2))
+          # A successful HTTP listing is not evidence of complete or local coverage.
+          if unit.get('status') != 'listing-retrieved' or not (unit.get('objects') or unit.get('childPrefixes')):
+              raise SystemExit('work-unit cloud listing not established; inspect manifest')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gray-opr-metadata
+          path: ${{ runner.temp }}/gray-opr-metadata/
+          retention-days: 7
+          if-no-files-found: error

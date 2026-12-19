@@ -1,0 +1,29 @@
+name: Crop sequence county check
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/csb-county.py'
+      - '.github/workflows/csb-county-check.yml'
+permissions:
+  contents: read
+jobs:
+  csb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python safety-preview/csb-county.py --test
+      - name: Query USDA public CSB layer, native geometry
+        run: |
+          python safety-preview/csb-county.py "$RUNNER_TEMP/gray-csb" > "$RUNNER_TEMP/gray-csb-report.json"
+          cat "$RUNNER_TEMP/gray-csb-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-csb-source-evidence
+          path: |
+            ${{ runner.temp }}/gray-csb/
+            ${{ runner.temp }}/gray-csb-report.json
+          retention-days: 7

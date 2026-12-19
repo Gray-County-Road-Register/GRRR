@@ -1,0 +1,375 @@
+{
+  "status": "pinned-mirror-metadata-only",
+  "retrievedAt": "2026-12-14T13:26:28.670752+00:00",
+  "years": [
+    {
+      "year": 2008,
+      "group": "30m",
+      "tag": "30m-2008",
+      "snapshot": "17BRCS797JVXAWZD2WW0",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2008_30m_cdls.zip",
+        "zip_sha256": "f88dcf9dbf26fbca88984cfe65ffc2a5ec7f5a8e18e1aa307be08330facd8f54",
+        "zip_size_bytes": 1813824795,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2009,
+      "group": "30m",
+      "tag": "30m-2009",
+      "snapshot": "G3W0933R0FZGSD5AJ7B0",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2009_30m_cdls.zip",
+        "zip_sha256": "4c714c1af89c73d106874186b043a869dc6a25f65d7e06512be405d55b05e818",
+        "zip_size_bytes": 1839306721,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2010,
+      "group": "30m",
+      "tag": "30m-2010",
+      "snapshot": "40MQKZZ273QMEVQZB57G",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2010_30m_cdls.zip",
+        "zip_sha256": "ebfe28d5b9697aeba1186303dec8cfa5926170eb9e4317c555a73554b7628a07",
+        "zip_size_bytes": 1866483557,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2011,
+      "group": "30m",
+      "tag": "30m-2011",
+      "snapshot": "DBTC7AF25E1BDMXMWXW0",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2011_30m_cdls.zip",
+        "zip_sha256": "2d48ba062fd2a2935053a8dc5d1bde91c92f442ae021ef3584983894c5cf93a9",
+        "zip_size_bytes": 1849298633,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2012,
+      "group": "30m",
+      "tag": "30m-2012",
+      "snapshot": "TEGJKKZKCWCHS906NEJG",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2012_30m_cdls.zip",
+        "zip_sha256": "89d4a30c41fa89fb284cb35e97d986a13104176fbbc3c2fcc606cb41897020bb",
+        "zip_size_bytes": 1819245510,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2013,
+      "group": "30m",
+      "tag": "30m-2013",
+      "snapshot": "2R8GYN7BGCX502K9WSRG",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2013_30m_cdls.zip",
+        "zip_sha256": "19fbc9563945057bb7e1906a273aec0c87852e6d78267ffe71ea904e0f8d9014",
+        "zip_size_bytes": 1806704775,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2014,
+      "group": "30m",
+      "tag": "30m-2014",
+      "snapshot": "SARD5W3XFP9JN0YSR780",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2014_30m_cdls.zip",
+        "zip_sha256": "07ee7bad039382f0506c1f3ea1e0802f4582f0e1c10b51d8b0994d5a2b726825",
+        "zip_size_bytes": 1854193491,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2015,
+      "group": "30m",
+      "tag": "30m-2015",
+      "snapshot": "NXFXZA44TW8PQ7QQ355G",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2015_30m_cdls.zip",
+        "zip_sha256": "ff4d01be84764b9efee316fcd65f671d244bd908e91fedba7d82d0a72e4b8f4e",
+        "zip_size_bytes": 1807983697,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2016,
+      "group": "30m",
+      "tag": "30m-2016",
+      "snapshot": "B621WQEPVKCP7BBJDKZG",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2016_30m_cdls.zip",
+        "zip_sha256": "85f2e2bd5a912d9a6939e8107d4d0140ebe2b41013e6b32d3e42a2fb5427e478",
+        "zip_size_bytes": 1804126975,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2017,
+      "group": "30m",
+      "tag": "30m-2017",
+      "snapshot": "CGWSRDXT6R2SA1Q5TB90",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2017_30m_cdls.zip",
+        "zip_sha256": "ad1a029ded004f53520d4a6b7d2994267d8bbd5e9dc000f730e8152a37125ce5",
+        "zip_size_bytes": 1790196900,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2018,
+      "group": "30m",
+      "tag": "30m-2018",
+      "snapshot": "32XYZK5XKKGVBX4BQ76G",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2018_30m_cdls.zip",
+        "zip_sha256": "06fe3490743f842d7299bad54e33b18d5e2e632e0217f06bf14aa92e892fbc32",
+        "zip_size_bytes": 1873535968,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2019,
+      "group": "30m",
+      "tag": "30m-2019",
+      "snapshot": "V5C6DMHTBY0TDHRWXJDG",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2019_30m_cdls.zip",
+        "zip_sha256": "f9ed397cb3535865039c4bcdd08d78960644349f4b67afeb3a64b62810152bd8",
+        "zip_size_bytes": 1964882898,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2020,
+      "group": "30m",
+      "tag": "30m-2020",
+      "snapshot": "W5D3ZJ74AF8GZ3HZR40G",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2020_30m_cdls.zip",
+        "zip_sha256": "f09b918a65a8401897f9b47794d627ff2039750306e82d0e269f54f222b9dec1",
+        "zip_size_bytes": 2007640337,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2021,
+      "group": "30m",
+      "tag": "30m-2021",
+      "snapshot": "PXF0JSHDDRF4G740Y0H0",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2021_30m_cdls.zip",
+        "zip_sha256": "a16b19bc78ed0ab4c79d7761e46f866921460d0047f6832e7da55a4696bb6a78",
+        "zip_size_bytes": 2021909155,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2022,
+      "group": "30m",
+      "tag": "30m-2022",
+      "snapshot": "3B4K8A22VEAS6VT1AWRG",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2022_30m_cdls.zip",
+        "zip_sha256": "996a73aeb09a68218e5e132dea0eb59bd53006ae85e42ccdf50cc366513c1358",
+        "zip_size_bytes": 2070138298,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2023,
+      "group": "30m",
+      "tag": "30m-2023",
+      "snapshot": "XD212Y0GBTZH51SBF5V0",
+      "nativeResolutionM": 30,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2023_30m_cdls.zip",
+        "zip_sha256": "d135d649e79a98d2e365877e335bdc9760436dfb9e42524d5ce6f58bfd7ca66f",
+        "zip_size_bytes": 2059094665,
+        "source_shape": [
+          96523,
+          153811
+        ],
+        "placement_offset": [
+          4954,
+          2058
+        ]
+      }
+    },
+    {
+      "year": 2024,
+      "group": "10m",
+      "tag": "10m-2024",
+      "snapshot": "REM2HDXQ6R77HNHGMQB0",
+      "nativeResolutionM": 10,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2024_10m_cdls.zip",
+        "zip_sha256": "c9ce6d7a28cee6896a7d0aed308ecb007c9331e640504dff0081663ceea55993",
+        "zip_size_bytes": 8987241784,
+        "source_shape": [
+          289567,
+          461431
+        ],
+        "placement_offset": [
+          14864,
+          6173
+        ]
+      }
+    },
+    {
+      "year": 2025,
+      "group": "10m",
+      "tag": "10m-2025",
+      "snapshot": "G6Z185YW9BGGQ57GATH0",
+      "nativeResolutionM": 10,
+      "publisherClaim": {
+        "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2025_10m_cdls.zip",
+        "zip_sha256": "decb52a7c472ce9ac855b295b7185c87c019a07cdb1f33a3d81fa1611de10e03",
+        "zip_size_bytes": 10104684890,
+        "source_shape": [
+          316295,
+          480509
+        ],
+        "placement_offset": [
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "upstreamPixelIdentityVerified": false,
+  "countyCoverageVerified": false,
+  "rasterPixelsRead": 0,
+  "evidence": {
+    "commit": "ce37214999d36a7b4f407d74c0f3ce9a72dc99b5",
+    "runId": 49296866709,
+    "jobId": 151678462562,
+    "artifactId": 16755732618
+  }
+}

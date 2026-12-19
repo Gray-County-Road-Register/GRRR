@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "status": "completed-source-transcription-review",
+  "reviewReference": "https://github.com/Gray-County-Road-Register/GRRR/issues/56#issuecomment-7721734191",
+  "recordedAt": "2026-12-15T02:57:43Z",
+  "reviewerRole": "GRRR coordinator source reviewer",
+  "reviewType": "visual-source-validation",
+  "independentCodeReview": false,
+  "method": {
+    "artifactId": 16835181557,
+    "workflowRun": 49443861669,
+    "sourceCommit": "d5678ff24aa1904c2732416c855ed7cd9d346757",
+    "pdfBytesSHA256Verified": true,
+    "rendering": "pdftoppm page 2 at 200 dpi",
+    "checked": "Report identity, week-ending and publication dates, ordered district/current-state/comparison headers, and both complete selected rows.",
+    "reviewedNumericCells": 44
+  },
+  "reports": [
+    {
+      "year": 2011,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2011/wkly0710.pdf",
+      "sourceSHA256": "ba48fa1717dcc6f51ab6e9bebeee00c68a81c955593a9ab1059c79113546f54f",
+      "page": 2,
+      "weekEnding": "2011-07-10",
+      "publicationDate": "2011-07-11",
+      "columns": [
+        "NW",
+        "WC",
+        "SW",
+        "NC",
+        "C",
+        "SC",
+        "NE",
+        "EC",
+        "SE",
+        "STATE",
+        "STATE_LAST_WEEK",
+        "STATE_LAST_YEAR"
+      ],
+      "rows": [
+        {
+          "sourceLabel": "Winter Wheat Harvested",
+          "crop": "winter-wheat",
+          "stage": "harvested"
+        },
+        {
+          "sourceLabel": "Corn Silked",
+          "crop": "corn",
+          "stage": "silking"
+        }
+      ]
+    },
+    {
+      "year": 2015,
+      "sourceUrl": "https://data.nass.usda.gov/sites/default/files/Statistics_by_State/Kansas/Publications/Crop_Progress_and_Condition/2015/wkly0713.pdf",
+      "sourceSHA256": "5b6eced7e73002014fefb5c0aebf23cdfd30383234574461b2361014a417d011",
+      "page": 2,
+      "weekEnding": "2015-07-12",
+      "publicationDate": "2015-07-13",
+      "columns": [
+        "NW",
+        "WC",
+        "SW",
+        "NC",
+        "C",
+        "SC",
+        "NE",
+        "EC",
+        "SE",
+        "STATE"
+      ],
+      "rows": [
+        {
+          "sourceLabel": "Winter Wheat Harvested",
+          "crop": "winter-wheat",
+          "stage": "harvested"
+        },
+        {
+          "sourceLabel": "Corn Silking",
+          "crop": "corn",
+          "stage": "silking"
+        }
+      ]
+    }
+  ],
+  "acceptedGeographies": {
+    "SW": "US-KS-ASD-30",
+    "STATE": "US-KS"
+  },
+  "scope": "Two dated regional crop-stage observations per report. No individual field dates, heights, obstruction or crash-effect evidence. Historical coverage and release remain unverified."
+}
