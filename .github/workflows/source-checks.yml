@@ -47,3 +47,23 @@ jobs:
           node backend/county-contact.test.mjs
           node backend/branding.test.mjs
           node backend/prairie-theme.test.mjs
+          node --test backend/moderator-edits.test.mjs
+      - name: Exercise moderator permissions, updates and photo swaps in isolated PostgreSQL
+        run: |
+          set -euo pipefail
+          sudo systemctl start postgresql
+          sudo -u postgres createdb grrr_moderator_ci
+          {
+            echo 'create role anon; create role authenticated; create role service_role bypassrls;'
+            echo 'create schema auth; create table auth.users(id uuid primary key);'
+            cat backend/schema.sql
+            echo 'alter table public.grrr_intake_control add column photo_enabled boolean not null default false;'
+            cat supabase/migrations/20261205135456_grrr_moderator_authorization.sql
+            cat backend/migrations/20261205153402_grrr_private_photo_lifecycle.sql
+            cat backend/migrations/20261205154005_grrr_photo_admission_and_access.sql
+            cat backend/migrations/20261205163539_grrr_public_photo_availability.sql
+            echo 'begin;'
+            cat backend/migrations/20261219_grrr_moderator_edits.sql
+            echo 'commit;'
+            cat backend/moderator-edits.test.sql
+          } | sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d grrr_moderator_ci

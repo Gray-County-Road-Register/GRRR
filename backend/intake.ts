@@ -28,7 +28,7 @@ Deno.serve(async(req:Request)=>{
  if(!input||typeof input!=="object"||Array.isArray(input))return response(400,"invalid_fields");
  const {photo,...textInput}=input as Record<string,unknown>;
  if(new TextEncoder().encode(JSON.stringify(textInput)).byteLength>textCap)return response(413,"body_too_large");
- const checked=validate(textInput,chicagoDate());
+ const checked=validate(textInput,chicagoDate(),photo!==undefined);
  if(checked.error)return response(400,checked.error);
  try{
   const admitted=await fetch(base+"/rest/v1/rpc/grrr_ingress_admit",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_nonce:proof.nonce,p_network:proof.network}),signal:AbortSignal.timeout(8000)});
@@ -40,7 +40,6 @@ Deno.serve(async(req:Request)=>{
   if(result.success!==true||result.hostname!=="gray-county-road-register.github.io"||result.action!=="grrr_observation")return response(403,"human_verification_failed");
   const verifiedAt=Date.parse(result.challenge_ts);
   if(!Number.isFinite(verifiedAt)||Date.now()-verifiedAt>300000||verifiedAt-Date.now()>30000)return response(403,"human_verification_failed");
-  const record={...checked.record,fingerprint:await sha256(fingerprintInput(checked.record)),flags:checked.flags};
   let bytes:Uint8Array|undefined;
   if(photo!==undefined){
    if(control.photo_enabled!==true)return response(503,"photo_upload_closed");
@@ -48,19 +47,21 @@ Deno.serve(async(req:Request)=>{
    bytes=Uint8Array.from(atob(photo),c=>c.charCodeAt(0));
    if(bytes.length<4||bytes.length>512000||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)return response(400,"invalid_photo");
    try{
-    const decoded=jpeg.decode(bytes,{useTArray:true,formatAsRGBA:true,tolerantDecoding:false,maxResolutionInMP:4,maxMemoryUsageInMB:48});
-    if(!decoded.width||!decoded.height||decoded.width*decoded.height>4000000)throw Error("dimensions");
-    const clean=jpeg.encode(decoded,75).data;
+    const {width,height,data}=jpeg.decode(bytes,{useTArray:true,formatAsRGBA:true,tolerantDecoding:false,maxResolutionInMP:4,maxMemoryUsageInMB:48});
+    if(!width||!height||width*height>4000000)throw Error("dimensions");
+    // Pass only pixels, never the source GPS tags or comments.
+    const clean=jpeg.encode({width,height,data},75).data;
     if(!clean.length||clean.length>512000)return response(400,"photo_too_large_after_normalization");
     bytes=new Uint8Array(clean);
    }catch{return response(400,"invalid_photo");}
    const sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+   const record={...checked.record,fingerprint:await sha256(fingerprintInput(checked.record,sha)),flags:checked.flags};
    const auth={apikey:service,Authorization:"Bearer "+service};
    const reserved=await fetch(base+"/rest/v1/rpc/grrr_enqueue_photo",{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify({p:record,p_bytes:bytes.length,p_sha:sha}),signal:AbortSignal.timeout(8000)});
    if(!reserved.ok)return response(503,"intake_unavailable");
    const item=await reserved.json();
    if(item.status==="duplicate")return response(409,"possible_duplicate");
-   if(item.status==="unknown_road"||item.status==="invalid_date")return response(400,item.status);
+   if(item.status==="unknown_road"||item.status==="invalid_date"||item.status==="invalid_update")return response(400,item.status);
    if(item.status==="capacity")return response(429,"capacity_reached");
    if(item.status==="photo_upload_closed")return response(503,"photo_upload_closed");
    if(item.status!=="queued"||typeof item.object_key!=="string"||! /^[0-9a-f-]{36}$/.test(item.object_key.split("/")[0])||item.object_key.split("/").slice(1).join("/")!=="compressed.jpg"||! /^[0-9a-f-]{36}$/.test(item.photo_id))return response(503,"intake_closed");
@@ -72,12 +73,13 @@ Deno.serve(async(req:Request)=>{
     return response(202,"received_pending_review");
    }catch{return response(202,"received_text_only_photo_failed");}
   }
+  const record={...checked.record,fingerprint:await sha256(fingerprintInput(checked.record)),flags:checked.flags};
   const resultDb=await fetch(base+"/rest/v1/rpc/grrr_enqueue",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p:record}),signal:AbortSignal.timeout(8000)});
   if(!resultDb.ok)return response(503,"intake_unavailable");
   const status=await resultDb.json();
   if(status==="queued")return response(202,"received_pending_review");
   if(status==="duplicate")return response(409,"possible_duplicate");
-  if(status==="unknown_road"||status==="invalid_date")return response(400,status);
+  if(status==="unknown_road"||status==="invalid_date"||status==="invalid_update")return response(400,status);
   if(status==="capacity")return response(429,"capacity_reached");
   return response(503,"intake_closed");
  }catch{return response(503,"intake_unavailable");}
