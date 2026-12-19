@@ -1,6 +1,12 @@
 name: Deploy protected GRRR intake gateway
 on:
   workflow_dispatch:
+    inputs:
+      test_push:
+        description: Send one clearly labeled test notification
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths: [gateway/**, backend/gateway-protocol.mjs, .github/workflows/deploy-gateway.yml]
@@ -45,10 +51,17 @@ jobs:
               fs.writeFileSync(path, JSON.stringify(secrets));
               console.log("Pushover validated an active destination. Including both bindings.");
             } else {
-              console.log("::warning::Moderator push is disabled. Configure both GRRR Pushover secrets and rerun deployment.");
+              throw Error("Both moderator push secrets are required. Preserving the currently deployed gateway.");
             }
           ' "$tmp"
           npx --yes wrangler@4.157.0 deploy --config gateway/wrangler.toml --secrets-file "$tmp"
 
-      - name: Verify deployed gateway while intake is closed
+      - name: Verify deployed gateway without submitting a report
         run: node backend/gateway-live.test.mjs
+
+      - name: Check live push configuration and any authorized one-time test
+        env:
+          GRRR_GATEWAY_SECRET: ${{ secrets.GRRR_GATEWAY_SECRET }}
+          # One approved commissioning test on this upgrade. Later pushes and reruns check bindings only.
+          GRRR_TEST_PUSH: ${{ github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && inputs.test_push) || (github.event_name == 'push' && github.event.before == '4515334ecc8220fc248b48de7c905835055c5871')) }}
+        run: node backend/check-worker-push.mjs

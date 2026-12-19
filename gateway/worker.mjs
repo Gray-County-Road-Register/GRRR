@@ -1,9 +1,11 @@
 import {MAX_BODY,origin,networkKey,sign,sha256,envelope,readBounded} from "../backend/gateway-protocol.mjs";
 import {notifyModerator} from "./moderator-notification.mjs";
+import {pushProbe} from "./push-probe.mjs";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Cache-Control":"no-store","Vary":"Origin","Content-Type":"application/json"};
 const reply=(status,code)=>new Response(JSON.stringify({status:code}),{status,headers:cors});
 export default {async fetch(req,env,ctx){
- const url=new URL(req.url);if(url.pathname!=="/submit")return reply(404,"not_found");
+ const url=new URL(req.url);if(url.pathname==="/internal/push-check")return pushProbe(req,env);
+ if(url.pathname!=="/submit")return reply(404,"not_found");
  if(req.headers.get("Origin")!==origin)return reply(403,"origin_not_allowed");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return reply(405,"method_not_allowed");

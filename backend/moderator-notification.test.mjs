@@ -12,7 +12,8 @@ test("only accepted submissions trigger a push containing no submission details"
       return Response.json({ status: upstream.status, privateNote: "private" }, { status: upstream.code });
     }
     assert.equal(url, "https://api.pushover.net/1/messages.json");
-    notifications.push(Object.fromEntries(options.body));
+    assert.equal(options.headers["Content-Type"],"application/x-www-form-urlencoded");
+    notifications.push(Object.fromEntries(new URLSearchParams(options.body)));
     return Response.json({ status: deliveryCode === 200 ? 1 : 0 }, { status: deliveryCode });
   });
   mock.method(console, "warn", () => {});
@@ -48,7 +49,7 @@ test("only accepted submissions trigger a push containing no submission details"
     token: "app-token",
     user: "user-key",
     title: "GRRR moderation",
-    message: "A road observation is ready for review.",
+    message: "New road observation received. Check reports and photos.",
     url: "https://gray-county-road-register.github.io/GRRR/moderator.html",
     url_title: "Open moderator queue",
   }]);
@@ -58,7 +59,7 @@ test("only accepted submissions trigger a push containing no submission details"
   assert.equal(notifications.length, 1);
 
   upstream = { code: 202, status: "received_text_only_photo_failed" };
-  deliveryCode = 503;
+  deliveryCode = 400;
   await submit();
   assert.equal(notifications.length, 2);
   assert.equal(console.warn.mock.callCount(), 1);
@@ -90,4 +91,57 @@ test("deployment validates a configured destination without sending a push or pr
   ]) {
     await assert.rejects(checkModeratorPush(both,fail),err=>/Pushover/.test(err.message)&&!err.message.includes("private-"));
   }
+});
+
+import {notifyModerator} from "../gateway/moderator-notification.mjs";
+import {sign} from "./gateway-protocol.mjs";
+
+const dest={GRRR_PUSHOVER_APP_TOKEN:"abc+one",GRRR_PUSHOVER_USER_KEY:"user/two"};
+
+test("temporary provider failures get a single delayed retry, permanent failures do not",async t=>{
+  const logs=[];
+  for(const level of ["warn","log"]) t.mock.method(console,level,x=>logs.push(x));
+  let responses=[503,200,429,401,"timeout",500];
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    assert.equal(new URLSearchParams(options.body).get("token"),dest.GRRR_PUSHOVER_APP_TOKEN);
+    const code=responses.shift();
+    if(code==="timeout")throw Error("private details");
+    return Response.json({status:code===200?1:0,errors:["private details"]},{status:code});
+  });
+  const delays=[], delay=async ms=>delays.push(ms);
+  for(const code of ["accepted","quota","rejected","temporary"])assert.equal(await notifyModerator(dest,{delay}),code);
+  assert.deepEqual(delays,[5100,5100]);
+  assert.deepEqual(logs.map(l=>l.attempts),[2,1,1,2]);
+  assert.doesNotMatch(JSON.stringify(logs),/private|abc|user\/two/);
+  assert.equal(responses.length,0);
+});
+
+test("signed test is separate from intake, rejects stale or modified proofs and never retries",async t=>{
+  const secret="42".repeat(32);
+  let sent=0,limited=false;
+  const env={...dest,GRRR_GATEWAY_SECRET:secret,GRRR_PUSH_TEST_LIMIT:{limit:async()=>({success:!limited})}};
+  t.mock.method(console,"warn",()=>{});
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    sent++;
+    assert.equal(url,"https://api.pushover.net/1/messages.json");
+    const fields=new URLSearchParams(options.body);
+    assert.equal(fields.get("title"),"GRRR alert test");
+    assert.doesNotMatch(options.body,/malicious/);
+    return Response.json({status:0,errors:["private details"]},{status:503});
+  });
+  const path="https://gateway.example/internal/push-check";
+  async function probe(mode,signedAs=mode,age=0){
+    const ts=String(Date.now()-age);
+    const proof=await sign(secret,"GRRR-PUSH-V1\n"+signedAs+"\n"+ts);
+    return worker.fetch(new Request(path,{method:"POST",headers:{"x-grrr-time":ts,"x-grrr-mode":mode,"x-grrr-proof":proof},body:"malicious"}),env,{});
+  }
+  assert.equal((await worker.fetch(new Request(path,{method:"POST"}),env,{})).status,404);
+  assert.equal((await probe("test","ready")).status,404);
+  assert.equal((await probe("test","test",60000)).status,404);
+  assert.deepEqual(await (await probe("ready")).json(),{result:"ready"});
+  assert.equal(sent,0);
+  assert.deepEqual(await (await probe("test")).json(),{result:"temporary"});
+  limited=true;
+  assert.equal((await probe("test")).status,429);
+  assert.equal(sent,1);
 });

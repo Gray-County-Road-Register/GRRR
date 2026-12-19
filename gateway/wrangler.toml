@@ -12,3 +12,12 @@ simple = { limit = 6, period = 60 }
 name = "GRRR_GLOBAL_LIMIT"
 namespace_id = "5102"
 simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "GRRR_PUSH_TEST_LIMIT"
+namespace_id = "5103"
+simple = { limit = 1, period = 60 }
+
+[observability.logs]
+enabled = true
+invocation_logs = false
