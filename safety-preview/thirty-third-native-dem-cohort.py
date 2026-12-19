@@ -56,9 +56,9 @@ def exclusions(plan):
 
 cohorts = fourteenth["cohorts"]
 
-# Initial acquisition only; require actual checksums and replay before acceptance.
-RASTER_SHA = None
-PINS = ()
+# Pinned to original acquisition artifact 17292798061; replay required before acceptance.
+RASTER_SHA = "d38b3ccd092e7f934844291857854a251cc0cb8bbd25ca6daa7121ffd0b680bb"
+PINS = ((4, 4, "208e32389e1fc0bbe0d1653cffac1e41c069ffb4065928c22496f5bec9c8be14"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -158,10 +158,15 @@ class Fixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
-    def test_initial_acquisition_unpinned(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"candidate", 4, 4)
+    def test_acquisition_pins(self):
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(PINS[0][:2], (4, 4))
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 4, 4)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 3, 4)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"candidate", 4, 4)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
