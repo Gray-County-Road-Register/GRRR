@@ -1,16 +1,69 @@
-// Browser-only normalization; canvas JPEG encoding discards original EXIF metadata.
+// Browser-only normalization. Only the JPEG re-encoded from pixels can be uploaded.
 export const PHOTO_LIMIT=512000;
-// The gallery can offer high-efficiency phone photos. Only accept still
-// raster formats the local decoder can open. Never upload the source file.
-const formats=new Set(["image/jpeg","image/png","image/webp","image/heic","image/heif","image/avif"]);
-export async function compressPhoto(file){
- if(!file||!formats.has(file.type))throw Error("Unsupported photo format. Choose a JPEG, PNG or WebP copy.");
- if(!file.size||file.size>20*1024*1024)throw Error("Choose a photo up to 20 MB.");
- let bitmap;
- try{bitmap=await createImageBitmap(file,{imageOrientation:"from-image"});}
- catch{throw Error("This browser can’t open that photo. Save a JPEG copy and choose it again.");}
+export const PHOTO_SOURCE_LIMIT=20*1024*1024;
+const pixelLimit=60000000;
+const dimensionsError="Photo dimensions exceed the supported limit.";
+const unsupported="Unsupported photo format. Choose HEIC, HEIF, JPEG, PNG, WebP, AVIF, GIF or BMP.";
+
+// Android Files may supply an empty or generic MIME type. Identify the contents
+// before deciding which decoder can see them. Never trust just the extension.
+async function photoType(file){
+ const header=new Uint8Array(await file.slice(0,264).arrayBuffer());
+ const tag=(offset,length=4)=>String.fromCharCode(...header.subarray(offset,offset+length));
+ if(tag(0,3)==="\xff\xd8\xff")return "image/jpeg";
+ if(tag(0,8)==="\x89PNG\r\n\x1a\n")return "image/png";
+ if(tag(0)==="RIFF"&&tag(8)==="WEBP")return "image/webp";
+ if(["GIF87a","GIF89a"].includes(tag(0,6)))return "image/gif";
+ if(tag(0,2)==="BM")return "image/bmp";
+ if(tag(4)==="ftyp"){
+  const size=new DataView(header.buffer).getUint32(0);
+  if(size<16||size>file.size||size%4)return null;
+  const brands=[tag(8)];
+  for(let i=16;i+4<=Math.min(size,header.length);i+=4)brands.push(tag(i));
+  if(brands.includes("avif")||brands.includes("avis"))return "image/avif";
+  if(brands.some(b=>["heic","heix","hevc","hevx","mif1","msf1"].includes(b)))return "image/heic";
+ }
+ return null;
+}
+
+// Only fetch the local decoder when the browser cannot read a HEIC/HEIF file.
+async function openHeif(file){
+ const failure="Couldn’t open this HEIC or HEIF photo. Check your connection and try again, or choose a JPEG copy.";
+ let worker,timer;
  try{
- if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>60000000)throw Error("Photo dimensions exceed the supported limit.");
+  worker=new Worker(new URL("./photo-heif-worker.js?v=1",import.meta.url));
+  const result=await new Promise((resolve,reject)=>{
+   timer=setTimeout(()=>reject(Error(failure)),30000);
+   worker.onerror=worker.onmessageerror=()=>reject(Error(failure));
+   worker.onmessage=({data})=>resolve(data);
+   worker.postMessage({file,pixelLimit});
+  });
+  if(result.error==="dimensions")throw Error(dimensionsError);
+  if(result.error)throw Error(failure);
+  return await createImageBitmap(new ImageData(result.pixels,result.width,result.height));
+ }catch(e){
+  throw Error(e.message===dimensionsError?dimensionsError:failure);
+ }finally{
+  clearTimeout(timer);
+  worker?.terminate();
+ }
+}
+
+export async function compressPhoto(file){
+ if(!file?.slice)throw Error(unsupported);
+ if(!file.size||file.size>PHOTO_SOURCE_LIMIT)throw Error("Choose a photo up to 20 MB.");
+ const type=await photoType(file);
+ if(!type)throw Error(unsupported);
+ let bitmap;
+ try{
+  const source=file.type===type?file:file.slice(0,file.size,type);
+  bitmap=await createImageBitmap(source,{imageOrientation:"from-image"});
+ }catch{
+  if(type!=="image/heic")throw Error("Couldn’t open that photo. Try a JPEG or PNG copy.");
+  bitmap=await openHeif(file);
+ }
+ try{
+ if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>pixelLimit)throw Error(dimensionsError);
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)throw Error("Photo conversion unavailable.");
  for(const edge of [2000,1600,1280,960,640]){
  const factor=Math.min(1,edge/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*factor));canvas.height=Math.max(1,Math.round(bitmap.height*factor));
@@ -27,7 +80,10 @@ export async function compressPhoto(file){
 export function configurePhotoPicker(input,camera=false,userAgent=globalThis.navigator?.userAgent||""){
  const files=!camera&&/Android/i.test(userAgent);
  if(files)input.removeAttribute("accept");
- else input.setAttribute("accept","image/*");
+ // Desktop pickers may omit HEIC when the OS has no matching image codec.
+ else if(!camera&&/Windows NT|X11|Macintosh/.test(userAgent)&&!/Mobile/.test(userAgent)){
+  input.setAttribute("accept","image/*,.heic,.heif,.avif");
+ }else input.setAttribute("accept","image/*");
  if(camera)input.setAttribute("capture","environment");
  else input.removeAttribute("capture");
  return files;

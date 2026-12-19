@@ -1,6 +1,6 @@
 import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
-import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219files";
+import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219heif";
 
 import {createPostPanel} from "./gcw-post.mjs?v=1";
 const facebook=createPostPanel();
