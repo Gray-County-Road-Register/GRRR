@@ -4,6 +4,12 @@ on:
     paths:
       - 'safety-preview/fourteenth-native-dem-cohort.py'
       - '.github/workflows/fourteenth-native-dem-cohort.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay retained historical DEM cohort'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -41,11 +47,13 @@ jobs:
           python safety-preview/thirteenth-native-dem-cohort.py --test
           python safety-preview/fourteenth-native-dem-cohort.py --test
       - name: Replay frozen prior road plan
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         run: node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/prior-plan.json"
       - name: Acquire one new native raster and sample disjoint roads
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         run: python safety-preview/fourteenth-native-dem-cohort.py data/gray-roads.geojson "$RUNNER_TEMP/prior-plan.json" "$RUNNER_TEMP/fourteenth-native-cohort"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources
         with:
           name: fourteenth-native-dem-cohort
           path: |
