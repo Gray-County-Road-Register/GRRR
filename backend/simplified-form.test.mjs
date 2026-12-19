@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';const html=fs.readFileSync('index.html','utf8'),app=fs.readFileSync('app.js','utf8');const form=html.split('<form id="report">')[1].split('</form>')[0];assert.equal((form.match(/type="file"/g)||[]).length,1);assert.equal((form.match(/class="report-step"/g)||[]).length,3);assert(form.includes('id="report-confirm-road"'));assert(!app.includes('"report-photo"'));assert(app.includes('Promise.all([compressPhoto(file)'));assert(app.includes('request!==state.locationRequest'));assert(app.includes('submittedBlob=evidenceBlob'));console.log('PASS: single photo picker, three steps, GPS race guards and frozen attachment snapshot');
 
-assert(form.includes('id="report-location-card"'));assert(form.includes('id="report-change-location"'));assert(!form.includes('id="road-ref"'));assert(html.includes('id="report-map-guide"'));assert(html.includes('id="report-map-confirm"'));assert(app.includes('segmentId:state.reportRoad?seg(state.reportRoad):""'));assert(app.includes('const point=state.reportPoint;'));assert(app.includes('if(!state.reportRoad)'));assert(app.includes('state.reportRoad=c.road;state.reportPoint=c.point;'));assert(app.includes('showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r)'));console.log('PASS: explicit report confirmation, independent report selection, guided map pin and hidden technical segment ID');
+assert(form.includes('id="report-location-card"'));assert(form.includes('id="report-change-location"'));assert(!form.includes('id="road-ref"'));assert(html.includes('id="report-map-guide"'));assert(html.includes('id="report-map-confirm"'));assert(app.includes('segmentId:state.reportRoad?seg(state.reportRoad):candidate?seg(candidate.road):""'));assert(app.includes('const point=state.reportPoint||candidate?.point;'));assert(app.includes('if(!state.reportRoad)'));assert(app.includes('state.reportRoad=c.road;state.reportPoint=c.point;'));assert(app.includes('showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r)'));console.log('PASS: explicit report confirmation, independent report selection, guided map pin and hidden technical segment ID');
 
 // Exercise the running search against the whole road inventory, including
 // exact number/letter matches, cross streets and common mobile shorthand.
@@ -44,3 +44,96 @@ mapCtx.click({preventDefault(){cancelled=true;}});
 assert(cancelled);assert.equal(replaced,0);assert.equal(state.locationRequest,0);
 allow=true;mapCtx.click({});assert.equal(replaced,1);assert.equal(state.locationRequest,1);
 console.log("PASS: direct road search, named crossings, mobile aliases and intentional draft location changes");
+
+// Camera captures can use the local day. Opening the gallery, an old file,
+// or a contradictory original date must never trigger a phone GPS request.
+const {photoContext,photoRoads}=await import("../photo-context.mjs");
+const today="2026-12-18",selectedAt=Date.parse(today+"T15:00:00Z");
+const camera={cameraStarted:selectedAt-9000,selectedAt,modified:selectedAt-1000,today};
+assert.deepEqual(photoContext(camera),{fresh:true,date:today});
+for(const patch of [{cameraStarted:null},{modified:0},{modified:selectedAt-60000},
+ {modified:selectedAt+60000},{cameraStarted:selectedAt-610000}]){
+ assert.deepEqual(photoContext({...camera,...patch}),{fresh:false,date:""});
+}
+for(const captureDate of ["2023-08-05","2026-12-19","1890-02-02"]){
+ assert.deepEqual(photoContext({...camera,captureDate}),{fresh:false,date:captureDate==="2023-08-05"?captureDate:""});
+}
+assert.deepEqual(photoContext({...camera,cameraStarted:null,captureDate:today}),{fresh:false,date:today});
+const hits=(...distances)=>distances.map((distance,i)=>({distance,road:near[i]}));
+assert(photoRoads(hits(6,45),5).automatic);
+assert(photoRoads(hits(6,45)).automatic);
+assert(!photoRoads(hits(40,150),5).automatic);
+assert(!photoRoads(hits(6,150),60).automatic);
+assert(!photoRoads(hits(3,20),25).automatic);
+const junction=photoRoads(hits(2,2,3,5,150),4);
+assert(!junction.automatic);assert.equal(junction.options.length,4);
+assert.equal(photoRoads(hits(202),4).options.length,0);
+assert.equal(photoRoads(hits(1),250).options.length,0);
+assert.deepEqual(photoRoads([],5),{automatic:false,options:[]});
+console.log("PASS: capture freshness, gallery dates, GPS uncertainty and junction choices");
+
+// Only the explicit photo confirmation can submit an inline preview. The
+// unmodified report, photo, consent and browser verification must all agree.
+const submitSource=extract("async function submitReviewed(",'$("submit-observation").addEventListener');
+async function quickSubmit(overrides={},consent=true,combined=false){
+ const payloads=[],fields={};
+ const draft={choice:"damage",date:today,position:"37.69, -100.4",segmentId:id(near[0])};
+ const env=vm.createContext({
+  $:key=>fields[key]??={getAttribute:()=>null,checked:false},
+  intakeReady:true,submitting:false,evidenceBusy:false,reviewed:draft,challenge:"test-token",
+  inlinePhoto:true,evidenceBlob:new Blob(["image"]),cfg:{photoEnabled:true},revision:1,
+  state:{reportCandidate:{road:near[0]}},confirmReportRoad(){env.state.reportCandidate=null;},
+  readDraft:()=>draft,buildPayload:input=>input,updateSubmit(){},resetReview(){},btoa,
+  sendObservation:async(cfg,payload)=>{payloads.push(payload);return "received_pending_review";},
+  removeEvidence(){},showReceipt(){},...overrides
+ });
+ const submit=vm.runInContext(submitSource+"\nsubmitReviewed",env);
+ await submit(combined,consent);
+ return payloads;
+}
+const [payload]=await quickSubmit();
+assert.equal(payload.attested,true);assert.equal(payload.photo,btoa("image"));
+assert.equal(payload.challenge,"test-token");
+for(const patch of [{challenge:""},{inlinePhoto:false},{cfg:{photoEnabled:false}},{evidenceBlob:null},
+ {evidenceBusy:true},{submitting:true},{readDraft:()=>({choice:"other"})}]){
+ assert.equal((await quickSubmit(patch)).length,0);
+}
+assert.equal((await quickSubmit({},false)).length,0);
+assert.equal((await quickSubmit({},true,true)).length,0);
+console.log("PASS: photo confirmation requires an unchanged preview, attachment and valid challenge");
+
+// A pending phone location must not win over a newer gallery image, and
+// removing the image must clear only its own location prompt.
+let changePhoto,resolvePhone,matchedPhoto=false;
+const photoFields={};
+const tag={latitude:37.69,longitude:-100.40};
+const photoEnv=vm.createContext({
+ state:{locationRequest:0,roadReady:true},submitting:false,evidenceBusy:false,evidenceRevision:0,
+ evidenceUrl:null,evidenceBlob:null,photoRequest:null,cameraStarted:null,manualDate:false,photoDate:false,
+ picker:{files:[{lastModified:0}],addEventListener:(event,fn)=>{if(event==="change")changePhoto=fn;}},
+ $:key=>photoFields[key]??={hidden:true,removeAttribute(){},replaceChildren(){}},
+ navigator:{geolocation:{getCurrentPosition(ok){resolvePhone=ok;}}},
+ URL:{createObjectURL:()=>"blob:photo",revokeObjectURL(){}},
+ cfg:{photoEnabled:true},intakeReady:true,localDay:()=>today,photoContext,
+ readPhotoTags:async()=>({gps:tag,captureDate:"2023-08-05"}),compressPhoto:async()=>new Blob(["fixture"]),
+ resetReportLocation(){photoEnv.state.locationRequest++;},resetReview(){},updateSubmit(){},
+ findPhotoRoad(gps,fresh,rev,request){assert.equal(request,photoEnv.state.locationRequest);assert.equal(gps,tag);assert(!fresh);matchedPhoto=true;},
+ showLocation(){throw Error("Stale GPS overwrote photo");},roadsLoaded:Promise.resolve(),defaultObservationDate(){}
+});
+vm.runInContext(extract("function locate(","$(\"locate\").addEventListener")+
+ extract("function clearPhotoChoices(","$(\"remove-evidence\").addEventListener")+
+ extract('picker.addEventListener("change"', 'window.addEventListener("pagehide"')+
+ "\nlocate(true);",photoEnv);
+const earlier=photoEnv.state.locationRequest;
+await changePhoto();assert(matchedPhoto);
+assert(photoEnv.state.locationRequest>earlier);
+await resolvePhone({coords:{latitude:38,longitude:-101,accuracy:6}});
+assert.equal(photoFields.date.value,"2023-08-05");
+photoEnv.photoRequest=photoEnv.state.locationRequest;
+photoFields["report-location"].textContent="Finding your location…";
+photoEnv.removeEvidence();
+assert.equal(photoFields["report-location"].textContent,"");
+photoFields["report-location"].textContent="Newer manual choice";
+photoEnv.removeEvidence();
+assert.equal(photoFields["report-location"].textContent,"Newer manual choice");
+console.log("PASS: gallery choice invalidates older GPS and clears only photo prompts");
