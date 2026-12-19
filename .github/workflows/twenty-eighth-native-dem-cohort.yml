@@ -5,6 +5,12 @@ on:
       - 'safety-preview/terrain-rust/**'
       - 'safety-preview/twenty-eighth-native-dem-cohort.py'
       - '.github/workflows/twenty-eighth-native-dem-cohort.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay retained historical DEM cohort'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -62,13 +68,13 @@ jobs:
           python safety-preview/twenty-eighth-native-dem-cohort.py --test
       # Historical integrations retain regression tests, not live acquisition.
       - name: Replay frozen prior road plan
-        if: ${{ github.event.pull_request.head.ref == 'feature/twenty-eighth-native-dem-cohort' && github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
         run: node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/prior-plan.json"
       - name: Acquire one new native raster and sample disjoint roads
-        if: ${{ github.event.pull_request.head.ref == 'feature/twenty-eighth-native-dem-cohort' && github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
         run: python safety-preview/twenty-eighth-native-dem-cohort.py data/gray-roads.geojson "$RUNNER_TEMP/prior-plan.json" "$RUNNER_TEMP/twenty-eighth-native-cohort"
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && github.event.pull_request.head.ref == 'feature/twenty-eighth-native-dem-cohort' && github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
         with:
           name: twenty-eighth-native-dem-cohort
           path: |
