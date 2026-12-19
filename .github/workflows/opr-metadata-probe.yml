@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/opr-metadata-probe.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly repeat historical public source retrieval'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -13,6 +19,7 @@ jobs:
       - name: Inspect bounded public USGS cloud listing (no raster access)
         env:
           OUTPUT: ${{ runner.temp }}/gray-opr-metadata
+          REPLAY_SOURCES: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
         run: |
           python - <<'PY'
           import hashlib
@@ -83,6 +90,8 @@ jobs:
               else:
                   raise AssertionError('malformed listing accepted')
           print('4 listing fixtures passed')
+          if os.environ.get('REPLAY_SOURCES') != 'true':
+              raise SystemExit(0)
 
           output = pathlib.Path(os.environ['OUTPUT'])
           output.mkdir()
@@ -134,7 +143,7 @@ jobs:
               raise SystemExit('work-unit cloud listing not established; inspect manifest')
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources
         with:
           name: gray-opr-metadata
           path: ${{ runner.temp }}/gray-opr-metadata/
