@@ -4,6 +4,12 @@ on:
     paths:
       - 'safety-preview/native-interval*'
       - '.github/workflows/native-interval-support.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -40,7 +46,7 @@ jobs:
           node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/plan.json"
           python safety-preview/native-interval-test.py "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/sweep"
       - name: Check pinned USGS rasters and replay in reverse order from local files
-        if: github.event.pull_request.head.ref == 'feature/native-dem-interval-support' && github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: |
           df -h "$RUNNER_TEMP"
           for pass in run replay; do
@@ -50,7 +56,7 @@ jobs:
           diff -qr "$RUNNER_TEMP/run" "$RUNNER_TEMP/replay"
           sha256sum "$RUNNER_TEMP/"{run,replay}/manifest.json
       - uses: actions/upload-artifact@v4
-        if: success() && github.event.pull_request.head.ref == 'feature/native-dem-interval-support' && github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: native-interval-support
           path: ${{ runner.temp }}/run/
