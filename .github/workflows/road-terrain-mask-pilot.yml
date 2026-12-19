@@ -10,6 +10,12 @@ on:
       - 'safety-preview/terrain-catalog.mjs'
       - 'safety-preview/terrain-road-coverage.mjs'
       - 'data/gray-roads.geojson'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -31,16 +37,18 @@ jobs:
           python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
       - run: python safety-preview/test_road_terrain_mask_pilot.py
       - name: Build catalog-only road coverage plan
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: |
           node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
           node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
           node -e 'console.log(JSON.stringify(require(process.env.RUNNER_TEMP+"/road-terrain-plan.json").summary))'
       - name: Freeze bounded two-product road overlap and read masks
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         env:
           PROJ_NETWORK: 'OFF'
         run: python safety-preview/terrain-road-mask-pilot.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/road-mask"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: road-mask-pilot
           path: |

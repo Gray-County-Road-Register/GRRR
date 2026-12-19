@@ -4,6 +4,12 @@ on:
     paths:
       - 'safety-preview/terrain-road-coverage*.mjs'
       - '.github/workflows/terrain-road-coverage.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -19,11 +25,13 @@ jobs:
           node-version: '22'
       - run: node --test safety-preview/terrain-road-coverage.test.mjs
       - name: Query live catalog and intersect registry line pieces
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: |
           node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
           node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
           node -e 'const p=require(process.env.RUNNER_TEMP+"/road-terrain-plan.json"); console.log(JSON.stringify(p.summary,null,2))'
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: road-terrain-candidate-plan
           path: |

@@ -12,6 +12,12 @@ on:
       - 'safety-preview/terrain-road-coverage.mjs'
       - 'data/gray-roads.geojson'
       - '.github/workflows/road-raw-profile-pilot.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -35,15 +41,17 @@ jobs:
           python safety-preview/terrain-profile.py --test
           python safety-preview/test_road_terrain_profile_pilot.py
       - name: Build catalog-only plan
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: |
           node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/catalog.json"
           node safety-preview/terrain-road-coverage.mjs data/gray-roads.geojson "$RUNNER_TEMP/catalog.json" > "$RUNNER_TEMP/road-terrain-plan.json"
       - name: Profile pinned two-source nominal chord
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         env:
           PROJ_NETWORK: 'OFF'
         run: python safety-preview/terrain-road-profile-pilot.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/road-profile"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: road-raw-profile-pilot
           path: |

@@ -4,6 +4,12 @@ on:
     paths:
       - 'safety-preview/pinned-road-gap-diagnostic.py'
       - '.github/workflows/pinned-road-gap-diagnostic.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -27,17 +33,19 @@ jobs:
           python safety-preview/pinned-tile-road-batch.py --test
           python safety-preview/pinned-road-gap-diagnostic.py --test
       - name: Replay second cohort from pinned source
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         env:
           PROJ_NETWORK: 'OFF'
         run: |
           node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/gap-plan.json"
           python safety-preview/pinned-tile-road-batch.py "$RUNNER_TEMP/gap-plan.json" "$RUNNER_TEMP/gap-prior" --second
       - name: First acquisition and candidate support check
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         env:
           PROJ_NETWORK: 'OFF'
         run: python safety-preview/pinned-road-gap-diagnostic.py "$RUNNER_TEMP/gap-prior/result.json" "$RUNNER_TEMP/gap-candidate"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: adjacent-dem-gap-diagnostic
           path: |
