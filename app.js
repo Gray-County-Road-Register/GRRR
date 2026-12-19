@@ -179,10 +179,10 @@ function photoFollowUpControls(r,road){
  }
  box.append(actions,node("p","Updates go to moderators. Only report what you personally observed."));return box;
 }
-function openObservationGroup(items,focus=false){
+function openObservationGroup(items,focus=false,start=0){
  const map=state.map;
  if(!map||!items.length)return;
- const first=items[0];
+ const first=items[start];
  if(focus){
   setView(false);state.manualPin=false;
   map.setView([first.lat,first.lon],Math.max(map.getZoom(),15));
@@ -196,7 +196,7 @@ function openObservationGroup(items,focus=false){
  content.append(controls,slot);
  const size=map.getSize();
  const popup=L.popup({maxWidth:Math.max(155,Math.min(300,size.x-100)),maxHeight:Math.max(110,size.y-105),autoPan:true,autoPanPaddingTopLeft:[50,15],autoPanPaddingBottomRight:[10,38],className:"grrr-photo-popup"}).setContent(content);
- let frame=0,index=0;
+ let frame=0,index=start;
  function refit(){
   if(frame)cancelAnimationFrame(frame);
   frame=requestAnimationFrame(()=>{frame=0;if(map.hasLayer(popup))popup.update();});
@@ -298,14 +298,24 @@ function refreshObservationMap(){
 for(const id of ["map-photos","map-observations","photo-period","photo-from","photo-to"])$(id).addEventListener("change",()=>{
  state.map?.closePopup();refreshObservationMap();
 });
-function showMapRecord(r){
+function showMapRecord(r,includeGroup=false){
  const road=state.roads.find(x=>seg(x)===r.segment_id);if(!road||!state.map)return;
  const {points}=observationLocations([r],[road]);if(!points.length)return;
  // A direct request to view a record must make its pin visible.
  $(r.has_approved_photo===true?"map-photos":"map-observations").checked=true;
  const {from,to}=observationDateRange();
  if((from&&r.observed_on<from)||(to&&r.observed_on>to))$("photo-period").value="all";
- refreshObservationMap();openObservationGroup(points,true);
+ refreshObservationMap();
+ if(includeGroup){
+  // At the destination zoom several observations may still share a marker.
+  // Open the linked one first, preserving Previous and Next for its neighbors.
+  const zoom=Math.max(state.map.getZoom(),15);
+  const groups=groupObservationPins(state.observationPoints,p=>state.map.project([p.lat,p.lon],zoom));
+  const group=groups.find(items=>items.some(p=>p.record.id===r.id));
+  if(group){openObservationGroup(group,true,group.findIndex(p=>p.record.id===r.id));return true;}
+ }
+ openObservationGroup(points,true);
+ return true;
 }
 function recordCard(r,includeRoad){const item=document.createElement("article");item.className="record";item.dataset.category=r.category;item.dataset.condition=r.condition||"unknown";item.append(node("strong",(includeRoad?roadName(r)+" · ":"")+r.observed_on+" · "+r.category+correctionLabel(r)),node("p",r.description),node("p","Position: "+r.position),node("p","Condition: "+(r.condition||"unknown")+" · Evidence: "+r.evidence_status));const actions=document.createElement("div");actions.className="record-actions";if(state.layer&&state.roads.some(x=>seg(x)===r.segment_id)){const map=node("button",r.has_approved_photo?"View photo on map":"View on map");map.type="button";map.addEventListener("click",()=>showMapRecord(r));actions.append(map);}const contact=node("a","Contact county");contact.className="secondary-action county-email-link";contact.href=countyEmail({road:roadName(r),position:r.position,date:r.observed_on,category:r.category,description:r.description,published:true,id:r.id,photo:r.has_approved_photo===true}).url;actions.append(contact);const resolve=node("button","Resolved");resolve.type="button";resolve.className="resolve-observation";const road=state.roads.find(x=>seg(x)===r.segment_id);resolve.disabled=!state.roadReady||!road;resolve.title="Report that this observation has been resolved; moderator review required";resolve.addEventListener("click",()=>startObservationFollowUp(r,road,false));actions.append(resolve);actions.append(updateButton(r,road));item.append(actions);photoControl(r,item);const info=node("p","Source: "+r.source+" · Record: "+r.id);info.className="muted";item.append(info);return item;}
 function renderList(){const box=$("record-list"),count=$("record-count");box.replaceChildren();$("record-more").hidden=true;if(state.recordError){count.textContent="Published records could not be loaded.";return;}if(!state.recordsLoaded){count.textContent="Loading published records…";return;}const records=visibleRecords(state.records,{query:val("record-search"),category:$("record-category").value,photos:$("record-photos").checked,sort:$("record-sort").value,roadName});count.textContent=records.length+" matching published observation"+(records.length===1?"":"s");for(const r of records.slice(0,listLimit))box.append(recordCard(r,true));$("record-more").hidden=records.length<=listLimit;}
@@ -1104,4 +1114,34 @@ picker.addEventListener("change",async()=>{
  }
 });
 window.addEventListener("pagehide",()=>{if(evidenceBlob||evidenceBusy||reviewed)removeEvidence();});
-renderReportLocation();loadRecords();const roadsLoaded=loadRoads();
+// An observation link only selects from the public registry already loaded here.
+// Do not steal the view from someone who started navigating while it loaded.
+async function followObservationLink(records,roads){
+ const ids=new URLSearchParams(location.search).getAll("observation");
+ if(!ids.length||(location.hash&&location.hash!=="#explore"))return;
+ const events=["pointerdown","wheel","keydown","click","input","hashchange","pagehide"];
+ let cancelled=false;
+ const cancel=()=>{cancelled=true;};
+ for(const type of events)window.addEventListener(type,cancel,{capture:true,passive:true});
+ await Promise.allSettled([records,roads]);
+ for(const type of events)window.removeEventListener(type,cancel,true);
+ if(cancelled||state.pickingReport||state.suggestion||state.manualPin)return;
+ const valid=ids.length===1&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(ids[0]);
+ const ready=state.recordsLoaded&&!state.recordError;
+ const record=valid&&ready&&state.records.find(r=>r.id===ids[0].toLowerCase());
+ if(record&&state.roadReady&&state.layer){
+  try{if(showMapRecord(record,true))return;}
+  catch{/* Keep the public card available when the map fails to render. */}
+ }
+ const result=record?recordCard(record,true):node("p",ready?
+  "This observation is unavailable. You can still explore published observations below.":
+  "Could not load the shared observation. Reload the page to try again.");
+ if(!record)result.setAttribute("role","status");
+ result.tabIndex=-1;
+ $("map-workspace").before(result);
+ result.focus({preventScroll:true});
+ result.scrollIntoView({block:"start"});
+}
+renderReportLocation();
+const recordsLoaded=loadRecords(),roadsLoaded=loadRoads();
+followObservationLink(recordsLoaded,roadsLoaded);

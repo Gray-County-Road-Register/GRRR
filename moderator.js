@@ -2,6 +2,8 @@ import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
 import {compressPhoto} from "./photo-evidence.mjs?v=20261219gallery";
 
+import {createPostPanel} from "./gcw-post.mjs?v=1";
+const facebook=createPostPanel();
 const $=id=>document.getElementById(id);
 const el=(tag,text="")=>{const n=document.createElement(tag);n.textContent=text;return n;};
 function button(text,cls,click){
@@ -108,6 +110,7 @@ function closeEditor(){
  $("reports").hidden=tab==="photos";
 }
 function clearPhotos(){
+ facebook.reset();
  for(const url of urls)URL.revokeObjectURL(url);
  urls.clear();$("photo-queue").replaceChildren();say("photo-status","");
 }
@@ -187,6 +190,12 @@ function recordCard(r){
  const heading=el("h3",roadName(r));heading.dataset.road=r.segment_id;
  info.append(heading,meta,description);
  card.append(info,button(r.status==="published"?"Edit report":"Review report","edit-record",()=>{openEditor(r);if(current)current.card=card;}));
+ if(r.status==="published"){
+  const post=button("Facebook post","secondary gcw-button",()=>{
+   if(!busy&&token&&tab==="published"&&card.isConnected)facebook.open(card,post,window.GRRR_CONFIG,r.id,roads);
+  });
+  post.setAttribute("aria-expanded","false");card.append(post);
+ }
  return card;
 }
 function showTab(name){
@@ -384,6 +393,7 @@ $("cancel-merge").addEventListener("click",()=>{
 });
 function openEditor(row){
  if(busy||!token)return;
+ facebook.reset();
  const pending=row.status==="pending";
  const target=pending&&row.update_for&&row.target?.id===row.update_for?row.target:null;
  const photoOnly=row.has_pending_photo&&row.description==="Additional photo of the reported condition.";
