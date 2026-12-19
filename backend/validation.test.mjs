@@ -238,7 +238,8 @@ import {stripTypeScriptTypes} from "node:module";
 const intake=readFileSync(new URL("./intake.ts",import.meta.url),"utf8").replace(/^import .*;$/gm,"");
 const load=new Function("Deno","fetch","jpeg","checkEnvelope","readBounded","hashBody","validate","fingerprintInput","normalizePhoto",stripTypeScriptTypes(intake));
 const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
-async function submit(input,status="queued",codec=null){
+const newId="12345678-1234-4321-8abc-123456789099";
+async function submit(input,status="queued",codec=null,photoFailure=""){
  let handler,enqueued,stored,encoded;
  const env={SUPABASE_URL:"https://loocovbqmvypvsjzdflu.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"fixture",TURNSTILE_SECRET_KEY:"fixture",GRRR_GATEWAY_SECRET:"a".repeat(64)};
  const fetch=async(url,options)=>{
@@ -246,12 +247,15 @@ async function submit(input,status="queued",codec=null){
   if(path.endsWith("/grrr_intake_state"))return Response.json({enabled:true,photo_enabled:true});
   if(path.endsWith("/grrr_ingress_admit"))return Response.json("allowed");
   if(path.endsWith("/siteverify"))return Response.json({success:true,hostname:"gray-county-road-register.github.io",action:"grrr_observation",challenge_ts:new Date().toISOString()});
-  if(path.endsWith("/grrr_enqueue")||path.endsWith("/grrr_enqueue_photo")){
+  if(path.endsWith("/grrr_enqueue_for_review")||path.endsWith("/grrr_enqueue_photo")){
    enqueued=JSON.parse(options.body);
-   return Response.json(path.endsWith("_photo")?{status,object_key:target+"/compressed.jpg",photo_id:target}:status);
+   return Response.json(path.endsWith("_photo")?{status,object_key:newId+"/compressed.jpg",photo_id:target}:{status,review_id:newId});
   }
-  if(path.endsWith("/compressed.jpg")){stored=options.body;return Response.json({});}
-  if(path.endsWith("/grrr_photo_finalize"))return Response.json(true);
+  if(path.endsWith("/compressed.jpg")){
+   if(photoFailure==="transport")throw Error("timeout");
+   stored=options.body;return Response.json({},{status:photoFailure==="put"?503:200});
+  }
+  if(path.endsWith("/grrr_photo_finalize"))return Response.json(photoFailure!=="finalize");
   throw Error("Unexpected service");
  };
  const jpeg=codec||{
@@ -261,7 +265,9 @@ async function submit(input,status="queued",codec=null){
  const bytes=new TextEncoder().encode(JSON.stringify(input));
  load({serve:fn=>{handler=fn;},env:{get:key=>env[key]}},fetch,jpeg,()=>({digest:digest(bytes)}),()=>bytes,digest,validate,fingerprintInput,normalizePhoto);
  const res=await handler(new Request("https://test.invalid/",{method:"POST",headers:{Origin:"https://gray-county-road-register.github.io","Content-Type":"application/json"},body:bytes}));
- return {code:res.status,status:(await res.json()).status,enqueued,stored,encoded};
+ const receipt=await res.json();
+ assert.deepEqual(Object.keys(receipt),["status"]);
+ return {code:res.status,status:receipt.status,reviewId:res.headers.get("x-grrr-review-id"),enqueued,stored,encoded};
 }
 const photo=Buffer.from([255,216,45,78,255,217]).toString("base64");
 const attached={...linked,photo,update_kind:"photo"};
@@ -276,6 +282,18 @@ const absent=await submit({...linked,update_kind:"photo"});
 assert.equal(absent.code,400);assert.equal(absent.enqueued,undefined);
 const uploaded=await submit(attached);
 assert.equal(uploaded.status,"received_pending_review");
+assert.equal(uploaded.reviewId,newId);
+assert.notEqual(newId,attached.update_for);
+for(const item of [valid,linked,attached,{...valid,photo}]){
+ assert.equal((await submit(item)).reviewId,newId);
+ for(const failure of ["duplicate","capacity","unknown_road","invalid_update"])
+  assert.equal((await submit(item,failure)).reviewId,null);
+}
+for(const failure of ["transport","put","finalize"]){
+ const partial=await submit(attached,"queued",null,failure);
+ assert.equal(partial.status,"received_text_only_photo_failed");
+ assert.equal(partial.reviewId,newId);
+}
 assert.deepEqual(Object.keys(uploaded.encoded).sort(),["data","height","width"]);
 assert.equal(uploaded.enqueued.p_sha,digest(uploaded.stored));
 assert.notEqual(uploaded.enqueued.p_sha,digest(Buffer.from(photo,"base64")));

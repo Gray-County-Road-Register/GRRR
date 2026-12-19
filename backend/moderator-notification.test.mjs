@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import worker from "../gateway/worker.mjs";
 import {checkModeratorPush} from "./check-moderator-push.mjs";
+import {reviewId} from "../review-link.mjs";
+const alertId="7c26c977-d7e0-476e-9083-ccbadfa25fa4";
 
 test("only accepted submissions trigger a push containing no submission details", async () => {
   const notifications = [];
@@ -9,7 +11,9 @@ test("only accepted submissions trigger a push containing no submission details"
   let deliveryCode = 200;
   mock.method(globalThis, "fetch", async (url, options) => {
     if (String(url).includes("/functions/v1/grrr-intake")) {
-      return Response.json({ status: upstream.status, privateNote: "private" }, { status: upstream.code });
+      return Response.json({ status: upstream.status, privateNote: "private" }, {
+        status: upstream.code, headers:upstream.id?{"x-grrr-review-id":upstream.id}:{}
+      });
     }
     assert.equal(url, "https://api.pushover.net/1/messages.json");
     assert.equal(options.redirect,"manual");
@@ -36,12 +40,14 @@ test("only accepted submissions trigger a push containing no submission details"
         Origin: "https://gray-county-road-register.github.io",
         "Content-Type": "application/json",
         "CF-Connecting-IP": "192.0.2.1",
+        "X-GRRR-Review-Id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
       },
       body: JSON.stringify({ description: "private report details" }),
     });
     const response = await worker.fetch(request, env, { waitUntil: task => background.push(task) });
     await Promise.all(background);
     assert.equal(response.status, upstream.code);
+    assert.equal(response.headers.get("X-GRRR-Review-Id"),null);
     assert.deepEqual(await response.json(), { status: upstream.status });
   }
 
@@ -55,20 +61,32 @@ test("only accepted submissions trigger a push containing no submission details"
     url_title: "Open moderator queue",
   }]);
 
-  upstream = { code: 409, status: "possible_duplicate" };
+  upstream = { code: 409, status: "possible_duplicate",id:alertId };
   await submit();
   assert.equal(notifications.length, 1);
 
-  upstream = { code: 202, status: "received_text_only_photo_failed" };
+  upstream = { code: 202, status: "received_text_only_photo_failed",id:alertId };
   deliveryCode = 400;
   await submit();
   assert.equal(notifications.length, 2);
   assert.equal(console.warn.mock.callCount(), 1);
+  deliveryCode=200;
+  upstream = { code:202,status:"received_pending_review",id:alertId };
+  await submit();
+  for(const entry of notifications.slice(1)){
+    assert.equal(entry.url,"https://gray-county-road-register.github.io/GRRR/moderator.html#review="+alertId);
+    assert.equal(entry.url_title,"Review observation");
+    assert.equal(reviewId(new URL(entry.url).hash),alertId);
+    assert.doesNotMatch(JSON.stringify(entry),/private|ffffffff/);
+  }
+  upstream.id=alertId+"&action=publish";
+  await submit();
+  assert.equal(notifications[3].url,notifications[0].url);
 
   delete env.GRRR_PUSHOVER_APP_TOKEN;
   delete env.GRRR_PUSHOVER_USER_KEY;
   await submit();
-  assert.equal(notifications.length, 2);
+  assert.equal(notifications.length, 4);
 });
 
 test("deployment validates a configured destination without sending a push or printing provider errors", async () => {
@@ -105,15 +123,17 @@ test("temporary provider failures get a single delayed retry, permanent failures
   let responses=[503,200,429,401,"timeout",500];
   t.mock.method(globalThis,"fetch",async(url,options)=>{
     assert.equal(new URLSearchParams(options.body).get("token"),dest.GRRR_PUSHOVER_APP_TOKEN);
+    assert.equal(reviewId(new URL(new URLSearchParams(options.body).get("url")).hash),alertId);
     const code=responses.shift();
     if(code==="timeout")throw Error("private details");
     return Response.json({status:code===200?1:0,errors:["private details"]},{status:code});
   });
   const delays=[], delay=async ms=>delays.push(ms);
-  for(const code of ["accepted","quota","rejected","temporary"])assert.equal(await notifyModerator(dest,{delay}),code);
+  for(const code of ["accepted","quota","rejected","temporary"])assert.equal(await notifyModerator(dest,{delay,reviewId:alertId}),code);
   assert.deepEqual(delays,[5100,5100]);
   assert.deepEqual(logs.map(l=>l.attempts),[2,1,1,2]);
   assert.doesNotMatch(JSON.stringify(logs),/private|abc|user\/two/);
+  assert.ok(!JSON.stringify(logs).includes(alertId));
   assert.equal(responses.length,0);
 });
 

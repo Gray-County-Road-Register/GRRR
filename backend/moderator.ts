@@ -205,6 +205,21 @@ Deno.serve(async(req:Request)=>{
    if(!result.ok)throw Error("rpc");
    return result.json();
   };
+  if(body.action==="review_item"){
+   if(!only(body,["action","id"])||!isId(body.id))return invalid();
+   const id=body.id.toLowerCase();
+   const data=await rpc("grrr_review_item",{p_actor:user.id,p_id:id});
+   const error=rpcError(data);
+   if(error)return error;
+   if(!isObject(data))return unavailable();
+   const {record,photo}=data;
+   if(record===null&&photo===null)return reply(200,{record:null,photo:null});
+   if(!isObject(record)||record.id!==id||!isId(record.version)||
+      (record.status!=="pending"&&record.status!=="published"))return unavailable();
+   if(photo!==null&&(!isObject(photo)||!isId(photo.id)||photo.submission_id!==id||
+      photo.parent_status!==record.status||photo.kind!=="compressed"))return unavailable();
+   return reply(200,{record,photo});
+  }
   if(body.action==="records"){
    if(!only(body,["action","status","before"])||(body.status!=="pending"&&body.status!=="published")||(body.before!=null&&!isId(body.before)))return invalid();
    const data=await rpc("grrr_edit_list",{p_actor:user.id,p_status:body.status,p_before:body.before??null});

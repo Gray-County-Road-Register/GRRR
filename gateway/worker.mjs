@@ -29,7 +29,9 @@ export default {async fetch(req,env,ctx){
   let d;try{d=await r.json();}catch{return reply(503,"gateway_upstream_http_"+r.status);}
   if(typeof d?.status!=="string")return reply(503,"gateway_upstream_http_"+r.status);
   if(r.status===202&&["received_pending_review","received_text_only_photo_failed"].includes(d.status)){
-   ctx.waitUntil(notifyModerator(env));
+   // Forward only the trusted intake reference to Pushover. The new
+   // public response below copies neither upstream headers nor extra data.
+   ctx.waitUntil(notifyModerator(env,{reviewId:r.headers.get("X-GRRR-Review-Id")}));
   }
   return reply(r.status,d.status);
   }finally{clearTimeout(timeout);}
