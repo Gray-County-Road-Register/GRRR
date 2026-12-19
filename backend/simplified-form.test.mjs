@@ -101,3 +101,39 @@ for(const patch of [{challenge:""},{inlinePhoto:false},{cfg:{photoEnabled:false}
 assert.equal((await quickSubmit({},false)).length,0);
 assert.equal((await quickSubmit({},true,true)).length,0);
 console.log("PASS: photo confirmation requires an unchanged preview, attachment and valid challenge");
+
+// A pending phone location must not win over a newer gallery image, and
+// removing the image must clear only its own location prompt.
+let changePhoto,resolvePhone,matchedPhoto=false;
+const photoFields={};
+const tag={latitude:37.69,longitude:-100.40};
+const photoEnv=vm.createContext({
+ state:{locationRequest:0,roadReady:true},submitting:false,evidenceBusy:false,evidenceRevision:0,
+ evidenceUrl:null,evidenceBlob:null,photoRequest:null,cameraStarted:null,manualDate:false,photoDate:false,
+ picker:{files:[{lastModified:0}],addEventListener:(event,fn)=>{if(event==="change")changePhoto=fn;}},
+ $:key=>photoFields[key]??={hidden:true,removeAttribute(){},replaceChildren(){}},
+ navigator:{geolocation:{getCurrentPosition(ok){resolvePhone=ok;}}},
+ URL:{createObjectURL:()=>"blob:photo",revokeObjectURL(){}},
+ cfg:{photoEnabled:true},intakeReady:true,localDay:()=>today,photoContext,
+ readPhotoTags:async()=>({gps:tag,captureDate:"2023-08-05"}),compressPhoto:async()=>new Blob(["fixture"]),
+ resetReportLocation(){photoEnv.state.locationRequest++;},resetReview(){},updateSubmit(){},
+ findPhotoRoad(gps,fresh,rev,request){assert.equal(request,photoEnv.state.locationRequest);assert.equal(gps,tag);assert(!fresh);matchedPhoto=true;},
+ showLocation(){throw Error("Stale GPS overwrote photo");},roadsLoaded:Promise.resolve(),defaultObservationDate(){}
+});
+vm.runInContext(extract("function locate(","$(\"locate\").addEventListener")+
+ extract("function clearPhotoChoices(","$(\"remove-evidence\").addEventListener")+
+ extract('picker.addEventListener("change"', 'window.addEventListener("pagehide"')+
+ "\nlocate(true);",photoEnv);
+const earlier=photoEnv.state.locationRequest;
+await changePhoto();assert(matchedPhoto);
+assert(photoEnv.state.locationRequest>earlier);
+await resolvePhone({coords:{latitude:38,longitude:-101,accuracy:6}});
+assert.equal(photoFields.date.value,"2023-08-05");
+photoEnv.photoRequest=photoEnv.state.locationRequest;
+photoFields["report-location"].textContent="Finding your location…";
+photoEnv.removeEvidence();
+assert.equal(photoFields["report-location"].textContent,"");
+photoFields["report-location"].textContent="Newer manual choice";
+photoEnv.removeEvidence();
+assert.equal(photoFields["report-location"].textContent,"Newer manual choice");
+console.log("PASS: gallery choice invalidates older GPS and clears only photo prompts");
