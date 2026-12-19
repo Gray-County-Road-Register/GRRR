@@ -1,4 +1,5 @@
 import {readFile, writeFile, realpath} from "node:fs/promises";
+import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {dirname, resolve, basename, relative, sep} from "node:path";
 import {runInNewContext} from "node:vm";
@@ -30,13 +31,24 @@ for (const [name, script, license] of libraries) {
   const code = await vendor(name + "/dist/" + script);
   scripts.push("/*! " + copyright + " */\n" + code.replace(/^\/\/# sourceMappingURL=.*$/gm, ""));
 }
-scripts.push(await read("segments.js"), (await read("study.mjs")).replace(/^export function /gm, "function "), await read("highway-map.js"), await read("map.js"), release ? (await read("registry.js")).split("function drawThumbnail")[0] + "\ncreateSafetyMap(JSON.parse(document.getElementById('snapshot').textContent));" : await read("registry.js"));
+const inlineFunctions = async file => (await read(file)).replace(/^export function /gm, "function ");
+scripts.push(
+  await read("segments.js"),
+  await inlineFunctions("study.mjs"),
+  await read("highway-map.js"),
+  await inlineFunctions("../terrain/layers.mjs"),
+  await read("map.js"),
+  release ? (await read("registry.js")).split("function drawThumbnail")[0] +
+    "\ncreateSafetyMap(JSON.parse(document.getElementById('snapshot').textContent));" : await read("registry.js")
+);
 const styles = [
   await vendor("leaflet/dist/leaflet.css"),
   await vendor("leaflet.markercluster/dist/MarkerCluster.css"),
-  await read("map.css")
+  await read("map.css"),
+  await read("../terrain/layers.css")
 ];
-const collection = JSON.parse(await read("../data/gray-roads.geojson"));
+const roadBytes = await readFile(resolve(dir, "../data/gray-roads.geojson"));
+const collection = JSON.parse(roadBytes.toString("utf8"));
 const {roads, junctions} = mapRoads(collection);
 const labels = buildRoadLabels(collection.features);
 for (const [i, feature] of collection.features.entries()) {
@@ -45,6 +57,11 @@ for (const [i, feature] of collection.features.entries()) {
 }
 const evidence = new WeakMap();
 const data = release ? JSON.parse(await read("release.json")) : await loadCrashes(fetch,{evidence});
+// Terrain references the original road order and geometry, independently of the weekly crash feed.
+data.terrain = JSON.parse(await read("../terrain/screen.json"));
+if (data.terrain?.roadSha256 !== createHash("sha256").update(roadBytes).digest("hex")) {
+  throw Error("Terrain screen and road snapshot do not match. Rebuild the screen for these roads.");
+}
 if (!release) {
   const checkedAt = new Date().toISOString();
   data.asOf = checkedAt.slice(0,10);

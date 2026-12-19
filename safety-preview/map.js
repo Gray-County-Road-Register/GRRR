@@ -40,6 +40,17 @@ function createSafetyMap(data) {
     if (open) byId("close-filters").focus();
     else if (byId("open-filters").offsetWidth) byId("open-filters").focus({preventScroll: true});
   }
+  const terrain = installTerrain({
+    map, host: byId("terrain-panel"), load: async () => data.terrain,
+    roads: data.roads, onFocus: () => showFilters(false)
+  });
+  function openTerrain() {
+    if (location.hash !== "#terrain") return;
+    if (byId("open-filters").offsetWidth) showFilters(true);
+    byId("filters").scrollTop = 0;
+    terrain.open();
+  }
+  window.addEventListener("hashchange", openTerrain);
   byId("open-filters").onclick = () => showFilters(true);
   byId("close-filters").onclick = () => showFilters(false);
   byId("filters").onkeydown = event => {
@@ -236,11 +247,13 @@ function createSafetyMap(data) {
     byId("junctions").checked = false;
     density = false;
     highway.reset();
+    terrain.reset();
     panel.select(null);
     render();
     home();
   };
   render();
   highway.openLink();
+  openTerrain();
   return map;
 }

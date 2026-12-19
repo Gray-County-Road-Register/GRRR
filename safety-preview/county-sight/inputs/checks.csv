@@ -1,0 +1,17 @@
+review_priority,reason,road_id,check_E_m,check_N_m,tile_A,tile_B,scope
+1,Tile pair check,ng911:14132477291573,375319.21,4180000.0,x37y418,x37y419,Representative road at overlap midline. Tile maximum position unavailable.
+2,Tile pair check,ng911:14132477291495,378046.24,4150000.0,x37y416,x37y415,Representative road at overlap midline. Tile maximum position unavailable.
+3,Tile pair check,ng911:14132477291300,374492.3,4200000.0,x37y421,x37y420,Representative road at overlap midline. Tile maximum position unavailable.
+4,Tile pair check,ng911:14132477291131,390576.67,4200000.0,x39y420,x39y421,Representative road at overlap midline. Tile maximum position unavailable.
+5,Tile pair check,ng911:1413247728561,384450.92,4150000.0,x38y416,x38y415,Representative road at overlap midline. Tile maximum position unavailable.
+6,Tile pair check,ng911:1413247728255,391377.89,4180000.0,x39y418,x39y419,Representative road at overlap midline. Tile maximum position unavailable.
+7,Road range check,ng911:14132477291114,359998.5,4169728.57,x36y417,x35y417,Raw ranges do not overlap. Check surrounding road profile. Model station precision exceeds field accuracy.
+8,Road range check,ng911:1413247728909,379995.0,4166226.69,x37y417,x38y417,Raw ranges do not overlap. Check surrounding road profile. Model station precision exceeds field accuracy.
+9,Road range check,ng911:1413247728606,369996.0,4206961.86,x37y421,x36y421,Raw ranges do not overlap. Check surrounding road profile. Model station precision exceeds field accuracy.
+10,Road range check,ng911:14132477291598,360000.0,4195989.3,x36y420,x35y420,Raw ranges do not overlap. Check surrounding road profile. Model station precision exceeds field accuracy.
+11,Adjacent source check,ng911:1413247728696,380041.69,4173513.81,x37y418,x38y418,Primary entirely missing. Check midpoint of longest affected piece. Tile B alone supports interval.
+12,Adjacent source check,ng911:1413247728697,380092.64,4176735.7,x37y418,x38y418,Primary entirely missing. Check midpoint of longest affected piece. Tile B alone supports interval.
+13,Adjacent source check,ng911:1413247728117,380010.0,4177542.13,x37y418,x38y418,Check 5 m into missing section from primary support. Tile B alone supports interval.
+14,Adjacent source check,ng911:14132477281073,380010.0,4175931.5,x37y418,x38y418,Check 5 m into missing section from primary support. Tile B alone supports interval.
+15,Adjacent source check,ng911:1413247728185,380030.61,4172657.52,x37y418,x38y418,Primary entirely missing. Check midpoint of longest affected piece. Tile B alone supports interval.
+16,Adjacent source check,ng911:1413247728690,380010.0,4172699.96,x37y418,x38y418,Check 5 m into missing section from primary support. Tile B alone supports interval.

@@ -753,6 +753,34 @@ function installHighwayHistory(map){
  });
  if(toggle.checked)toggle.dispatchEvent(new Event("change"));
 }
+// Keep this optional overlay isolated from location picking and reporting.
+async function installRegistryTerrain(map,roads,manifest,canInspect){
+ const host=$("terrain-panel");
+ if(!host)return;
+ try{
+  const {installTerrain}=await import("./terrain/layers.mjs?v=1");
+  const controls=installTerrain({
+   map,host,roads,canInspect,
+   load:async()=>{
+    const data=await json("terrain/screen.json?v=20261219");
+    if(!manifest.sha256||data.roadSha256!==manifest.sha256)throw Error("Terrain and road versions differ");
+    return data;
+   },
+   onFocus:()=>$("map").scrollIntoView({block:"center"})
+  });
+  function openTerrain(){
+   if(location.hash!=="#terrain")return;
+   setView(false);
+   controls.open();
+   host.scrollIntoView({block:"start"});
+  }
+  window.addEventListener("hashchange",openTerrain);
+  openTerrain();
+ }catch{
+  const link=node("a","Open terrain and sight distance on the road safety map");
+  link.href="safety/#terrain";host.replaceChildren(link);
+ }
+}
 async function loadRoads(){
  if(!window.L){$("report-location").textContent="Road map unavailable. Reload to retry."; $("map-status").textContent="Map library failed to load. Anonymous submissions are unavailable until the road map loads.";state.roadError=true;updateRegistryStats();renderRecentObservation();refreshObservationMap();return;}
  state.map=L.map("map",{maxZoom:19}).setView([37.74,-100.43],10);
@@ -762,7 +790,9 @@ async function loadRoads(){
  state.map.createPane("roadLabels");state.map.getPane("roadLabels").style.zIndex=450;state.map.getPane("roadLabels").style.pointerEvents="none";
  state.labels=L.layerGroup().addTo(state.map);state.observationLayer=L.layerGroup().addTo(state.map);state.locationLayer=L.layerGroup().addTo(state.map);
  state.map.on("zoomend",drawObservationPins);
+ let pinEvent;
  state.map.on("zoomend moveend",refreshLabels);state.map.on("baselayerchange",refreshRoadStyle);state.map.on("click",e=>{
+  if(state.pickingReport||state.manualPin)pinEvent=e;
   const r=roadAtPointer(e.containerPoint||state.map.latLngToContainerPoint(e.latlng),e.originalEvent,projectRoadPoint);
   if(state.pickingReport){if(r&&distanceToRoad(r,e.latlng.lat,e.latlng.lng)<=200)showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r);else showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true);}
   else if(state.manualPin){state.manualPin=false;showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin");}
@@ -777,11 +807,13 @@ async function loadRoads(){
  const [data,manifest,plss]=await Promise.all([json("data/gray-roads.geojson"),json("data/gray-roads-manifest.json"),json("data/road-plss.json").catch(()=>null)]);
  if(data.type!=="FeatureCollection"||!Array.isArray(data.features)||!Number.isSafeInteger(manifest.sourceFeatureCount)||manifest.sourceFeatureCount<1||data.features.length!==manifest.sourceFeatureCount)throw Error("Incomplete local road snapshot");
  const roads=data.features;
+ const terrainRoads=roads.slice(); // The panel sorts the source array in place.
  if(roads.some(r=>!r.properties||!seg(r)||!r.geometry||!["LineString","MultiLineString"].includes(r.geometry.type))||new Set(roads.map(seg)).size!==roads.length)throw Error("Invalid or duplicate road identifiers");
  for(const r of roads)r.properties.OBJECTID=seg(r);
  const refs=plss?.roadSha===manifest.sha256&&plss?.labels?plss.labels:{};state.roadLabels=buildRoadLabels(roads,refs);const collator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});state.roads=roads.sort((a,b)=>collator.compare(displayRoad(a),displayRoad(b))||ref(a).localeCompare(ref(b)));state.roadReady=true;updateRegistryStats();$("road-sort-near").disabled=false;
  state.layer=L.geoJSON(state.roads,{style:{color:roadColor(),weight:2.5},onEachFeature:(r,l)=>{l.bindTooltip(node("span",displayRoad(r)));}}).addTo(state.map);
  installRoadCursor(state.map);
+ void installRegistryTerrain(state.map,terrainRoads,manifest,e=>pinEvent!==e&&!state.pickingReport&&!state.manualPin);
  if(!state.location)state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});renderRecentObservation();listRoads();refreshLabels();history();renderList();refreshObservationMap();
  $("map-status").textContent=roads.length.toLocaleString()+" provisional road features loaded from the validated public-release snapshot. Maintenance jurisdiction not verified.";
  }catch(e){state.roadReady=false;state.roadError=true;updateRegistryStats();renderRecentObservation();refreshObservationMap();$("map-status").textContent="Road geometry unavailable or incomplete. No condition inference is possible. Try refreshing later.";listRoads();console.warn("Road source:",e);}
