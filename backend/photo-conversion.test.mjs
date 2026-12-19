@@ -108,3 +108,19 @@ test("a Files selection with no MIME type reaches the local fallback and release
  await assert.rejects(compressPhoto(new File([bytes.subarray(0,40)],"bad.HEIC")),/Couldn’t open/);
  assert.equal(terminated,2);
 });
+
+test("large and square photos fit the server decoder's pixel budget",async t=>{
+ let source;
+ const outputs=[];
+ globalThis.createImageBitmap=async()=>({...source,close(){}});
+ globalThis.document={createElement:()=>({
+  getContext:()=>({fillRect(){},drawImage(_,x,y,w,h){outputs.push([w,h]);}}),
+  toBlob(callback,type){callback(new Blob(["jpeg"],{type}));}
+ })};
+ t.after(()=>{delete globalThis.document;delete globalThis.createImageBitmap;});
+ for(const [width,height] of [[3024,4032],[2000,2000],[320,192]]){
+  source={width,height};
+  await compressPhoto(new File([bytes],"photo.heic"));
+ }
+ assert.deepEqual(outputs,[[1200,1600],[1449,1449],[320,192]]);
+});

@@ -5,10 +5,10 @@ import {observationLocations,groupObservationPins} from "./photo-map.mjs?v=20261
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {photoContext,photoRoads} from "./photo-context.mjs";
-import {compressPhoto,configurePhotoPicker,photoDisplayName,PHOTO_SOURCE_LIMIT} from "./photo-evidence.mjs?v=20261219heif";
+import {compressPhoto,configurePhotoPicker,photoDisplayName,PHOTO_SOURCE_LIMIT} from "./photo-evidence.mjs?v=20261219resize";
 import {duplicateReportEmail} from "./duplicate-report.mjs?v=20261205w";
 import {countyEmail} from "./county-contact.mjs?v=20261205n";
-import {buildPayload,sendObservation} from "./contribution.mjs?v=20261219updates";
+import {buildPayload,sendObservation} from "./contribution.mjs?v=20261219receipts";
 "use strict";
 const $=id=>document.getElementById(id);
 const state={roads:[],records:[],selected:null,mapPick:null,map:null,layer:null,recordError:false,recordsLoaded:false,imagery:null,labels:null,location:null,locationLayer:null,observationLayer:null,observationPoints:[],locationRequest:0,manualPin:false,photoLocationRevision:null,roadReady:false,roadLabels:new Map(),roadSort:"name",roadSortGPS:null,roadSortRequest:0,roadSortDistances:new Map(),reportRoad:null,reportPoint:null,reportCandidate:null,pickingReport:false,suggestion:null};
@@ -993,7 +993,11 @@ async function submitReviewed(sendToCounty=false,photoConsent=false){
   receipt=await sendObservation(cfg,p);
  }catch(e){
   const error=e.message||"Receipt not confirmed. Review before retrying.";
-  $("submission-status").textContent=submittedBlob&&cfg.photoEnabled?"Upload unconfirmed for "+photoLabel+". "+error:error;
+  if(e.rejected===true){
+   $("submission-status").textContent=(p.update_for?"Update":"Report")+" wasn’t saved. "+error;
+  }else{
+   $("submission-status").textContent=submittedBlob&&cfg.photoEnabled&&!e.code?"Upload unconfirmed for "+photoLabel+". "+error:error;
+  }
   if(e.code==="possible_duplicate"&&reviewed){
    // A repeated click cannot resolve a duplicate. Leave the draft editable
    // and require a new review after linking it to a specific public report.

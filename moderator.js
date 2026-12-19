@@ -1,6 +1,6 @@
 import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
-import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219heif";
+import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219resize";
 
 import {createPostPanel} from "./gcw-post.mjs?v=1";
 const facebook=createPostPanel();
@@ -23,7 +23,7 @@ const messages={
  invalid_fields:"Check the report fields and internal note.",invalid_date:"Choose a valid date, up to today.",
  invalid_category:"Check the observation type and activity.",description_required:"Add a description for this activity.",
  photo_upload_failed:"Upload failed. Existing photos are unchanged. Try again.",
- invalid_photo:"Choose another photo.",photo_too_large_after_normalization:"Try a smaller photo.",
+ invalid_photo:"GRRR couldn’t read this photo. Choose another photo.",photo_too_large_after_normalization:"Photo wasn’t saved. Choose a smaller photo. Existing photos are unchanged.",
  unknown_road:"Choose an eligible road section.",photo_upload_closed:"Photo uploads are currently closed.",
  busy:"Another upload is in progress. Refresh in a moment.",capacity:"The upload limit has been reached."
 };

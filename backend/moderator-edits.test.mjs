@@ -1,3 +1,4 @@
+import {normalizePhoto} from "./normalize-photo.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -8,8 +9,9 @@ import {validate} from "./validation.mjs";
 // Exercise the actual handler with an isolated Deno shim. There is no network
 // access or live moderator account in these tests.
 const source=readFileSync(new URL("./moderator.ts",import.meta.url),"utf8");
-const start=new Function("Deno","fetch","jpeg","validate",stripTypeScriptTypes(
+const start=new Function("Deno","fetch","jpeg","validate","normalizePhoto",stripTypeScriptTypes(
  source.replace('import jpeg from "npm:jpeg-js@0.4.4";',"")
+       .replace('import {normalizePhoto} from "./normalize-photo.mjs";',"")
        .replace('import {validate} from "./validation.mjs";',"")
 ));
 const actor="12345678-1234-4321-8abc-123456789001";
@@ -66,7 +68,7 @@ function fixture(overrides={}){
    return {data:overrides.encoded||new Uint8Array([255,216,12,255,217])};
   },
  };
- start({serve:handler=>{handle=handler;},env:{get:k=>env[k]}},fetch,codec,validate);
+ start({serve:handler=>{handle=handler;},env:{get:k=>env[k]}},fetch,codec,validate,normalizePhoto);
  const send=async(body,headers={})=>{
   const response=await handle(new Request("https://test.invalid/functions/v1/grrr-moderator",{
    method:"POST",headers:{Origin:origin,Authorization:"Bearer session","Content-Type":"application/json",...headers},
@@ -268,4 +270,23 @@ test("a failed write, expired session, malformed approval or stale revision cann
   assert.equal(f.calls.at(-1).name,"grrr_edit_approve_upload");
   assert.equal(f.uploads.length,1);
  }
+});
+
+test("a moderator photo that expands during re-encoding gets one reservation for its resized bytes",async()=>{
+ const sizes=[];
+ const codec={
+  decode:()=>({width:2,height:2,data:new Uint8Array(16),comments:["private"]}),
+  encode(image){
+   assert.deepEqual(Object.keys(image).sort(),["data","height","width"]);
+   sizes.push(image.width);
+   return {data:image.width>1?new Uint8Array(512001):Uint8Array.of(255,216,1,255,217)};
+  }
+ };
+ const f=fixture({codec});
+ assert.equal((await f.send(attach)).code,200);
+ assert.deepEqual(sizes,[2,1]);
+ assert.deepEqual(f.calls.map(call=>call.name),["grrr_edit_check","grrr_edit_reserve","grrr_edit_finish"]);
+ assert.equal(f.uploads.length,1);
+ assert.equal(f.calls[1].args.p_bytes,5);
+ assert.equal(f.calls[1].args.p_sha,createHash("sha256").update(f.uploads[0].options.body).digest("hex"));
 });

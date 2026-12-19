@@ -1,4 +1,5 @@
 import jpeg from "npm:jpeg-js@0.4.4";
+import {normalizePhoto} from "./normalize-photo.mjs";
 import {validate} from "./validation.mjs";
 
 const origin="https://gray-county-road-register.github.io";
@@ -91,16 +92,6 @@ async function save(body:Fields,target:Fields,rpc:Rpc){
  return isObject(result)&&result.status===status?reply(200,{status}):unavailable();
 }
 
-function normalizePhoto(photo:string){
- if(!photo.length||photo.length>encodedLimit||photo.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(photo))throw Error("invalid");
- const bytes=Uint8Array.from(atob(photo),c=>c.charCodeAt(0));
- if(bytes.length<4||bytes.length>photoLimit||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw Error("invalid");
- const {width,height,data}=jpeg.decode(bytes,{useTArray:true,formatAsRGBA:true,tolerantDecoding:false,maxResolutionInMP:4,maxMemoryUsageInMB:48});
- if(!width||!height||width*height>4000000)throw Error("invalid");
- // Never pass the source EXIF buffer or comments back to the encoder.
- return new Uint8Array(jpeg.encode({width,height,data},75).data);
-}
-
 async function attach(body:Fields,target:Fields,rpc:Rpc,base:string,auth:Record<string,string>){
  if(!only(body,["action","id","version","status","photo","approve_now"])||typeof body.photo!=="string")return invalid();
  if(body.approve_now!==undefined&&(body.approve_now!==true||body.status!=="published"))return invalid();
@@ -110,8 +101,8 @@ async function attach(body:Fields,target:Fields,rpc:Rpc,base:string,auth:Record<
  if(checkError)return checkError;
  if(!isObject(check)||check.status!=="ok")return unavailable();
  let bytes;
- try{bytes=normalizePhoto(body.photo);}catch{return reply(400,{error:"invalid_photo"});}
- if(!bytes.length||bytes.length>photoLimit)return reply(400,{error:"photo_too_large_after_normalization"});
+ try{bytes=normalizePhoto(jpeg,body.photo);}catch{return reply(400,{error:"invalid_photo"});}
+ if(!bytes||!bytes.length||bytes.length>photoLimit)return reply(400,{error:"photo_too_large_after_normalization"});
  const hash=await crypto.subtle.digest("SHA-256",bytes);
  const sha=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("");
  const item=await rpc("grrr_edit_reserve",{...target,p_bytes:bytes.length,p_sha:sha});

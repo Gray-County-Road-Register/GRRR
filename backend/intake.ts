@@ -1,6 +1,7 @@
 import {checkEnvelope,readBounded,sha256 as hashBody} from "./gateway-protocol.mjs";
 import {validate, fingerprintInput} from "./validation.mjs";
 import jpeg from "npm:jpeg-js@0.4.4";
+import {normalizePhoto} from "./normalize-photo.mjs";
 
 const env=(key:string)=>Deno.env.get(key);
 const origin="https://gray-county-road-register.github.io";
@@ -43,16 +44,10 @@ Deno.serve(async(req:Request)=>{
   let bytes:Uint8Array|undefined;
   if(photo!==undefined){
    if(control.photo_enabled!==true)return response(503,"photo_upload_closed");
-   if(typeof photo!=="string"||photo.length>682668||photo.length%4!==0||! /^[A-Za-z0-9+/]+={0,2}$/.test(photo))return response(400,"invalid_photo");
-   bytes=Uint8Array.from(atob(photo),c=>c.charCodeAt(0));
-   if(bytes.length<4||bytes.length>512000||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)return response(400,"invalid_photo");
    try{
-    const {width,height,data}=jpeg.decode(bytes,{useTArray:true,formatAsRGBA:true,tolerantDecoding:false,maxResolutionInMP:4,maxMemoryUsageInMB:48});
-    if(!width||!height||width*height>4000000)throw Error("dimensions");
-    // Pass only pixels, never the source GPS tags or comments.
-    const clean=jpeg.encode({width,height,data},75).data;
-    if(!clean.length||clean.length>512000)return response(400,"photo_too_large_after_normalization");
-    bytes=new Uint8Array(clean);
+    const clean=normalizePhoto(jpeg,photo);
+    if(!clean)return response(400,"photo_too_large_after_normalization");
+    bytes=clean;
    }catch{return response(400,"invalid_photo");}
    const sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
    const record={...checked.record,fingerprint:await sha256(fingerprintInput(checked.record,sha)),flags:checked.flags};
