@@ -8,6 +8,10 @@ Open a public observation from the map, the observation list, or a road's histor
 
 Open the [moderator console](https://gray-county-road-register.github.io/GRRR/moderator.html). Only enabled GRRR moderators can review or save changes.
 
+Routine new observations can appear as **Auto-reviewed · reported** with an approximate map pin. The label describes checks on wording and location. The road condition still comes from a community report. Open **Published** to check the first and sixth automatic posts each UTC day. Look for **Selected for a spot check**. Check **Photos** even when **Pending** is empty.
+
+See [Automatic review](automatic-review.md) for the rules and the procedure to pause it.
+
 - **Pending** lets you edit the road, location, observation date, category, condition, activity, severity and description. Save a private draft or review the text for publication. A rejection requires an internal reason.
 - **Published** lets you correct an existing report. Check the public fields and enter the correction reason. The record keeps its public ID and publication date. A private history records changes. If another moderator saved a newer version, refresh and compare before trying again.
 - **Merge** lets you compare a suggestion to the original. Check the final fields, which will replace the original display fields. Keep the existing location and description for a photo-only change. For an independently submitted duplicate, choose the matching published report. A linked request can only be merged into its original or rejected. The merged submission stays in the private history, with one public record and one map location.
