@@ -60,3 +60,77 @@ assert.equal(readDate(new ArrayBuffer(0)),null);
 const sample=dated();
 for(let i=0;i<sample.byteLength-2;i++)assert.equal(readDate(sample.slice(0,i)),null);
 console.log('PASS: capture day, byte order, calendar and time validation, independent GPS/date recovery, APP1 bounds');
+
+// Metadata fixtures only. Keep a different capture day in a second Exif
+// item to catch accidental use of a thumbnail or the first TIFF header.
+const bytes=(...parts)=>Buffer.concat(parts.map(x=>Buffer.from(x)));
+const exact=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
+const big=n=>{const b=Buffer.alloc(4);b.writeUInt32BE(n);return b;};
+const small=n=>{const b=Buffer.alloc(2);b.writeUInt16BE(n);return b;};
+const little32=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b;};
+const tiff=opts=>Buffer.from(dated(opts)).subarray(12,-2);
+const box=(type,...fields)=>{const body=bytes(type,...fields);return bytes(big(body.length+4),body);};
+const full=(type,version,...fields)=>box(type,[version,0,0,0],...fields);
+
+function heif({brand='heic',version=0,offset=6,external=0,target=1,otherTarget=2,
+               method=0,extraLength=0,protectedItem=0,options={},shift=0}={}){
+ const wide=version===2,encode=wide?big:small;
+ const ftyp=box('ftyp',brand,big(0),brand);
+ const thumbnail=bytes(big(0),tiff({stamp:'2021:01:01 00:01:02'}));
+ const original=bytes(big(offset),offset?'Exif\0\0':'',tiff(options));
+ const storage=bytes(thumbnail,original);
+ const base=method?0:ftyp.length+8;
+ const info=(item,type,flag=0)=>full('infe',wide?3:2,encode(item),small(flag),type,[0]);
+ const ref=(from,to)=>box('cdsc',encode(from),small(1),encode(to));
+ const location=(item,start,size)=>bytes(encode(item),version?small(method):[],small(external),
+  big(base),small(1),version?big(0):[],big(start),big(size));
+ const meta=full('meta',0,
+  full('pitm',+wide,encode(1)),
+  full('iinf',+wide,encode(4),info(1,'hvc1'),info(2,'hvc1'),info(3,'Exif'),info(4,'Exif',protectedItem)),
+  full('iref',+wide,ref(3,otherTarget),ref(4,target)),
+  full('iloc',version,[0x44,version?0x44:0x40],encode(2),
+   location(3,0,thumbnail.length),location(4,thumbnail.length+shift,original.length+extraLength)),
+  method?box('idat',storage):[]);
+ return exact(bytes(ftyp,method?[]:box('mdat',storage),meta));
+}
+function checkBoth(buffer){
+ assert.deepEqual(readGPS(buffer),readGPS(sample));
+ assert.equal(readDate(buffer),'2024-02-29');
+}
+function checkNeither(buffer){
+ assert.equal(readGPS(buffer),null);
+ assert.equal(readDate(buffer),null);
+}
+for(const options of [{},{brand:'mif1',method:1,version:1,offset:0},
+                       {brand:'avif',version:2,options:{little:false}}])checkBoth(heif(options));
+for(const options of [{brand:'mp42'},{external:1},{target:2},{otherTarget:1},
+                      {version:1,method:2},{protectedItem:1},{offset:0xffffffff},
+                      {extraLength:1},{shift:1},{shift:0xffffff00}])checkNeither(heif(options));
+const shortItem=heif({extraLength:-1});
+assert.equal(readDate(shortItem),null);
+assert.deepEqual(readGPS(shortItem),readGPS(sample));
+const heic=heif();
+for(let end=0;end<heic.byteLength;end++)checkNeither(heic.slice(0,end));
+for(const size of [1,4,7,0xffffffff]){
+ const malformed=heic.slice(0);
+ new DataView(malformed).setUint32(0,size);
+ checkNeither(malformed);
+}
+console.log('PASS: HEIC, HEIF, AVIF primary Exif selection, iloc versions, local extents and box bounds');
+
+const pngMagic=[137,80,78,71,13,10,26,10];
+const png=(type,payload)=>exact(bytes(pngMagic,big(payload.length),type,payload,big(0)));
+const riffChunk=(type,data)=>bytes(type,little32(data.length),data,Buffer.alloc(data.length%2));
+function webp(type,payload){
+ const body=bytes('WEBP',riffChunk('JUNK',[0]),riffChunk(type,payload));
+ return exact(bytes('RIFF',little32(body.length),body));
+}
+checkBoth(png('eXIf',tiff()));
+checkBoth(webp('EXIF',tiff()));
+checkBoth(webp('EXIF',bytes('Exif\0\0',tiff({little:false}))));
+checkNeither(png('IDAT',tiff()));
+checkNeither(webp('VP8 ',tiff()));
+checkNeither(png('eXIf',tiff()).slice(0,-1));
+checkNeither(webp('EXIF',tiff()).slice(0,-1));
+assert.equal(readDate(png('eXIf',tiff().subarray(0,-1))),null);
+console.log('PASS: PNG and WebP metadata, padding, isolated EXIF bounds and unrelated chunks');

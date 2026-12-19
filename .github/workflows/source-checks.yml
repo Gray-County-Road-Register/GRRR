@@ -29,6 +29,8 @@ jobs:
           node backend/contribution.test.mjs
           node backend/moderator-application.test.mjs
           node --check photo-evidence.mjs
+          node --check photo-heif-worker.js
+          node --test backend/photo-conversion.test.mjs
           node --experimental-strip-types --check backend/intake.ts
           node --experimental-strip-types --check backend/photo-access.ts
           node --check turnstile-test.js

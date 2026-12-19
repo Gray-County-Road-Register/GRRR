@@ -5,7 +5,7 @@ import {observationLocations,groupObservationPins} from "./photo-map.mjs?v=20261
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {photoContext,photoRoads} from "./photo-context.mjs";
-import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219files";
+import {compressPhoto,configurePhotoPicker,photoDisplayName,PHOTO_SOURCE_LIMIT} from "./photo-evidence.mjs?v=20261219heif";
 import {duplicateReportEmail} from "./duplicate-report.mjs?v=20261205w";
 import {countyEmail} from "./county-contact.mjs?v=20261205n";
 import {buildPayload,sendObservation} from "./contribution.mjs?v=20261219updates";
@@ -85,7 +85,7 @@ function updateLabel(){
 }
 function renderUpdate(){
  const box=$("update-context"),current=state.suggestion;
- $("photo-hint").textContent=current?"Check the prefilled location against where you observed the condition.":"For a new photo, allow location if asked. You can also report without a photo.";
+ $("photo-hint").textContent=current?"Check the prefilled location against where you observed the condition.":"Photos are optional. HEIC is supported. Limit 20 MB. Allow location for new photos.";
  box.hidden=!current;
  if(!current)return;
  const {record:r,kind}=current;
@@ -594,7 +594,20 @@ function locate(forReport=false){
 }
 $("locate").addEventListener("click",()=>locate(false));$("report-gps").addEventListener("click",()=>locate(true));
 $("clear-location").addEventListener("click",clearLocation);
-async function photo(file){if(!file)return;state.manualPin=false;const request=++state.locationRequest;$("clear-location").disabled=false;try{const gps=window.GRRRPhotoGPS.readGPS(await file.slice(0,2*1024*1024).arrayBuffer());if(request!==state.locationRequest)return;if(!gps){$("location-status").textContent="No readable GPS tags in this JPEG. Use current location or a manual pin. HEIC and PNG are not supported yet.";return;}if(!state.map){$("location-status").textContent="Map is not ready. Try again.";return;}showLocation(gps.latitude,gps.longitude,null,"Photo GPS");}catch{if(request===state.locationRequest)$("location-status").textContent="Photo metadata could not be read.";}}
+configurePhotoPicker($("photo-location"));
+async function photo(file){
+ if(!file)return;
+ state.manualPin=false;
+ const request=++state.locationRequest;
+ $("clear-location").disabled=false;
+ const status=$("location-status");
+ if(file.size>PHOTO_SOURCE_LIMIT){status.textContent="Choose a photo up to 20 MB.";return;}
+ const {gps}=await readPhotoTags(file);
+ if(request!==state.locationRequest)return;
+ if(!gps){status.textContent="No readable GPS tags in this photo. Use current location or a manual pin.";return;}
+ if(!state.map){status.textContent="Map is not ready. Try again.";return;}
+ showLocation(gps.latitude,gps.longitude,null,"Photo GPS");
+}
 $("photo-location").addEventListener("change",()=>{const file=$("photo-location").files?.[0];$("photo-location").value="";setView(false);location.hash="explore";photo(file);});
 function manual(){if(!state.map)return;setView(false);state.manualPin=true;state.locationRequest++;$("location-status").textContent="Tap the map at your observation location.";location.hash="explore";}
 $("manual-pin").addEventListener("click",manual);$("report-pin").addEventListener("click",openReportMap);$("road-labels").addEventListener("change",refreshLabels);
@@ -1053,9 +1066,9 @@ function removeEvidence(){
 }
 $("remove-evidence").addEventListener("click",removeEvidence);
 async function readPhotoTags(file){
- if(file.type!=="image/jpeg")return {};
+ if(!file.size||file.size>PHOTO_SOURCE_LIMIT)return {};
  try{
-  const bytes=await file.slice(0,2*1024*1024).arrayBuffer();
+  const bytes=await file.arrayBuffer();
   return {gps:window.GRRRPhotoGPS.readGPS(bytes),captureDate:window.GRRRPhotoGPS.readDate?.(bytes)};
  }catch{return {};}
 }
