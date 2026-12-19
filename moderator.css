@@ -101,6 +101,6 @@ textarea { resize:vertical; }
 .update-action p { margin:.4rem 0; line-height:1.45; }
 .update-action [role=status] { color:#435a36; font-size:.92rem; }
 .update-action img { margin-inline:auto; }
-.approve-update { width:100%; min-height:48px; }
+.approve-update,.approve-observation,.update-action .approve-photo { width:100%; min-height:48px; }
 #photo-queue summary { padding:.8rem 0; cursor:pointer; }
 #decision-help:empty { display:none; }

@@ -72,6 +72,24 @@ async function approveUpdate(body:Fields,target:Fields,rpc:Rpc){
  return isObject(result)&&result.status==="approved"?reply(200,{status:"approved"}):unavailable();
 }
 
+// One authenticated transition. Never publish the text as a fallback if
+// the image has changed, expired, or cannot be approved.
+async function approveObservation(body:Fields,target:Fields,rpc:Rpc){
+ if(!only(body,["action","id","status","version","photo_id","reviewed","fields"])||
+    body.status!=="pending"||body.reviewed!==true||!isId(body.photo_id))return invalid();
+ const fields=body.fields;
+ if(!isObject(fields)||!only(fields,editable)||!editable.every(key=>typeof fields[key]==="string"))return invalid();
+ const checked=validate({...fields,attested:true,challenge:"moderator"},chicagoDay.format(new Date()));
+ if(checked.error||!checked.record)return reply(400,{error:checked.error||"invalid_fields"});
+ const result=await rpc("grrr_approve_observation",{
+  p_actor:target.p_actor,p_id:target.p_id,p_version:target.p_version,
+  p_photo:body.photo_id,p_reviewed:true,p_fields:checked.record
+ });
+ const error=rpcError(result);
+ if(error)return error;
+ return isObject(result)&&result.status==="approved"?reply(200,{status:"approved"}):unavailable();
+}
+
 async function save(body:Fields,target:Fields,rpc:Rpc){
  const {mode,reason,reviewed,fields}=body;
  const keys=["action","id","version","status","mode","reason","reviewed"];
@@ -195,9 +213,23 @@ Deno.serve(async(req:Request)=>{
    if(!isObject(data)||!Array.isArray(data.records)||(data.next!==null&&!isId(data.next)))return unavailable();
    return reply(200,{records:data.records,next:data.next});
   }
-  if(body.action==="save"||body.action==="attach"||body.action==="approve_update"){
+  if(body.action==="approve_first_photo"){
+   const fields=body.fields;
+   if(!only(body,["action","id","photo_id","reviewed","fields"])||!isId(body.id)||
+      !isId(body.photo_id)||body.reviewed!==true||!isObject(fields)||
+      !only(fields,["segment_id","observed_on","description"])||typeof fields.segment_id!=="string"||
+      typeof fields.observed_on!=="string"||typeof fields.description!=="string")return invalid();
+   const result=await rpc("grrr_approve_first_photo",{
+    p_actor:user.id,p_id:body.id,p_photo:body.photo_id,p_reviewed:true,p_fields:fields
+   });
+   const error=rpcError(result);
+   if(error)return error;
+   return isObject(result)&&result.status==="approved"?reply(200,{status:"approved"}):unavailable();
+  }
+  if(body.action==="save"||body.action==="attach"||body.action==="approve_update"||body.action==="approve_observation"){
    if(!isId(body.id)||!isId(body.version)||(body.status!=="pending"&&body.status!=="published"))return invalid();
    const target={p_actor:user.id,p_id:body.id,p_status:body.status,p_version:body.version};
+   if(body.action==="approve_observation")return await approveObservation(body,target,rpc);
    if(body.action==="approve_update")return await approveUpdate(body,target,rpc);
    if(body.action==="save")return await save(body,target,rpc);
    return await attach(body,target,rpc,base,serviceHeaders);

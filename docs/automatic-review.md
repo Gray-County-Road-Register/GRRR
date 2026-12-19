@@ -1,6 +1,6 @@
 # Automatic review of new GRRR observations
 
-After the normal submission checks, GRRR can publish a routine report and its approximate pin immediately. A photo waits for separate approval in [Photos](https://gray-county-road-register.github.io/GRRR/moderator.html). A person still decides what to share on Facebook or send to the county.
+After the normal submission checks, GRRR can publish a routine report and its approximate pin immediately. Photos always require moderator review. If the text is already public, use **Approve photo** in [Photos](https://gray-county-road-register.github.io/GRRR/moderator.html). If both are pending, **Approve observation & photo** publishes them together. A person still decides what to share on Facebook or send to the county.
 
 ## Which reports qualify
 

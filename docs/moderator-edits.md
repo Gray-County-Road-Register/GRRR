@@ -10,9 +10,13 @@ Open the [moderator console](https://gray-county-road-register.github.io/GRRR/mo
 
 **Remember me on this device** is optional. On a trusted device, it keeps a rotating sign-in token in that browser for up to 30 days. GRRR checks moderator access again before showing the queue. Sign out to forget the session. The console saves no password, report text or photos for this feature.
 
+For a new report with a photo, check the details and photo preview in **Pending** or **Photos**. Look for faces, plates, addresses and other identifying details. Tap **Approve observation & photo** once to publish both. You can also edit the details in **Review report** and use the same button. If either part fails, neither becomes public. To keep the image private while publishing the report, use **Publish text only** in the editor.
+
+If automatic review already published the report, check the preview in **Photos** and tap **Approve photo**. The text stays published. Private originals never become public.
+
 **Approve update** is available directly in Pending and Photos for linked requests. Check the displayed result and any photo for identifying details. One tap applies the update and publishes the previewed photo together. It records your decision in the private history. There is no second prompt. Photo-only and duplicate requests keep the existing public details. Other updates use the displayed proposal. A saved moderator draft takes precedence. To change the result, open **Review report** and edit it manually.
 
-If the photo cannot be shown, refresh the queue. If another photo is waiting on the published report, review that image first. A changed report or photo requires a fresh review. An unlinked photo on a new pending report still requires publishing the report first.
+If the photo cannot be shown, refresh the queue. If another photo is waiting on the published report, review that image first. A changed report or photo requires a fresh review.
 
 Routine new observations can appear as **Auto-reviewed · reported** with an approximate map pin. The label describes checks on wording and location. The road condition still comes from a community report. Open **Published** to check the first and sixth automatic posts each UTC day. Look for **Selected for a spot check**. Check **Photos** even when **Pending** is empty.
 
@@ -22,7 +26,7 @@ See [Automatic review](automatic-review.md) for the rules and the procedure to p
 - **Published** lets you correct an existing report. Check the public fields and enter the correction reason. The record keeps its public ID and publication date. A private history records changes. If another moderator saved a newer version, refresh and compare before trying again.
 - **Merge** lets you compare a suggestion to the original. Check the final fields, which will replace the original display fields. Keep the existing location and description for a photo-only change. For an independently submitted duplicate, choose the matching published report. A linked request can only be merged into its original or rejected. The merged submission stays in the private history, with one public record and one map location.
 - For a photo on an existing public report, open **Published → Edit report → Add photo** or **Replace photo**. Choose an image and check the preview for faces, plates, addresses and other identifying details. **Approve & publish photo** immediately publishes your selected image and records your decision. Any previous approved image stays in private history. A separate waiting photo still needs review. Save text changes separately.
-- **Upload for photo review** keeps the photo private. It is the only upload option for a pending report. Replacing a waiting image this way requires confirmation. Resident photos and merged photo suggestions stay in **Photos** until a moderator approves them. Review or reject these as usual. If another moderator changes a published image while you are editing, refresh before trying again.
+- **Upload for photo review** keeps the photo private. Replacing a waiting image this way requires confirmation. For a pending observation, check the new preview and use **Approve observation & photo**. Resident photos require moderator approval. If another moderator changes an image while you are editing, refresh before trying again.
 
 ## Posting an observation on Gray County Watch
 

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {updateDecision} from "../update-review.mjs";
+import {firstPhotoDecision,observationDecision,updateDecision} from "../update-review.mjs";
 
 const fields={segment_id:"ng911:X",observed_on:"2026-01-01",position:"West",category:"surface",
  condition:"poor",activity:"other",severity:"unknown",description:"Ruts"};
@@ -43,5 +43,29 @@ test("a text edit or saved draft uses the exact displayed fields and never inclu
    assert.equal(body.photo_id,null);
    assert.deepEqual(body.fields,{...fields,position:"Elsewhere",description:"Fixed"});
   }
+ }
+});
+
+test("combined approval needs an unlinked observation and its own pending compressed photo",()=>{
+ const row={...fields,id:"incoming",version:"v1",status:"pending",flags:["private"],has_pending_photo:true};
+ assert.deepEqual(observationDecision(row,image).body,{action:"approve_observation",id:row.id,
+  version:row.version,status:"pending",photo_id:image.id,reviewed:true,fields});
+ for(const patch of [{has_pending_photo:false},{update_for:target.id},{target},{version:null},
+   {status:"published"},{description:undefined}]){
+  assert.equal(observationDecision({...row,...patch},image).body,undefined);
+ }
+ for(const bad of [null,{...image,kind:"original"},{...image,id:null},{...image,submission_id:"wrong"},
+   {...image,parent_status:"published"}])assert.ok(observationDecision(row,bad).error);
+ assert.ok(observationDecision(request,image).error);
+});
+
+test("first public image shortcut excludes replacements, pending reports and originals",()=>{
+ const first={...fields,...image,parent_status:"published",has_approved_photo:false};
+ const {segment_id,observed_on,description}=fields;
+ assert.deepEqual(firstPhotoDecision(first).body,{action:"approve_first_photo",id:first.submission_id,
+  photo_id:first.id,reviewed:true,fields:{segment_id,observed_on,description}});
+ for(const patch of [{has_approved_photo:true},{has_approved_photo:undefined},{parent_status:"pending"},
+   {kind:"original"},{description:undefined}]){
+  assert.equal(firstPhotoDecision({...first,...patch}).body,undefined);
  }
 });

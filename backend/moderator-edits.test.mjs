@@ -315,3 +315,45 @@ test("one explicit linked decision checks both versions, actor and exact image i
  const denied=fixture({auth:401});
  assert.equal((await denied.send(update)).code,401);assert.equal(denied.calls.length,0);
 });
+
+test("one new observation and one exact photo use only the combined approval RPC",async()=>{
+ const body={action:"approve_observation",id,version,status:"pending",photo_id:photoId,reviewed:true,fields};
+ const f=fixture({rpc:{grrr_approve_observation:{status:"approved",object_key:objectKey}}});
+ for(const patch of [{status:"published"},{target_id:next},{photo_id:null},{photo_id:undefined},
+  {photo_id:"bad"},{reviewed:false},{reviewed:1},{p_actor:actor},{version:"stale"},{fields:{...fields,flags:["private"]}},
+  {fields:{...fields,activity:"other",description:""}},{fields:{...fields,observed_on:"bad"}},{photo:"unreviewed"}]){
+  assert.equal((await f.send({...body,...patch})).code,400);
+ }
+ assert.equal(f.calls.length,0);
+ const edits={...fields,position:"West shoulder",description:"Rut in road."};
+ assert.deepEqual(await f.send({...body,fields:edits}),{code:200,data:{status:"approved"}});
+ assert.deepEqual(f.calls,[{name:"grrr_approve_observation",args:{p_actor:actor,p_id:id,
+  p_version:version,p_photo:photoId,p_reviewed:true,p_fields:edits}}]);
+ assert.equal(f.uploads.length,0);
+ for(const [res,code] of [[{error:"forbidden"},403],[{error:"stale"},409],[{error:"busy"},409],
+   [{error:"invalid"},400],[{status:"published"},503],[new Error("network"),503]]){
+  const failed=fixture({rpc:{grrr_approve_observation:res}});
+  assert.equal((await failed.send(body)).code,code);
+  assert.deepEqual(failed.calls.map(c=>c.name),["grrr_approve_observation"]);
+ }
+ const denied=fixture({auth:401});
+ assert.equal((await denied.send(body)).code,401);
+ assert.equal(denied.calls.length,0);
+});
+
+test("first photo approval on published text never retries as a replacement or edits the report",async()=>{
+ const {segment_id,observed_on,description}=fields;
+ const snapshot={segment_id,observed_on,description};
+ const action={action:"approve_first_photo",id,photo_id:photoId,reviewed:true,fields:snapshot};
+ const f=fixture({rpc:{grrr_approve_first_photo:{status:"approved",object_key:objectKey}}});
+ for(const patch of [{id:null},{photo_id:null},{reviewed:false},{p_actor:actor},{fields},{fields:{segment_id}}]){
+  assert.equal((await f.send({...action,...patch})).code,400);
+ }
+ assert.equal(f.calls.length,0);
+ assert.deepEqual(await f.send(action),{code:200,data:{status:"approved"}});
+ assert.deepEqual(f.calls,[{name:"grrr_approve_first_photo",args:{p_actor:actor,p_id:id,
+   p_photo:photoId,p_reviewed:true,p_fields:snapshot}}]);
+ const stale=fixture({rpc:{grrr_approve_first_photo:{error:"stale"}}});
+ assert.equal((await stale.send(action)).code,409);
+ assert.equal(stale.calls.length,1);
+});
