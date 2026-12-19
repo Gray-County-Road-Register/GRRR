@@ -62,6 +62,5 @@ jobs:
       - name: Check live push configuration and any authorized one-time test
         env:
           GRRR_GATEWAY_SECRET: ${{ secrets.GRRR_GATEWAY_SECRET }}
-          # One approved test after repairing Worker compatibility. Later pushes and reruns check bindings only.
-          GRRR_TEST_PUSH: ${{ github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && inputs.test_push) || (github.event_name == 'push' && github.event.before == '9bffbaac7e7fa64993f090be6b34a27a7db73ad3')) }}
+          GRRR_TEST_PUSH: ${{ github.run_attempt == '1' && github.event_name == 'workflow_dispatch' && inputs.test_push }}
         run: node backend/check-worker-push.mjs

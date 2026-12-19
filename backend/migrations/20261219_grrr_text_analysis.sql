@@ -9,6 +9,7 @@ returns text language sql immutable strict security invoker set search_path='' a
   when note collate "C" ~* '\m(stop signs?|signs?)\M' then 'sign'
   when note collate "C" ~* '\m(flood(ed|ing)?|standing water|water over)\M' then 'water'
   when note collate "C" ~* '\m(ruts?|rutted|rutting)\M' then 'ruts'
+  when note collate "C" ~* '\m(traffic|hauling)\M' then 'traffic'
   when note collate "C" ~* '\m(grader|grading|graded|bladed|blading)\M' then 'grading'
  end
 $$;
@@ -24,8 +25,9 @@ declare
 begin
  -- Allow common leading and trailing modifiers only within specific rules.
  if p ~ '^(there (are|were) |i (saw|noticed) |(the )?road has )?(several |many |multiple |a few |some )?(pot ?holes|chuckholes)( (in|on) (the )?road)?$'
-    or p ~ '^there (is|was) a pot ?hole( (in|on) (the )?road)?$' then
-  return array['surface','unknown','Potholes observed.'];
+    then return array['surface','unknown','Potholes observed.'];
+ elsif p ~ '^(there (is|was) |i (saw|noticed) )?a pot ?hole( (in|on) (the )?road)?$' then
+  return array['surface','unknown','Pothole observed.'];
  elsif p ~ '^((the )?road (is |was |looks |feels |has become )?)?(very |extremely |really )?rough( road)?$' then
   return array['surface','unknown',case when p ~ '(very|extremely|really)' then 'Very rough road.' else 'Rough road.' end];
  elsif p ~ '^((the )?road (is |was |has )?)?(badly |extremely |very |heavy |severe )?(wash ?board(ed|ing|s)?|corrugations)( (in|on) (the )?road)?$' then
@@ -37,12 +39,12 @@ begin
  elsif p ~ '^(there is )?(a lot of )?loose gravel (on|in) (the )?road$' then
   return array['surface','unknown','Loose gravel on the road.'];
  elsif p ~ '^(the |this )?road (is |was |looks |feels )?(very |really )?(smooth|in good (shape|condition))$' then
-  return array['surface','good','Good road condition.'];
+  return array['surface','good',case when p like '%smooth' then 'Smooth road.' else 'Good road condition.' end];
  elsif p ~ '^(the |a )?(rcp|reinforced concrete pipe|culvert|concrete (pipe|culvert)|drainage pipe|rcp culvert) (has |has an |has some )?(issues?|problems?|damage)$' then
   return array['drainage','unknown',case when p ~ '^(the |a )?(rcp|reinforced concrete pipe)' then 'Reinforced concrete pipe issue reported.' else 'Culvert or drainage pipe issue reported.' end];
  elsif p ~ '^(the |a )?(rcp|reinforced concrete pipe|concrete pipe|pipe|culvert|rcp culvert) ((is |has been )?(coming apart|separating|separated|pulling apart) at (the )?joints?|joint separation|joints? (are |is )?(separating|separated|coming apart))$' then
   return array['drainage','unknown','Pipe joint separation reported.'];
- elsif p ~ '^(the |a )?(rcp|culvert|rcp culvert|drainage pipe|drainpipe|pipe) (is |was |looks |appears )?(clogged|blocked|plugged)( up)?$' then
+ elsif p ~ '^(the |a )?(rcp|culvert|rcp culvert|drainage pipe|drainpipe|pipe) (is |was )?(clogged|blocked|plugged)( up)?$' then
   return array['drainage','unknown','Blocked culvert or drainage pipe.'];
  elsif p ~ '^(the |a )?(rcp|culvert|rcp culvert|drainage pipe|drainpipe|pipe) (is |was )?(broken|damaged|cracked|crushed|washed out|collapsed)$' then
   return array['drainage','unknown','Culvert or drainage pipe damage reported.'];
@@ -57,7 +59,7 @@ begin
  elsif p ~ '^(the |a )?grader (was |is )?(working|grading|blading)( (on )?(the )?road)?$' then
   return array['maintenance','unknown','Grader working.'];
  elsif p ~ '^(fresh |new )?gravel (was |has been )?(added|placed|spread)( (on|to) (the )?road)?( today)?$' then
-  return array['maintenance','unknown','Gravel added.'];
+  return array['maintenance','unknown',case when p like '%spread%' then 'Gravel spread.' else 'Gravel added.' end];
  elsif p ~ '^(the |a )?stop sign (is |was |has been )?(down|knocked down|blown down)$' then
   return array['safety','unknown','Stop sign down.'];
  elsif p ~ '^(the |a )?stop sign (is |was )?missing$' then
@@ -113,7 +115,7 @@ begin
   -- A broad "Other" choice can be clarified only by a specific condition.
   -- A conflict with an explicit type stays private, including good vs damage.
   if p_category='other' and p_condition='unknown' and
-      clean !~ '^(good condition|road damage|drainage issue|maintenance|heavy traffic|safety issue) observed$' then
+      clean !~ '^(good condition|road damage|drainage issue|maintenance|safety issue)( observed)?$' then
    reason:='routine';
   elsif c=p_category and k=p_condition then reason:='routine';
   else reason:='mismatch'; end if;
@@ -125,7 +127,7 @@ begin
   if topic is not null then
    reason:='detail';
    c:=case when topic in ('pipe','water') then 'drainage' when topic='sign' then 'safety'
-     when topic='grading' then 'maintenance' else 'surface' end;
+     when topic='grading' then 'maintenance' when topic='traffic' then 'traffic' else 'surface' end;
    k:='unknown';
    if topic='pipe' and clean !~ '\m(no|not|never|without|fixed|resolved|repaired|clear|maybe|possibly|unsure|might|could|would|may)\M|[?]|''t\M' then
     label:=case
@@ -150,14 +152,15 @@ returns jsonb language sql stable security invoker set search_path='' as $$
   select segment_id,observed_on,category,public.grrr_text_topic(description) as topic
   from public.grrr_pending where id=p_id
  ), candidates as (
-  select v.id, v.category, public.grrr_text_topic(v.description) as topic, true as visible
+  select v.id, v.category, public.grrr_text_topic(v.description) as topic, true as visible, null::text as pending_category
    from s join public.grrr_published v using(segment_id,observed_on) where v.id<>p_id
   union all
-  select p.id, p.category, public.grrr_text_topic(p.description), false
+  select p.id, p.category, public.grrr_text_topic(p.description), false,
+    case when p.category='other' then public.grrr_analyze_text(p.category,p.condition,p.description)->>'category' end
    from s join public.grrr_pending p using(segment_id,observed_on) where p.id<>p_id and p.status='pending'
  ), matches as (
   select a.id,a.visible,(s.topic=a.topic) as shared_topic from s cross join candidates a
-   where a.category in (s.category,inferred) or a.topic=s.topic
+   where a.category in (s.category,inferred) or a.pending_category in (s.category,inferred) or a.topic=s.topic
  )
  select jsonb_build_object('possible_duplicate',exists(select from matches),
   'related_id',(select id from matches where visible order by shared_topic desc nulls last,id limit 1))
@@ -223,7 +226,9 @@ begin
   begin
    if submitted.update_for is not null or submitted.update_kind is not null then outcome_code:='linked';
    elsif cardinality(submitted.flags)<>0 or submitted.review_draft is not null then outcome_code:='flags';
-   elsif submitted.observed_on < (now() at time zone 'America/Chicago')::date-6 then outcome_code:='date';
+   elsif submitted.observed_on < (now() at time zone 'America/Chicago')::date-6
+     or (submitted.observed_on <> (now() at time zone 'America/Chicago')::date
+      and submitted.description collate "C" ~* '\m(today|this +(morning|afternoon))\M') then outcome_code:='date';
    elsif submitted.activity<>'other' or submitted.severity<>'unknown' then outcome_code:='text';
    else
     analysis:=public.grrr_analyze_text(submitted.category,submitted.condition,submitted.description);
