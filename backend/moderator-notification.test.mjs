@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import worker from "../gateway/worker.mjs";
+import {checkModeratorPush} from "./check-moderator-push.mjs";
 
 test("only accepted submissions trigger a push containing no submission details", async () => {
   const notifications = [];
@@ -66,4 +67,27 @@ test("only accepted submissions trigger a push containing no submission details"
   delete env.GRRR_PUSHOVER_USER_KEY;
   await submit();
   assert.equal(notifications.length, 2);
+});
+
+test("deployment validates a configured destination without sending a push or printing provider errors", async () => {
+  const token = { GRRR_PUSHOVER_APP_TOKEN: "private-app" };
+  const user = { GRRR_PUSHOVER_USER_KEY: "private-user" };
+  const both = {...token, ...user};
+  const calls = [];
+  const request = async (url, init) => {
+    calls.push([url, init.method, Object.fromEntries(init.body), init.redirect]);
+    return Response.json({status:1});
+  };
+  assert.equal(await checkModeratorPush({},request),false);
+  for (const env of [token,user]) await assert.rejects(checkModeratorPush(env,request),/both GRRR/);
+  assert.equal(calls.length,0);
+  assert.equal(await checkModeratorPush(both,request),true);
+  assert.deepEqual(calls,[["https://api.pushover.net/1/users/validate.json","POST",{token:"private-app",user:"private-user"},"error"]]);
+  for (const fail of [
+    async()=>Response.json({status:0,errors:["private-user"]}),
+    async()=>Response.json({status:1},{status:403}),
+    async()=>{throw new Error("private-app");},
+  ]) {
+    await assert.rejects(checkModeratorPush(both,fail),err=>/Pushover/.test(err.message)&&!err.message.includes("private-"));
+  }
 });
