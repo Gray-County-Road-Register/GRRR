@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/pinned-dem-metadata.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -11,6 +17,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Retrieve exact ScienceBase item metadata
+        env:
+          GRRR_REPLAY_SOURCES: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, urllib.request, urllib.parse, xml.etree.ElementTree as ET
@@ -63,6 +71,10 @@ jobs:
               except Exception as exc:
                   record["error"] = str(exc)
                   raise
+          if os.environ.get('GRRR_REPLAY_SOURCES') != 'true':
+              print('Historical acquisition skipped; offline fixtures completed')
+              raise SystemExit(0)
+
           items = {"x37y418": "63e73027d34efa0476ae83d9", "x38y418": "63e73002d34efa0476ae83c9"}
           results = {}
           for tile, item in items.items():
@@ -110,7 +122,7 @@ jobs:
               raise SystemExit("metadata acquisition incomplete; qualification remains on hold")
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: pinned-dem-metadata
           path: ${{ runner.temp }}/dem-metadata/

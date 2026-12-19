@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/gray-project-metadata.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -12,6 +18,7 @@ jobs:
     steps:
       - name: Stage bounded source documents
         env:
+          GRRR_REPLAY_SOURCES: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
           OUTPUT: ${{ runner.temp }}/gray-project-metadata
         run: |
           python - <<'PY'
@@ -148,10 +155,13 @@ jobs:
 
 
           test()
+          if os.environ.get('GRRR_REPLAY_SOURCES') != 'true':
+              print('Historical acquisition skipped; offline fixtures completed')
+              raise SystemExit(0)
           main()
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: gray-project-metadata
           path: ${{ runner.temp }}/gray-project-metadata/

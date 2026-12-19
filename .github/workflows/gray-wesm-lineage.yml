@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/gray-wesm-lineage.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -12,10 +18,12 @@ jobs:
     steps:
       - name: Verify bounded official work-unit metadata
         shell: bash
+        env:
+          GRRR_REPLAY_SOURCES: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: |
           mkdir -p wesm-evidence
           python - <<'PY'
-          import csv, hashlib, io, json, urllib.request
+          import csv, hashlib, io, json, os, urllib.request
           from pathlib import Path
           from datetime import datetime, timezone
 
@@ -119,6 +127,10 @@ jobs:
           assert len(select(encode([row, dict(row, workunit_id='999999', workunit='other')]))[2]) == 2
           print('16 WESM selection and diagnostic fixtures passed')
 
+          if os.environ.get('GRRR_REPLAY_SOURCES') != 'true':
+              print('Historical acquisition skipped; offline fixtures completed')
+              raise SystemExit(0)
+
           manifest = {'url': URL, 'retrieved_utc': datetime.now(timezone.utc).isoformat(),
                       'workunit_id': UNIT, 'expected_workunit': UNIT_NAME,
                       'expected_project': PROJECT, 'expected_project_id': PROJECT_ID,
@@ -160,7 +172,7 @@ jobs:
               (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: gray-wesm-lineage
           path: wesm-evidence/
