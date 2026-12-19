@@ -17,6 +17,36 @@ function extract(from,to){
  const start=app.indexOf(from),end=app.indexOf(to,start+1);
  assert(start>=0&&end>start);return app.slice(start,end);
 }
+// Check the actual request delivered to the browser, including when a
+// previous picker closes without dispatching a cancel event.
+{
+ const gallery=form.match(/<input[^>]*id="evidence-photo"[^>]*>/)[0];
+ const moderator=fs.readFileSync("moderator.html","utf8").match(/<input[^>]*id="attachment"[^>]*>/)[0];
+ for(const input of [gallery,moderator]){
+  assert.match(input,/accept="image\/\*"/);
+  assert.doesNotMatch(input,/\bcapture\b/);
+ }
+ const events={},opens=[];
+ const picker={
+  accept:gallery.match(/accept="([^"]+)"/)[1],
+  addEventListener(name,fn){events[name]=fn;},
+  setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},
+  click(){opens.push([this.accept,this.capture,this.value]);this.value="old.jpg";}
+ };
+ const browser=vm.createContext({
+  $:id=>id==="evidence-photo"?picker:{addEventListener(name,fn){events[id]=fn;}},
+  submitting:false,cameraStarted:null,Date:{now:()=>1234}
+ });
+ vm.runInContext(extract('const picker=$("evidence-photo")','function clearPhotoChoices('),browser);
+ events["take-photo"]();assert.equal(browser.cameraStarted,1234);
+ events.cancel();assert.equal(browser.cameraStarted,null);
+ events["take-photo"]();events["choose-photo"]();assert.equal(browser.cameraStarted,null);
+ events["choose-photo"]();events["take-photo"]();
+ const camera=["image/*","environment",""],library=["image/*",undefined,""];
+ assert.deepEqual(opens,[camera,camera,library,library,camera]);
+ browser.submitting=true;events["choose-photo"]();assert.equal(opens.length,5);
+}
+console.log("PASS: camera and gallery use the same image filter with capture only for a new photo");
 const search=vm.runInContext(extract("function reportMatches(","function showRoadMatches(")+"\nreportMatches",context);
 const near=search(roads,"V and 15");
 assert.equal(near.length,4);
@@ -108,7 +138,7 @@ let changePhoto,resolvePhone,matchedPhoto=false;
 const photoFields={};
 const tag={latitude:37.69,longitude:-100.40};
 const photoEnv=vm.createContext({
- state:{locationRequest:0,roadReady:true},submitting:false,evidenceBusy:false,evidenceRevision:0,
+ state:{locationRequest:0,roadReady:true},submitting:false,evidenceBusy:false,evidenceRevision:0,photoSelection:0,
  evidenceUrl:null,evidenceBlob:null,photoRequest:null,cameraStarted:null,manualDate:false,photoDate:false,
  picker:{files:[{lastModified:0}],addEventListener:(event,fn)=>{if(event==="change")changePhoto=fn;}},
  $:key=>photoFields[key]??={hidden:true,removeAttribute(){},replaceChildren(){}},
@@ -129,6 +159,22 @@ await changePhoto();assert(matchedPhoto);
 assert(photoEnv.state.locationRequest>earlier);
 await resolvePhone({coords:{latitude:38,longitude:-101,accuracy:6}});
 assert.equal(photoFields.date.value,"2023-08-05");
+const priorBlob=photoEnv.evidenceBlob,priorUrl=photoEnv.evidenceUrl;
+photoEnv.compressPhoto=async()=>{throw Error("Cannot decode this file.");};
+await changePhoto();
+assert.equal(photoEnv.evidenceBlob,priorBlob);
+assert.equal(photoEnv.evidenceUrl,priorUrl);
+assert.equal(photoFields.date.value,"2023-08-05");
+assert.match(photoFields["evidence-status"].textContent,/previous photo is still attached/);
+assert.equal(photoEnv.evidenceBusy,false);
+// A slow replacement must not undo a later removal.
+let finishDecoding;
+photoEnv.compressPhoto=()=>new Promise(resolve=>{finishDecoding=resolve;});
+const pendingPick=changePhoto();
+photoEnv.removeEvidence();
+finishDecoding(new Blob(["too late"]));await pendingPick;
+assert.equal(photoEnv.evidenceBlob,null);
+assert.equal(photoFields["evidence-preview"].hidden,true);
 photoEnv.photoRequest=photoEnv.state.locationRequest;
 photoFields["report-location"].textContent="Finding your location…";
 photoEnv.removeEvidence();

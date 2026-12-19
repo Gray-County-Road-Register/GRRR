@@ -5,7 +5,7 @@ import {observationLocations,groupObservationPins} from "./photo-map.mjs?v=20261
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {photoContext,photoRoads} from "./photo-context.mjs";
-import {compressPhoto} from "./photo-evidence.mjs";
+import {compressPhoto} from "./photo-evidence.mjs?v=20261219gallery";
 import {duplicateReportEmail} from "./duplicate-report.mjs?v=20261205w";
 import {countyEmail} from "./county-contact.mjs?v=20261205n";
 import {buildPayload,sendObservation} from "./contribution.mjs?v=20261219updates";
@@ -967,7 +967,8 @@ $("submit-photo").addEventListener("click",()=>submitReviewed(false,true));
 $("submit-and-county").addEventListener("click",()=>submitReviewed(true));
 let evidenceUrl=null,evidenceBlob=null,evidenceRevision=0,evidenceBusy=false;
 let cameraStarted=null,manualDate=false,photoDate=false,photoRequest=null;
-const picker=$("evidence-photo"),galleryTypes=picker.accept;
+const picker=$("evidence-photo");
+let photoSelection=0;
 $("date").addEventListener("input",()=>{
  manualDate=true;photoDate=false;$("date-source").textContent="";
 });
@@ -975,7 +976,7 @@ function openPicker(camera){
  if(submitting)return;
  picker.value="";
  cameraStarted=camera?Date.now():null;
- picker.accept=camera?"image/*":galleryTypes;
+ // Both paths request all images. Only a new capture may use the phone’s location.
  if(camera)picker.setAttribute("capture","environment");
  else picker.removeAttribute("capture");
  picker.click();
@@ -1056,18 +1057,28 @@ picker.addEventListener("change",async()=>{
  const file=picker.files?.[0],started=cameraStarted,selectedAt=Date.now();
  cameraStarted=null;
  if(!file||submitting)return;
- removeEvidence();
- const rev=evidenceRevision;
- const suggest=!state.reportRoad&&!state.reportCandidate&&!state.pickingReport&&$("report-search-panel").hidden;
- // This file supersedes any older, unfinished GPS request for the form.
- const request=suggest?++state.locationRequest:state.locationRequest;
- if(suggest)$("report-location").textContent="";
+ // Keep a working attachment until the new file has decoded successfully.
+ const selection=++photoSelection;
+ let rev=evidenceRevision;
+ const current=()=>selection===photoSelection&&rev===evidenceRevision;
+ const canLocate=()=>!state.reportRoad&&!state.reportCandidate&&!state.pickingReport&&$("report-search-panel").hidden;
+ if(!evidenceBlob&&canLocate()){
+  state.locationRequest++;
+  $("report-location").textContent="";
+ }
+ const before=state.locationRequest;
  evidenceBusy=true;updateSubmit();$("remove-evidence").hidden=false;
  $("evidence-status").textContent="Preparing photo…";$("photo-hint").hidden=true;
  try{
   const [compressed,{gps,captureDate}]=await Promise.all([compressPhoto(file),readPhotoTags(file)]);
-  if(rev!==evidenceRevision)return;
-  evidenceBlob=compressed;evidenceUrl=URL.createObjectURL(compressed);
+  if(!current())return;
+  const unchanged=before===state.locationRequest;
+  const url=URL.createObjectURL(compressed);
+  removeEvidence();
+  rev=evidenceRevision;
+  const suggest=unchanged&&canLocate();
+  const request=suggest?++state.locationRequest:state.locationRequest;
+  evidenceBlob=compressed;evidenceUrl=url;
   $("evidence-preview").src=evidenceUrl;$("evidence-preview").hidden=false;
   const today=localDay(new Date(selectedAt));
   $("date").max=today;
@@ -1076,14 +1087,20 @@ picker.addEventListener("change",async()=>{
    photoDate=true;$("date").value=date;
    $("date-source").textContent=!date?"Select the date you took this photo.":captureDate?"Date from photo":"Today · new photo";
   }
+  $("remove-evidence").hidden=false;$("photo-hint").hidden=true;
   $("evidence-status").textContent=cfg.photoEnabled&&intakeReady?"Photo attached":"Preview only. Photo stays on this device.";
   if(suggest)findPhotoRoad(gps,fresh,rev,request).catch(()=>{
    if(rev===evidenceRevision&&request===state.locationRequest)$("report-location").textContent="Choose the road manually.";
   });
  }catch(e){
-  if(rev===evidenceRevision)$("evidence-status").textContent=e.message||"Couldn’t prepare photo. Try a JPEG.";
+  if(current()){
+   picker.value="";
+   $("remove-evidence").hidden=!evidenceBlob;
+   $("evidence-status").textContent=(e.message||"Couldn’t prepare photo. Try a JPEG.")+
+    (evidenceBlob?" The previous photo is still attached.":"");
+  }
  }finally{
-  if(rev===evidenceRevision){evidenceBusy=false;resetReview();if(state.suggestion)syncNote();}
+  if(current()){evidenceBusy=false;resetReview();if(state.suggestion)syncNote();}
  }
 });
 window.addEventListener("pagehide",()=>{if(evidenceBlob||evidenceBusy||reviewed)removeEvidence();});

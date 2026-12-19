@@ -1,6 +1,6 @@
 import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
-import {compressPhoto} from "./photo-evidence.mjs";
+import {compressPhoto} from "./photo-evidence.mjs?v=20261219gallery";
 
 const $=id=>document.getElementById(id);
 const el=(tag,text="")=>{const n=document.createElement(tag);n.textContent=text;return n;};
