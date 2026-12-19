@@ -105,7 +105,7 @@ function closeEditor(){
  for(const id of ["target-status","existing-details","submitted-details","merge-kind","merge-source","merge-notice","targets","report-id"])$(id).replaceChildren();
  $("report-edit-form").reset();
  $("editor").hidden=true;
- for(const id of ["editor-status","road-label","photo-state","flags","road-status"])say(id,"");
+ for(const id of ["editor-status","road-label","photo-state","flags","analysis","road-status"])say(id,"");
  $("road-matches").replaceChildren();
  $("reports").hidden=tab==="photos";
 }
@@ -201,6 +201,32 @@ function reviewLabel(row){
   default:return "";
  }
 }
+// These hints describe the submitted text. They never populate editable fields
+// or set a merge target. Older pending reports may have no intake decision.
+function relatedReport(row){
+ const id=row.analysis?.related_id;
+ return row.status==="pending"&&!row.update_for&&row.analysis?.possible_duplicate===true&&
+  typeof id==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)&&id!==row.id?id:null;
+}
+function analysisHint(row,editor=false){
+ const a=row.analysis;
+ if(row.status!=="pending"||!a)return "";
+ const hints=[],related=relatedReport(row);
+ if(a.possible_duplicate===true&&!row.update_for){
+  if(related)hints.push((row.auto_review==="duplicate"?"Compare with ":"Possible duplicate of ")+ref(related)+".");
+  else if(row.auto_review!=="duplicate")hints.push("Check for a duplicate.");
+ }
+ if(["surface","maintenance","drainage","traffic","safety"].includes(a.category)&&a.category!==row.category){
+  hints.push("Suggested category · "+cap(a.category)+".");
+ }
+ if(editor){
+  if(a.reason==="mismatch")hints.push("Check the wording against the selected category.");
+  else if(a.reason==="detail")hints.push("Check the full description for important details.");
+  if(typeof a.description==="string"&&a.description&&a.description!==row.description)
+   hints.push("Suggested wording · “"+a.description+"”");
+ }
+ return hints.join(" ");
+}
 function recordCard(r){
  const card=el("article"),info=el("div"),meta=el("p"),description=el("p",r.description);
  card.className="record";meta.className="metadata";description.className="excerpt";
@@ -212,6 +238,10 @@ function recordCard(r){
   const note=el("p",review);
   note.className=r.status==="pending"||r.audit_sample===true?"review-note check":"review-note";
   info.append(note);
+ }
+ const hint=analysisHint(r);
+ if(hint){
+  const note=el("p",hint);note.className="review-note";info.append(note);
  }
  info.append(description);
  card.append(info,button(r.status==="published"?"Edit report":"Review report","edit-record",()=>{openEditor(r);if(current)current.card=card;}));
@@ -340,8 +370,11 @@ function details(container,row){
 function showTargets(){
  const q=$("target-search").value.trim().toLowerCase().split(/\s+/);
  const list=$("targets");list.replaceChildren();
- for(const row of current.candidates){
-  const label=[roadName(row),row.observed_on,cap(row.category),row.position,row.description,ref(row.id)].join(" · ");
+ const related=relatedReport(current.row);
+ const match=related&&current.candidates.find(row=>row.id===related);
+ const candidates=match?[match,...current.candidates.filter(row=>row!==match)]:current.candidates;
+ for(const row of candidates){
+  const label=[row===match?"Possible match":"",ref(row.id),roadName(row),row.observed_on,cap(row.category),row.position,row.description].filter(Boolean).join(" · ");
   if(!q.every(term=>label.toLowerCase().includes(term)))continue;
   list.append(button(label.length>220?label.slice(0,217)+"…":label,"secondary",()=>{
    if(wouldLoseEdits()&&!confirm("Use the published report as the starting point? Unsaved field changes will be discarded."))return;
@@ -353,7 +386,8 @@ function showTargets(){
   }));
  }
  $("more-targets").hidden=!current.after;
- say("target-status",list.children.length+" matches in "+current.candidates.length+" loaded reports. Select the report to keep.");
+ const missing=related&&!match?(current.after?"Load more reports to find "+ref(related)+". ":ref(related)+" is unavailable. "):"";
+ say("target-status",missing+list.children.length+" matches in "+current.candidates.length+" loaded reports. Select a report to compare before merging.");
 }
 function loadTargets(more=false){
  const edit=current;
@@ -369,7 +403,7 @@ $("choose-target").addEventListener("click",()=>{
  const open=$("target-picker").hidden;
  $("target-picker").hidden=!open;
  $("choose-target").setAttribute("aria-expanded",String(open));
- say("choose-target",open?"Close report search":"Merge with another report");
+ say("choose-target",open?"Close report search":pickerLabel(current.row));
  if(open){
   $("target-search").focus();
   if(current.candidates.length)showTargets();
@@ -378,6 +412,10 @@ $("choose-target").addEventListener("click",()=>{
 });
 $("more-targets").addEventListener("click",()=>loadTargets(true));
 $("target-search").addEventListener("input",showTargets);
+function pickerLabel(row){
+ const id=relatedReport(row);
+ return id?"Find "+ref(id)+" to compare":"Merge with another report";
+}
 function mergePanel(){
  const {row,target}=current;
  const pending=row.status==="pending",linked=!!row.update_for,merging=linked||!!target;
@@ -420,7 +458,7 @@ $("use-target").addEventListener("click",()=>selectSource(true));
 $("use-submitted").addEventListener("click",()=>selectSource(false));
 $("cancel-merge").addEventListener("click",()=>{
  if(!current||busy||current.row.update_for||wouldLoseEdits()&&!confirm("Restore the pending report details?"))return;
- current.target=null;mergePanel();fillFields(current.row);say("choose-target","Merge with another report");
+ current.target=null;mergePanel();fillFields(current.row);say("choose-target",pickerLabel(current.row));
 });
 function openEditor(row){
  if(busy||!token)return;
@@ -434,8 +472,9 @@ function openEditor(row){
  say("status","");say("editor-heading",pending?"Review pending observation":"Edit published observation");
  say("report-id",ref(row.id));
  say("flags",[reviewLabel(row),row.flags?.length?"Check before publication · "+row.flags.join(", "):""].filter(Boolean).join(" "));
+ say("analysis",analysisHint(row,true));
  $("target-picker").hidden=true;$("choose-target").setAttribute("aria-expanded","false");
- say("choose-target","Merge with another report");
+ say("choose-target",pickerLabel(row));
  $("observed_on").max=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  mergePanel();fillFields(base);photoState();
  $("editor-heading").focus();
