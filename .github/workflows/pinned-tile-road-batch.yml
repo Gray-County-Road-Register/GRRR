@@ -8,6 +8,12 @@ on:
       - 'safety-preview/terrain-catalog.mjs'
       - 'safety-preview/terrain-catalog.test.mjs'
       - '.github/workflows/pinned-tile-road-batch.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -31,19 +37,22 @@ jobs:
           python safety-preview/terrain-profile.py --test
           python safety-preview/pinned-tile-road-batch.py --test
       - name: Explicit retained two-product replay (no live catalog claim)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         run: |
           node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/road-terrain-plan.json"
           cp safety-preview/pinned-tile-replay.json "$RUNNER_TEMP/retained-source-subset.json"
       - name: Pinned nominal batch
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         env:
           PROJ_NETWORK: 'OFF'
         run: python safety-preview/pinned-tile-road-batch.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/pinned-road-batch"
       - name: Second pinned nominal batch (disjoint road IDs)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         env:
           PROJ_NETWORK: 'OFF'
         run: python safety-preview/pinned-tile-road-batch.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/pinned-road-batch-2" --second
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
         with:
           name: pinned-road-batch
           path: |
