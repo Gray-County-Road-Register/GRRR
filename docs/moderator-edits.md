@@ -1,0 +1,27 @@
+# Updating a GRRR observation
+
+## Residents
+
+Open a public observation from the map, the observation list, or a road's history. Select **Update or add photo**. Check the linked record and the location, describe what changed or attach a photo, then submit it for review. If reporting a duplicate, identify the other report in the note. A same-road suggestion is optional. Different events can happen on the same road.
+
+## Moderators
+
+Open the [moderator console](https://gray-county-road-register.github.io/GRRR/moderator.html). Only enabled GRRR moderators can review or save changes.
+
+- **Pending** lets you edit the road, location, observation date, category, condition, activity, severity and description. Save a private draft or review the text for publication. A rejection requires an internal reason.
+- **Published** lets you correct an existing report. Check the public fields and enter the correction reason. The record keeps its public ID and publication date. A private history records changes. If another moderator saved a newer version, refresh and compare before trying again.
+- **Merge** lets you compare a suggestion to the original. Check the final fields, which will replace the original display fields. Keep the existing location and description for a photo-only change. For an independently submitted duplicate, choose the matching published report. A linked request can only be merged into its original or rejected. The merged submission stays in the private history, with one public record and one map location.
+- **Photos** are reviewed separately. Upload a JPEG, PNG or WebP from the editor. A replacement upload supersedes a waiting candidate, so check the pending image first. The current public image stays visible until approval of a replacement. A merged report's waiting image follows the original into photo review. If both have a waiting image, decide the original's image first. Check for private or identifying details before approval. Replaced approved images remain private. Rejected images remain subject to the existing expiration and purge process.
+
+## Before a commission meeting
+
+1. Open **County report** and confirm the meeting on the [county calendar](https://www.grayco.org/meetings). Change the suggested date for rescheduled meetings. The list of meetings is a snapshot. Dates outside the list are estimates.
+2. Check the Central time window. **Prepare report** counts each published record once if it was published or last corrected in the selected period. It uses the current public version. It does not recreate a historical snapshot. Pending records, private reasons, raw submissions and precise coordinates are excluded.
+3. Review the draft addressed to Public Works and the County Clerk. If the email app limits message length, use the copy or download control to include the full list. Press Send in the email app.
+4. After sending, save the cutoff on this device so the next period includes changes received before the meeting. Coordinate with other moderators before sending, since this timestamp is local to the browser. Nothing is sent on a schedule.
+
+## Deployment and checks
+
+Test the migration on disposable PostgreSQL with the synthetic regression suite in the source-check workflow. Apply the moderator edit migration only to Gray County Watch. Keep existing authentication and validation settings. Deploy the moderator function with its validation module and the intake function with its validation and gateway protocol modules before publishing the client. The photo delivery endpoint continues to resolve one current approved image through the database.
+
+For recovery, roll the browser back first. Preserve the database history and private evidence. The old moderator console must not overwrite a new draft or publish a linked suggestion directly.

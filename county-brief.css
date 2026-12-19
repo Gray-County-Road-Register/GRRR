@@ -1,0 +1,11 @@
+#county-brief details{margin:.65rem 0;border:1px solid var(--edge);border-radius:.5rem;background:var(--paper)}
+#county-brief summary{min-height:44px;line-height:1.35;font-weight:700;padding:.68rem;color:#365c28;cursor:pointer}
+#county-brief form,#brief-output,#brief-status{margin:.55rem .75rem .75rem}
+#county-brief form{padding:0;border:0}
+#county-brief .brief-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.4rem}
+#county-brief .brief-dates input{width:100%;box-sizing:border-box}
+#county-brief .brief-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem;margin:.6rem 0}
+#county-brief .brief-actions>*{min-width:0}
+#brief-create,#brief-sent{width:100%}
+#county-brief #brief-email{display:flex;align-items:center;justify-content:center;min-height:46px;text-align:center;background:var(--green);color:white;border-radius:.4rem;padding:.5rem;text-decoration:none;font-weight:700}
+#brief-preview{max-height:22rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.93rem;border-left:4px solid #5f8039;padding:.65rem;background:#eef4e6}

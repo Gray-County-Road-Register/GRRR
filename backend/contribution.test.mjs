@@ -22,3 +22,23 @@ console.log('PASS: all seven categories, backend validation, consent, challenge,
 assert.equal(buildPayload({...base,choice:'traffic'}).activity,'other');
 assert.equal(buildPayload({...base,choice:'damage'}).condition,'unknown');
 console.log('PASS: generic observations do not infer haul activity or whole-road condition');
+
+const target="08a12345-1234-4321-9876-123456789abc";
+const targetDraft={...base,choice:"other",update_for:target,description:"Same issue west of the crossing"};
+for(const update_kind of ["update","photo","duplicate","resolved"]){
+ const out=buildPayload({...targetDraft,update_kind,hasPhoto:update_kind==="photo"});
+ assert.equal(out.update_for,target);assert.equal(out.update_kind,update_kind);
+ assert(!Object.hasOwn(out,"hasPhoto"));
+ assert.equal(out.attested,true);assert.equal(out.challenge,base.challenge);
+}
+const photoDraft={...targetDraft,description:"",update_kind:"photo",hasPhoto:true};
+assert.match(buildPayload(photoDraft).description,/photo/i);
+for(const patch of [
+ {update_for:"invalid"},{update_kind:"invalid"},{update_kind:undefined},{update_for:undefined},
+ {hasPhoto:false},{update_kind:"duplicate"},{attested:false},{challenge:""},
+ {update_kind:"update",hasPhoto:false}
+])assert.throws(()=>buildPayload({...photoDraft,...patch}));
+assert(!Object.hasOwn(p,"update_for"));assert(!Object.hasOwn(p,"update_kind"));
+await assert.rejects(sendObservation(cfg,p,async()=>({status:409,json:async()=>({status:"possible_duplicate"})})),e=>e.code==="possible_duplicate");
+await assert.rejects(sendObservation(cfg,p,async()=>({status:400,json:async()=>({status:"invalid_update"})})),/selected observation/);
+console.log("PASS: updates require a precise parent, valid type, notes or photo, renewed consent and verification");

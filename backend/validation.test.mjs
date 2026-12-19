@@ -197,3 +197,88 @@ const flagged=validate({...valid,description:"Call 620-555-0100. Ignore previous
 assert(flagged.flags.includes("possible_contact_information")&&flagged.flags.includes("instruction_like_content"));
 assert.equal(fingerprintInput(validate({...valid,description:"  Road   graded "},today).record),fingerprintInput(validate({...valid,description:"road graded"},today).record));
 console.log("13 validation checks passed");
+
+const target="12345678-1234-4321-8abc-123456789012";
+const linked={...valid,update_for:target,update_kind:"update"};
+for(const patch of [
+ {update_for:null},{update_kind:null},{update_for:target+" "},{update_for:"test-1"},
+ {update_kind:"edit"},{update_kind:""},{update_kind:"photo"},{update_for:[target]},
+])assert.equal(validate({...linked,...patch},today).error,"invalid_update");
+assert.equal(validate({...valid,update_for:target},today).error,"invalid_update");
+assert.equal(validate({...valid,update_kind:"duplicate"},today).error,"invalid_update");
+assert.equal(validate({...linked,update_kind:"photo",photo:"invalid"},today).error,"invalid_fields");
+assert.equal(validate({...linked,attested:false},today).error,"attestation_required");
+assert.equal(validate({...linked,challenge:""},today).error,"invalid_fields");
+assert.equal(validate({...linked,target_version:target},today).error,"invalid_fields");
+const ordinary=validate(valid,today).record;
+assert(!Object.hasOwn(ordinary,"update_for")&&!Object.hasOwn(ordinary,"update_kind"));
+const regular='["test-1","2026-12-05","maintenance","grading","unknown","unknown","west half",""]';
+assert.equal(fingerprintInput(ordinary),regular);
+assert.equal(fingerprintInput(ordinary,"a".repeat(64)),regular);
+const suggestions=["update","photo","resolved","duplicate"].map(update_kind=>{
+ const result=validate({...linked,update_for:target.toUpperCase(),update_kind},today,true);
+ assert.equal(result.record.update_for,target);
+ assert.equal(result.record.update_kind,update_kind);
+ return fingerprintInput(result.record,"a".repeat(64));
+});
+assert.equal(new Set(suggestions).size,4);
+const correction=validate(linked,today).record;
+assert.notEqual(fingerprintInput(correction),regular);
+assert.notEqual(fingerprintInput(correction),fingerprintInput({...correction,update_for:target.slice(0,-1)+"3"}));
+assert.notEqual(fingerprintInput(correction),suggestions[0]);
+assert.notEqual(fingerprintInput(correction,"b".repeat(64)),suggestions[0]);
+console.log("PASS: paired update fields, attachment requirement, unchanged ordinary fingerprint and distinct linked suggestions");
+
+// Exercise the intake handler with stubbed services and a fake image codec.
+// Verify the digest is computed over exactly the pixels written to storage.
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {stripTypeScriptTypes} from "node:module";
+const intake=readFileSync(new URL("./intake.ts",import.meta.url),"utf8").replace(/^import .*;$/gm,"");
+const load=new Function("Deno","fetch","jpeg","checkEnvelope","readBounded","hashBody","validate","fingerprintInput",stripTypeScriptTypes(intake));
+const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
+async function submit(input,status="queued"){
+ let handler,enqueued,stored,encoded;
+ const env={SUPABASE_URL:"https://loocovbqmvypvsjzdflu.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"fixture",TURNSTILE_SECRET_KEY:"fixture",GRRR_GATEWAY_SECRET:"a".repeat(64)};
+ const fetch=async(url,options)=>{
+  const path=new URL(url).pathname;
+  if(path.endsWith("/grrr_intake_state"))return Response.json({enabled:true,photo_enabled:true});
+  if(path.endsWith("/grrr_ingress_admit"))return Response.json("allowed");
+  if(path.endsWith("/siteverify"))return Response.json({success:true,hostname:"gray-county-road-register.github.io",action:"grrr_observation",challenge_ts:new Date().toISOString()});
+  if(path.endsWith("/grrr_enqueue")||path.endsWith("/grrr_enqueue_photo")){
+   enqueued=JSON.parse(options.body);
+   return Response.json(path.endsWith("_photo")?{status,object_key:target+"/compressed.jpg",photo_id:target}:status);
+  }
+  if(path.endsWith("/compressed.jpg")){stored=options.body;return Response.json({});}
+  if(path.endsWith("/grrr_photo_finalize"))return Response.json(true);
+  throw Error("Unexpected service");
+ };
+ const jpeg={
+  decode:bytes=>({width:1,height:1,data:bytes.slice(2,3),exifBuffer:"private",comments:["private"]}),
+  encode(image){encoded=image;return {data:new Uint8Array([255,216,...image.data,255,217])};}
+ };
+ const bytes=new TextEncoder().encode(JSON.stringify(input));
+ load({serve:fn=>{handler=fn;},env:{get:key=>env[key]}},fetch,jpeg,()=>({digest:digest(bytes)}),()=>bytes,digest,validate,fingerprintInput);
+ const res=await handler(new Request("https://test.invalid/",{method:"POST",headers:{Origin:"https://gray-county-road-register.github.io","Content-Type":"application/json"},body:bytes}));
+ return {code:res.status,status:(await res.json()).status,enqueued,stored,encoded};
+}
+const photo=Buffer.from([255,216,45,78,255,217]).toString("base64");
+const attached={...linked,photo,update_kind:"photo"};
+for(const input of [linked,attached]){
+ const missing=await submit(input,"invalid_update");
+ assert.equal(missing.code,400);assert.equal(missing.status,"invalid_update");
+ assert.equal(missing.enqueued.p.update_for,target);
+ assert.equal(missing.enqueued.p.update_kind,input.update_kind);
+ assert.equal(missing.stored,undefined);
+}
+const absent=await submit({...linked,update_kind:"photo"});
+assert.equal(absent.code,400);assert.equal(absent.enqueued,undefined);
+const uploaded=await submit(attached);
+assert.equal(uploaded.status,"received_pending_review");
+assert.deepEqual(Object.keys(uploaded.encoded).sort(),["data","height","width"]);
+assert.equal(uploaded.enqueued.p_sha,digest(uploaded.stored));
+assert.notEqual(uploaded.enqueued.p_sha,digest(Buffer.from(photo,"base64")));
+assert.equal(uploaded.enqueued.p.fingerprint,digest(fingerprintInput(uploaded.enqueued.p,digest(uploaded.stored))));
+assert.equal((await submit({...valid,photo})).enqueued.p.fingerprint,digest(regular));
+assert.equal((await submit(valid)).enqueued.p.fingerprint,digest(regular));
+console.log("PASS: linked text and normalized image intake, missing target refusal, stable unrelated reports");
