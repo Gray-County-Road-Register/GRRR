@@ -11,9 +11,9 @@
 
 .view-switch{display:flex;gap:.35rem}.view-switch button{margin:0;padding:.45rem .75rem;border:1px solid #183c3d}.view-switch button[aria-pressed=false]{background:white;color:#183c3d}.record-actions{display:flex;gap:.5rem;flex-wrap:wrap}.record-actions button{margin:.25rem 0;padding:.4rem .65rem;font-size:.85rem}.record-photo{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:.3rem;margin:.5rem 0}.leaflet-popup-content .record-photo{max-width:240px;max-height:180px}.record-photo-status{font-size:.8rem;color:#4c6062}#record-list .record{padding:1rem 0}
 
-.photo-marker-wrap{background:none;border:0}.photo-marker{display:flex;align-items:center;justify-content:center;min-height:30px;padding:2px 4px;background:#175e68;border:2px solid white;border-radius:8px;color:white;box-shadow:0 1px 5px #0008;font-size:16px;font-weight:700}.photo-marker.approximate{background:#fff;color:#175e68;border:2px dashed #175e68}.photo-map-popup .record-photo{max-width:100%;max-height:240px;object-fit:contain}.photo-map-nav{display:flex;align-items:center;gap:.4rem}.photo-map-popup button{margin:0;padding:.4rem .6rem}.photo-map-popup p{margin:.4rem 0}
+.photo-map-popup .record-photo{max-width:100%;max-height:240px;object-fit:contain}.photo-map-nav{display:flex;align-items:center;gap:.4rem}.photo-map-popup button{margin:0;padding:.4rem .6rem}.photo-map-popup p{margin:.4rem 0}
 
-.photo-marker{height:30px;gap:3px;line-height:1;box-sizing:border-box}.photo-marker svg{flex-shrink:0}.photo-marker span{font-size:11px}.photo-date-tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.4rem 0;font-size:.85rem}.photo-date-tools label{display:flex;align-items:center;gap:.4rem;margin:0;font-weight:500}.photo-date-tools select,.photo-date-tools input{width:auto;font-size:.85rem;padding:.35rem}.photo-date-tools #photo-custom-dates{display:flex;flex-wrap:wrap;gap:.6rem}.photo-date-tools p{margin:0}.grrr-photo-popup .leaflet-popup-content{overflow-wrap:anywhere}.grrr-photo-popup .record-photo{display:block;width:100%;height:auto;max-height:175px;object-fit:contain}.grrr-photo-popup .leaflet-popup-scrolled{overflow-y:auto;overflow-x:hidden}.photo-map-nav{flex-wrap:wrap}
+.photo-date-tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.4rem 0;font-size:.85rem}.photo-date-tools label{display:flex;align-items:center;gap:.4rem;margin:0;font-weight:500}.photo-date-tools select,.photo-date-tools input{width:auto;font-size:.85rem;padding:.35rem}.photo-date-tools #photo-custom-dates{display:flex;flex-wrap:wrap;gap:.6rem}.photo-date-tools p{margin:0}.grrr-photo-popup .leaflet-popup-content{overflow-wrap:anywhere}.grrr-photo-popup .record-photo{display:block;width:100%;height:auto;max-height:175px;object-fit:contain}.grrr-photo-popup .leaflet-popup-scrolled{overflow-y:auto;overflow-x:hidden}.photo-map-nav{flex-wrap:wrap}
 
 #report-confirm-road{margin:.25rem 0;padding:.6rem .9rem;background:#155b63}#report .map-tools{margin-top:.75rem}#report .map-tools a{font-size:.9rem}#report #evidence-preview{max-height:220px;margin:.5rem auto}#report .secondary-action{margin:.25rem 0}
 
@@ -100,8 +100,6 @@ header a:focus-visible{outline-color:#fff1a3}
 .record[data-category=maintenance],.record[data-category=improvement]{border-left-color:#e9ad28}
 .record[data-category=safety]{border-left-color:#db762b}
 #record-list .record{padding-left:.7rem}
-.photo-marker{background:#426625;color:white}
-.photo-marker.approximate{background:#fff;color:#426625;border-color:#426625}
 .roads-only .road-name-label{color:#29332b}
 .county-contact,.data-access{border-top-color:#c7c9bb}
 footer{border-top:4px solid var(--grass);background:#e3dfd0}
@@ -153,6 +151,23 @@ footer{background:#e3dfd0;border-top:3px solid #46512b;padding:1rem}
 @media(max-width:920px){.overview-layout{grid-template-columns:minmax(0,1fr)}.overview-sidebar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.8rem}.overview-layout #explore{margin-bottom:0}.overview-sidebar section{margin:.1rem 0 .8rem}}
 @media(max-width:699px){.hero-scene{background:#293f4f}.hero-art{aspect-ratio:3/2;max-height:350px;object-fit:contain}.prairie-nav{margin-top:-6px!important}.overview-sidebar{grid-template-columns:minmax(0,1fr)}.registry-stats dd{font-size:1.55rem}header .prairie-nav a{font-size:.86rem;gap:.3rem;padding:.45rem .5rem}.map-primary-actions{grid-template-columns:1fr}.map-primary-actions svg{flex:none}#map{height:420px}}
 @media(max-width:360px){#map{height:350px}}
+
+/* Published observation pins. Counts cover all reports under the icon. */
+.observation-marker-wrap{background:none;border:0;display:grid;place-items:center}
+.observation-marker,.photo-marker{--pin-color:#315e84;position:relative;display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;background:var(--pin-color);color:white;border:2px solid white;border-radius:50%;box-shadow:0 1px 5px #0009}
+.photo-marker{--pin-color:#426625;border-radius:9px}
+.observation-marker[data-category=safety],.observation-marker[data-category=surface][data-condition=poor]{--pin-color:#9f382d}
+.observation-marker[data-category=maintenance],.observation-marker[data-category=improvement]{--pin-color:#83550d}
+.observation-marker[data-category=traffic]{--pin-color:#63477b}
+.observation-marker.approximate,.photo-marker.approximate{color:var(--pin-color);background:white;border:2px dashed var(--pin-color)}
+.observation-marker-wrap span>span{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;line-height:15px;padding:0 3px;box-sizing:border-box;background:#242c27;color:#fff;border:1px solid white;border-radius:1rem;font-size:11px;font-weight:700;text-align:center}
+.observation-marker-wrap:focus-visible{outline:3px solid #ffb32b;outline-offset:1px}
+.grrr-photo-popup .leaflet-popup-content{margin:14px 18px 12px 12px}
+.photo-map-popup{overflow-wrap:anywhere;line-height:1.35}
+.photo-map-popup .pin-location{font-size:.78rem;color:#465946}
+.photo-map-popup .photo-map-nav{justify-content:space-between;gap:.2rem;margin-bottom:.45rem}
+.photo-map-nav span{white-space:nowrap}
+.photo-map-popup .photo-map-nav button,.photo-map-popup .resolve-observation{min-height:44px;padding:.35rem .32rem;font-size:.81rem}
 
 /* Compact map display toolbar; intrinsic widths adapt to map panel, not viewport. */
 .map-display-controls{margin:.45rem 0 .6rem;padding:.35rem .5rem;background:#f0f2e7;border:1px solid #c7c9bb;border-radius:.4rem;min-width:0}
