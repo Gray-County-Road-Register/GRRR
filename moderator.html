@@ -6,10 +6,10 @@
   <meta name="referrer" content="no-referrer">
   <title>GRRR Moderator Console</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="moderator.css?v=20261218edit&amp;gcw=1&amp;review=2">
+  <link rel="stylesheet" href="moderator.css?v=20261218edit&amp;gcw=1&amp;review=2&amp;upload=2">
   <link rel="stylesheet" href="county-brief.css?v=1">
   <script defer src="config.js"></script>
-  <script type="module" src="moderator.js?v=20261218edit&amp;gallery=1&amp;gcw=1&amp;review=2"></script>
+  <script type="module" src="moderator.js?v=20261218edit&amp;gallery=1&amp;gcw=1&amp;review=2&amp;upload=2"></script>
 </head>
 <body>
 <header>
@@ -111,10 +111,11 @@
           <img id="attachment-preview" alt="Selected photo for moderator review" hidden>
           <p id="upload-status" role="status"></p>
           <div class="actions">
+            <button id="approve-upload" type="button" hidden>Approve &amp; publish photo</button>
             <button id="upload-photo" type="button" hidden>Upload for photo review</button>
             <button id="clear-photo" type="button" class="secondary" hidden>Clear selection</button>
           </div>
-          <p class="help">Upload separately from text edits. Review the image in Photos after the observation is published.</p>
+          <p class="help" id="photo-help">Photos are saved separately from text edits.</p>
         </fieldset>
         <fieldset id="decision">
           <legend>Review</legend>

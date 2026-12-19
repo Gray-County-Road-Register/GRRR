@@ -233,3 +233,39 @@ test("jpeg-js strips EXIF and comments from the replacement",{skip:!codec},async
  assert.ok(!uploaded.includes("secret")&&!uploaded.includes("private details"));
  assert.equal(codec.decode(uploaded).width,2);
 });
+
+test("only the moderator's explicit preview action can approve the exact published attachment",async()=>{
+ const photo={...attach,approve_now:true};
+ const r={status:"approved",version:next,has_pending_photo:true};
+ const f=fixture({rpc:{grrr_edit_approve_upload:{...r,object_key:objectKey}}});
+ for(const patch of [{status:"pending"},{approve_now:"true"},{approve_now:1},{approve_now:false},
+  {photo_id:photoId},{filename:"name.jpg"},{p_actor:actor},{object_key:objectKey}]){
+  assert.equal((await f.send({...photo,...patch})).code,400);
+ }
+ assert.equal(f.calls.length,0);
+ assert.equal(f.uploads.length,0);
+ assert.deepEqual(await f.send(photo),{code:200,data:r});
+ assert.equal(f.uploads.length,1);
+ assert.deepEqual(f.calls.map(c=>c.name),["grrr_edit_check","grrr_edit_reserve","grrr_edit_approve_upload"]);
+ assert.deepEqual(f.calls[2].args,{p_actor:actor,p_id:id,p_version:version,p_photo:photoId,p_reviewed:true});
+ assert.equal(f.calls[1].args.p_sha,createHash("sha256").update(f.uploads[0].options.body).digest("hex"));
+});
+
+test("a failed write, expired session, malformed approval or stale revision cannot confirm publication",async()=>{
+ const photo={...attach,approve_now:true};
+ for(const [config,status] of [[{auth:401},401],[{rpc:{grrr_edit_check:{error:"forbidden"}}},403],
+   [{storage:403},503],[{storage:new Error("interrupted")},503]]){
+  const f=fixture(config);
+  assert.equal((await f.send(photo)).code,status);
+  assert.equal(f.calls.some(c=>c.name==="grrr_edit_approve_upload"),false);
+  if(config.storage)assert.equal(f.calls.at(-1).args.p_uploaded,false);
+ }
+ for(const [result,status] of [[{status:"pending_review",version:next},503],[{status:"approved",version:next},503],
+    [{status:"approved",version,has_pending_photo:false},503],[{error:"stale"},409],
+    [{error:"forbidden"},403],[new Error("response lost"),503]]){
+  const f=fixture({rpc:{grrr_edit_approve_upload:result}});
+  assert.equal((await f.send(photo)).code,status);
+  assert.equal(f.calls.at(-1).name,"grrr_edit_approve_upload");
+  assert.equal(f.uploads.length,1);
+ }
+});

@@ -68,9 +68,11 @@ jobs:
             cat backend/migrations/20261219_grrr_moderator_edits.sql
             cat backend/migrations/20261219_grrr_automatic_review.sql
             cat backend/migrations/20261219_grrr_text_analysis.sql
+            cat backend/migrations/20261219_grrr_editor_photo_approval.sql
             echo 'commit;'
             cat backend/moderator-edits.test.sql
             cat backend/automatic-review.test.sql
             cat backend/text-review.test.sql
+            cat backend/photo-approval.test.sql
             node backend/prepare-review-roads.mjs --test
           } | sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d grrr_moderator_ci
