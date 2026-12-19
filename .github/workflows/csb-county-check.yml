@@ -4,6 +4,12 @@ on:
     paths:
       - 'safety-preview/csb-county.py'
       - '.github/workflows/csb-county-check.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly repeat historical public source retrieval'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -17,10 +23,12 @@ jobs:
           python-version: '3.12'
       - run: python safety-preview/csb-county.py --test
       - name: Query USDA public CSB layer, native geometry
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         run: |
           python safety-preview/csb-county.py "$RUNNER_TEMP/gray-csb" > "$RUNNER_TEMP/gray-csb-report.json"
           cat "$RUNNER_TEMP/gray-csb-report.json"
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         with:
           name: gray-csb-source-evidence
           path: |

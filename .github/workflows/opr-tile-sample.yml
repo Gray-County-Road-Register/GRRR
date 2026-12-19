@@ -4,6 +4,12 @@ on:
     paths:
       - '.github/workflows/opr-tile-sample.yml'
       - 'safety-preview/terrain-window-compare.py'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly repeat historical public source retrieval'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -25,6 +31,7 @@ jobs:
       - name: Acquire one known source tile and preserve native sample
         env:
           OUTPUT: ${{ runner.temp }}/gray-opr-tile
+          REPLAY_SOURCES: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
         run: |
           python - <<'PY'
           import hashlib, json, math, os, pathlib, urllib.parse, urllib.request
@@ -129,6 +136,8 @@ jobs:
               else:
                   raise AssertionError('invalid size accepted')
           print('6 offline listing and size checks passed')
+          if os.environ.get('REPLAY_SOURCES') != 'true':
+              raise SystemExit(0)
 
           out = pathlib.Path(os.environ['OUTPUT'])
           out.mkdir()
@@ -181,11 +190,12 @@ jobs:
               print(json.dumps(report,indent=2,allow_nan=False))
           PY
       - name: Compare native and standard windows using a pinned horizontal grid
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
         env:
           PROJ_NETWORK: 'OFF'
         run: python safety-preview/terrain-window-compare.py "$RUNNER_TEMP/gray-opr-tile"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources
         with:
           name: gray-opr-native-window
           path: ${{ runner.temp }}/gray-opr-tile/
