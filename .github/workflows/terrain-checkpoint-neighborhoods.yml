@@ -1,0 +1,48 @@
+name: Terrain checkpoint neighborhood acquisition
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/terrain-checkpoint-neighborhoods.yml'
+      - 'safety-preview/terrain_*.py'
+      - 'safety-preview/test_terrain_*.py'
+      - 'safety-preview/terrain-window-compare.py'
+      - 'safety-preview/stage-nadcon.py'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  fixed-neighborhoods:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned raster reader
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Test selection, sidecars, masks and statistics offline
+        run: |
+          python safety-preview/terrain-window-compare.py --test
+          python -m unittest discover -s safety-preview -p 'test_terrain_*.py' -v
+      - name: Freeze standard terrain selections and compare original grids
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        env:
+          PROJ_NETWORK: 'OFF'
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python safety-preview/terrain_pilot_windows.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        with:
+          name: gray-fixed-neighborhoods
+          path: ${{ runner.temp }}/gray-fixed-neighborhoods/
+          retention-days: 7
+          if-no-files-found: error

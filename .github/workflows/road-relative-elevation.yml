@@ -1,0 +1,87 @@
+name: Relative road elevation pilot
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/terrain-rust/**'
+      - '.github/workflows/road-relative-elevation.yml'
+      - 'safety-preview/relative_*.py'
+      - 'safety-preview/test_relative_*.py'
+      - 'safety-preview/check-project-points.py'
+      - 'safety-preview/terrain-road-profile-pilot.py'
+      - 'safety-preview/terrain-road-mask-pilot.py'
+      - 'safety-preview/terrain-profile.py'
+      - 'safety-preview/terrain-pilot.py'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  relative:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROJ_NETWORK: 'OFF'
+      GRRR_TERRAIN_ENGINE: 'rust'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install versions used for the retained road profile
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -q
+            sudo apt-get install -y poppler-utils
+          fi
+      - name: Build the GRRR terrain extension
+        run: |
+          cargo test --release --locked --manifest-path safety-preview/terrain-rust/Cargo.toml
+          python -m pip install --no-deps ./safety-preview/terrain-rust
+      - name: Check offset cancellation, terrain intervals and data gaps
+        run: |
+          python safety-preview/terrain-profile.py --test
+          python -m unittest discover -s safety-preview -p 'test_relative_*.py' -v
+      - name: Reproduce checkpoint pairs from the pinned contractor report
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        run: |
+          mkdir "$RUNNER_TEMP/relative"
+          python safety-preview/relative_checkpoints.py "$RUNNER_TEMP/project.pdf" --fetch > "$RUNNER_TEMP/relative/checkpoints.json"
+          python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/relative/checkpoints.json")); d.pop("pairs"); print(d)'
+      - name: Replay source A, sample cross-track alternatives and calculate relative intervals
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        run: |
+          python safety-preview/relative_corridor.py "$RUNNER_TEMP/relative/raw"
+          python safety-preview/relative_profile.py "$RUNNER_TEMP/relative/raw" "$RUNNER_TEMP/relative/model"
+      - name: Sample published pairs in the ten eligible standard tiles
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        run: |
+          python safety-preview/relative_samples.py "$RUNNER_TEMP/project.pdf" "$RUNNER_TEMP/relative/samples.json"
+      - name: Render the verified comparison and check the two viewport sizes
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        run: |
+          page="$RUNNER_TEMP/relative/GRRR-D-Road-Relative-Terrain.html"
+          python safety-preview/relative_view.py "$RUNNER_TEMP/relative/model" "$page"
+          timeout 30 google-chrome --headless --disable-gpu --no-first-run --disable-background-networking \
+            --user-data-dir="$RUNNER_TEMP/road-render" --dump-dom "file://$page" > "$RUNNER_TEMP/rendered.html"
+          grep -q 'Across all 5 offsets, 0 of 352 lines stay positive' "$RUNNER_TEMP/rendered.html"
+          for width in 390 1160; do
+            timeout 30 google-chrome --headless --disable-gpu --no-first-run --disable-background-networking \
+              --user-data-dir="$RUNNER_TEMP/road-$width" --window-size="$width,2200" \
+              --screenshot="$RUNNER_TEMP/relative/view-$width.png" "file://$page"
+            test -s "$RUNNER_TEMP/relative/view-$width.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        with:
+          name: d-road-relative-evidence
+          path: ${{ runner.temp }}/relative/
+          retention-days: 7
+          if-no-files-found: error

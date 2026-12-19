@@ -1,0 +1,64 @@
+name: Native DEM interval support
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/native-interval*'
+      - '.github/workflows/native-interval-support.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  raw-support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PROJ_NETWORK: 'OFF'
+      GRRR_TERRAIN_ENGINE: rust
+      GDAL_CACHEMAX: '384'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and test both Rust components
+        run: |
+          rustc --edition 2021 --test safety-preview/native-intervals.rs -o "$RUNNER_TEMP/test-intervals"
+          "$RUNNER_TEMP/test-intervals"
+          rustc --edition 2021 -O safety-preview/native-intervals.rs -o "$RUNNER_TEMP/sweep"
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+          cargo test --release --locked --manifest-path safety-preview/terrain-rust/Cargo.toml
+          python -m pip install --no-deps ./safety-preview/terrain-rust
+      - name: Regression, source and partition checks
+        run: |
+          python safety-preview/terrain-profile.py --test
+          python safety-preview/pinned-road-gap-diagnostic.py --test
+          python safety-preview/thirty-fifth-native-dem-cohort.py --test
+          node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/plan.json"
+          python safety-preview/native-interval-test.py "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/sweep"
+      - name: Check pinned USGS rasters and replay in reverse order from local files
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        run: |
+          df -h "$RUNNER_TEMP"
+          for pass in run replay; do
+            python safety-preview/native-interval-support.py "$pass" data/gray-roads.geojson \
+              "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/sweep" "$RUNNER_TEMP/tiles" "$RUNNER_TEMP/$pass"
+          done
+          diff -qr "$RUNNER_TEMP/run" "$RUNNER_TEMP/replay"
+          sha256sum "$RUNNER_TEMP/"{run,replay}/manifest.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        with:
+          name: native-interval-support
+          path: ${{ runner.temp }}/run/
+          retention-days: 7
+          if-no-files-found: error

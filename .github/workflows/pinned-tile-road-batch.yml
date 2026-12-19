@@ -1,0 +1,64 @@
+name: Pinned one-tile road batch
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/pinned-tile-road-batch.py'
+      - 'safety-preview/pinned-tile-replay.mjs'
+      - 'safety-preview/pinned-tile-replay.json'
+      - 'safety-preview/terrain-catalog.mjs'
+      - 'safety-preview/terrain-catalog.test.mjs'
+      - '.github/workflows/pinned-tile-road-batch.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - run: |
+          node --test safety-preview/terrain-catalog.test.mjs safety-preview/county-terrain-inventory.test.mjs
+          python safety-preview/terrain-profile.py --test
+          python safety-preview/pinned-tile-road-batch.py --test
+      - name: Explicit retained two-product replay (no live catalog claim)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        run: |
+          node safety-preview/pinned-tile-replay.mjs data/gray-roads.geojson > "$RUNNER_TEMP/road-terrain-plan.json"
+          cp safety-preview/pinned-tile-replay.json "$RUNNER_TEMP/retained-source-subset.json"
+      - name: Pinned nominal batch
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: python safety-preview/pinned-tile-road-batch.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/pinned-road-batch"
+      - name: Second pinned nominal batch (disjoint road IDs)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: python safety-preview/pinned-tile-road-batch.py "$RUNNER_TEMP/road-terrain-plan.json" "$RUNNER_TEMP/pinned-road-batch-2" --second
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        with:
+          name: pinned-road-batch
+          path: |
+            ${{ runner.temp }}/pinned-road-batch/
+            ${{ runner.temp }}/pinned-road-batch-2/
+            ${{ runner.temp }}/road-terrain-plan.json
+            ${{ runner.temp }}/retained-source-subset.json
+          retention-days: 7
+          if-no-files-found: error

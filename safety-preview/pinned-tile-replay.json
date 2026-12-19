@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "sourceMode": "retained-two-product-subset-not-live",
+  "artifactId": 16985495335,
+  "artifactRunId": 49759802554,
+  "artifactSHA256": "1be11ae6f53eecfd4155279be487463ed373fa1c82463fb56196cb1dfe8e7191",
+  "originalCatalogSHA256": "8d1d0e35127abac1fd00d8d4c4ff9e2e94051a32c81fd86f50b519d7913a8a30",
+  "originalPlanSHA256": "38ad39da99dfbec52b9f8be79c50fd0acd98d40350d1248bd266fad91b7a4ab2",
+  "originalRetrievedAt": "2026-12-16T09:58:10.197Z",
+  "originalProductCount": 56,
+  "roadsSHA256": "4bb0e02ddcef1527c02415bf179b97a8666f46fbbf542852460b9997ee6aba52",
+  "countyFips": "20069",
+  "catalogStatus": "candidate-inventory-only",
+  "queryBbox": [
+    -100.68517200038357,
+    37.45460800000986,
+    -100.19463700024477,
+    38.022533000020886
+  ],
+  "total": 2,
+  "products": [
+    {
+      "sourceId": "63e73019d34efa0476ae83d3",
+      "title": "USGS 1 Meter 14 x37y421 KS_StatewideFordGray_2018_A18",
+      "downloadURL": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y421_KS_StatewideFordGray_2018_A18.tif",
+      "bounds": [
+        -100.48121387399999,
+        37.93828828000005,
+        -100.36563416699994,
+        38.02976747300005
+      ],
+      "metadataURL": "https://www.sciencebase.gov/catalog/item/63e73019d34efa0476ae83d3",
+      "publicationDate": "2023-02-06",
+      "lastUpdated": "2023-02-10T23:06:41.493-07:00",
+      "sizeInBytes": 234994123,
+      "format": "GeoTIFF"
+    },
+    {
+      "sourceId": "63e73027d34efa0476ae83d9",
+      "title": "USGS 1 Meter 14 x37y418 KS_StatewideFordGray_2018_A18",
+      "downloadURL": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KS_StatewideFordGray_2018_A18/TIFF/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.tif",
+      "bounds": [
+        -100.47580669899997,
+        37.667982248000044,
+        -100.36066468999996,
+        37.75945252300005
+      ],
+      "metadataURL": "https://www.sciencebase.gov/catalog/item/63e73027d34efa0476ae83d9",
+      "publicationDate": "2023-02-06",
+      "lastUpdated": "2023-02-10T23:06:49.247-07:00",
+      "sizeInBytes": 256981704,
+      "format": "GeoTIFF"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+[build-system]
+requires = ["maturin>=1.8,<2"]
+build-backend = "maturin"
+
+[project]
+name = "grrr-terrain"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["rasterio>=1.4,<2", "numpy>=2,<3"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "grrr_terrain._native"
+features = ["python"]

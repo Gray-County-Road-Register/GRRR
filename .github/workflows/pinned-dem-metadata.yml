@@ -1,0 +1,130 @@
+name: Pinned DEM metadata diagnostic
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pinned-dem-metadata.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly replay completed historical acquisition'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve exact ScienceBase item metadata
+        env:
+          GRRR_REPLAY_SOURCES: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "dem-metadata"
+          out.mkdir(exist_ok=False)
+          allowed = {"www.sciencebase.gov", "sciencebase.gov", "prd-tnm.s3.amazonaws.com"}
+          cap = 2 * 1024 * 1024
+          # Exact product metadata links verified in ScienceBase item receipts.
+          product_xml = {
+              "https://thor-f5.er.usgs.gov/ngtoc/metadata/waf/elevation/1_meter/geotiff/KS_StatewideFordGray_2018_A18/USGS_1M_14_x37y418_KS_StatewideFordGray_2018_A18.xml",
+              "https://thor-f5.er.usgs.gov/ngtoc/metadata/waf/elevation/1_meter/geotiff/KS_StatewideFordGray_2018_A18/USGS_1M_14_x38y418_KS_StatewideFordGray_2018_A18.xml",
+          }
+          def check(url):
+              p = urllib.parse.urlsplit(url)
+              if p.scheme != "https" or p.username or p.password or p.port not in (None, 443):
+                  raise ValueError("unapproved source URL")
+              if p.hostname not in allowed and url not in product_xml:
+                  raise ValueError("unapproved source URL")
+          # Fail closed for nearby paths or extra query parameters on the new host.
+          for url in product_xml:
+              check(url)
+              for invalid in (url + "?other=1", url + ".bak", url.replace("https:", "http:")):
+                  try:
+                      check(invalid)
+                  except ValueError:
+                      pass
+                  else:
+                      raise AssertionError("unexpected XML URL allowed")
+          class Redirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  check(newurl)
+                  return super().redirect_request(req, fp, code, msg, headers, newurl)
+          opener = urllib.request.build_opener(Redirect())
+          records = []
+          def acquire(url, name):
+              check(url)
+              record = {"requested_url": url, "file": name, "retrieved_utc": datetime.now(timezone.utc).isoformat()}
+              records.append(record)
+              try:
+                  with opener.open(urllib.request.Request(url, headers={"User-Agent": "GRRR public DEM metadata diagnostic"}), timeout=20) as response:
+                      check(response.geturl())
+                      record.update(final_url=response.geturl(), http_status=response.status)
+                      data = response.read(cap + 1)
+                  if len(data) > cap:
+                      raise ValueError("metadata size cap exceeded")
+                  (out / name).write_bytes(data)
+                  record.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+                  return data
+              except Exception as exc:
+                  record["error"] = str(exc)
+                  raise
+          if os.environ.get('GRRR_REPLAY_SOURCES') != 'true':
+              print('Historical acquisition skipped; offline fixtures completed')
+              raise SystemExit(0)
+
+          items = {"x37y418": "63e73027d34efa0476ae83d9", "x38y418": "63e73002d34efa0476ae83c9"}
+          results = {}
+          for tile, item in items.items():
+              result = results[tile] = {"item_id": item, "xml": [], "qualified": False}
+              try:
+                  base = "https://www.sciencebase.gov/catalog/item/" + item
+                  obj = json.loads(acquire(base + "?format=json", tile + ".json"))
+                  if obj.get("id") != item or tile.lower() not in str(obj.get("title", "")).lower():
+                      raise ValueError("item identity or title mismatch")
+                  result["title"] = obj["title"]
+                  candidates = []
+                  for entry in obj.get("files", []) + obj.get("webLinks", []):
+                      if not isinstance(entry, dict):
+                          continue
+                      url = entry.get("downloadUri") or entry.get("uri") or entry.get("url")
+                      if not isinstance(url, str):
+                          continue
+                      label = str(entry.get("name", "")) + " " + urllib.parse.urlsplit(url).path
+                      if ".xml" in label.lower():
+                          url = urllib.parse.urljoin(base, url)
+                          if url not in candidates:
+                              candidates.append(url)
+                  result["linked_xml_count"] = len(candidates)
+                  if not candidates or len(candidates) > 4:
+                      raise ValueError("missing or unexpectedly numerous linked XML files")
+                  for i, url in enumerate(candidates):
+                      try:
+                          filename = f"{tile}-{i}.xml"
+                          raw = acquire(url, filename)
+                          if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+                              raise ValueError("XML declarations not permitted")
+                          root = ET.fromstring(raw)
+                          result["xml"].append({"file": filename, "root": root.tag})
+                      except Exception as exc:
+                          result.setdefault("xml_errors", []).append(str(exc))
+                  if not result["xml"] or result.get("xml_errors"):
+                      raise ValueError("linked XML acquisition incomplete")
+                  result["acquired"] = True
+              except Exception as exc:
+                  result["error"] = str(exc)
+          receipt = {"scope": "metadata acquisition only; no datum, accuracy, seam, coverage or visibility qualification", "results": results, "retrievals": records}
+          (out / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          print(json.dumps(receipt, indent=2))
+          if not all(x.get("acquired") for x in results.values()):
+              raise SystemExit("metadata acquisition incomplete; qualification remains on hold")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources == true }}
+        with:
+          name: pinned-dem-metadata
+          path: ${{ runner.temp }}/dem-metadata/
+          retention-days: 7
+          if-no-files-found: error
