@@ -1,0 +1,367 @@
+name: Terrain catalog check
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/terrain-catalog.mjs'
+      - 'safety-preview/terrain-catalog.test.mjs'
+      - 'safety-preview/county-terrain-inventory.mjs'
+      - 'safety-preview/county-terrain-inventory.test.mjs'
+      - 'safety-preview/terrain-pilot.py'
+      - 'safety-preview/terrain-pilot-test.py'
+      - 'safety-preview/terrain-profile.py'
+      - 'safety-preview/cdl-candidate.py'
+      - 'safety-preview/cdl-mirror-pilot.py'
+      - 'safety-preview/cdl-mirror-history.py'
+      - 'safety-preview/cdl-mirror-pins.json'
+      - 'safety-preview/cdl-county-plan.py'
+      - 'safety-preview/cdl-county-acquire.py'
+      - 'safety-preview/cdl-county-verify.py'
+      - 'safety-preview/csb-region-audit.py'
+      - 'safety-preview/csb-history-probe.py'
+      - 'safety-preview/csb-topology.py'
+      - 'safety-preview/cdl-compare.py'
+      - 'safety-preview/crop-progress-evidence.py'
+      - 'safety-preview/crop-progress-pilot.py'
+      - 'safety-preview/crop-progress-inventory.py'
+      - 'safety-preview/crop-progress-history-audit.py'
+      - 'safety-preview/crop-progress-legacy-pilot.py'
+      - 'safety-preview/crop-progress-legacy-evidence.py'
+      - 'safety-preview/crop-progress-legacy-review.json'
+      - 'safety-preview/crop-progress-adjacent-evidence.py'
+      - 'safety-preview/crop-height-scenario.py'
+      - 'safety-preview/spatial-reference.py'
+      - 'safety-preview/stage-nadcon.py'
+      - '.github/workflows/terrain-catalog-check.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly repeat historical public source retrieval'
+        type: boolean
+        default: false
+      reacquire_county:
+        description: 'Repeat last county CDL acquisition batch (historical evidence already recorded)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  cdl-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2 shapely==2.1.2
+      - name: Test bounded CDL candidate inspection independently of live sources
+        run: |
+          python safety-preview/cdl-candidate.py --test
+          python safety-preview/cdl-mirror-pilot.py --test
+          python safety-preview/cdl-compare.py --test
+          python safety-preview/cdl-mirror-history.py --test
+          python safety-preview/crop-progress-evidence.py
+          python safety-preview/crop-progress-pilot.py --test
+          python safety-preview/crop-progress-inventory.py --test
+          python safety-preview/crop-progress-history-audit.py --test
+          python safety-preview/crop-progress-legacy-pilot.py --test
+          python safety-preview/crop-progress-legacy-evidence.py --test
+          python safety-preview/crop-progress-adjacent-evidence.py --test
+          python safety-preview/crop-height-scenario.py
+          python safety-preview/cdl-county-acquire.py --test
+          python safety-preview/cdl-county-verify.py --test
+  crop-progress-inventory:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inventory linked historical report PDFs (metadata only)
+        run: |
+          python safety-preview/crop-progress-inventory.py --inventory > "$RUNNER_TEMP/gray-crop-progress-index.json"
+          python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-crop-progress-index.json")); print([(r["yearInURL"],r["distinctLinkedPDFs"]) for r in d["years"]])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-crop-progress-index
+          path: ${{ runner.temp }}/gray-crop-progress-index.json
+          retention-days: 7
+          if-no-files-found: error
+  crop-progress-history-audit:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+    needs: crop-progress-inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pypdf==5.9.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: gray-crop-progress-index
+          path: ${{ runner.temp }}/progress-index-readback
+      - name: Inspect one historical PDF candidate per year without ingesting values
+        run: |
+          python safety-preview/crop-progress-history-audit.py --audit "$RUNNER_TEMP/progress-index-readback/gray-crop-progress-index.json" "$RUNNER_TEMP/progress-history-raw" > "$RUNNER_TEMP/progress-history-audit.json"
+          cat "$RUNNER_TEMP/progress-history-audit.json"
+      - name: Reconcile pinned older report rows (quarantined candidates only)
+        run: |
+          python safety-preview/crop-progress-legacy-pilot.py --inspect "$RUNNER_TEMP/progress-history-audit.json" "$RUNNER_TEMP/progress-history-raw" > "$RUNNER_TEMP/progress-legacy-candidates.json"
+          cat "$RUNNER_TEMP/progress-legacy-candidates.json"
+      - name: Convert the two source-reviewed reports to regional observations
+        run: |
+          python safety-preview/crop-progress-legacy-evidence.py --convert "$RUNNER_TEMP/progress-history-audit.json" "$RUNNER_TEMP/progress-history-raw" > "$RUNNER_TEMP/progress-legacy-evidence.json"
+          cat "$RUNNER_TEMP/progress-legacy-evidence.json"
+      - name: Convert six source-reviewed reports and compute regional observation brackets
+        run: |
+          python safety-preview/crop-progress-adjacent-evidence.py --convert "$RUNNER_TEMP/progress-history-audit.json" "$RUNNER_TEMP/progress-history-raw" > "$RUNNER_TEMP/progress-adjacent-evidence.json"
+          cat "$RUNNER_TEMP/progress-adjacent-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gray-crop-progress-history-audit
+          path: |
+            ${{ runner.temp }}/progress-history-raw/
+            ${{ runner.temp }}/progress-history-audit.json
+            ${{ runner.temp }}/progress-legacy-candidates.json
+            ${{ runner.temp }}/progress-legacy-evidence.json
+            ${{ runner.temp }}/progress-adjacent-evidence.json
+          retention-days: 7
+          if-no-files-found: error
+  crop-progress-pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pypdf==5.9.0
+      - name: Retrieve and validate two official Kansas district reports
+        run: |
+          python safety-preview/crop-progress-pilot.py --pilot "$RUNNER_TEMP/gray-crop-progress-raw" > "$RUNNER_TEMP/gray-crop-progress-pilot.json"
+          cat "$RUNNER_TEMP/gray-crop-progress-pilot.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-crop-progress-pilot
+          path: |
+            ${{ runner.temp }}/gray-crop-progress-raw/
+            ${{ runner.temp }}/gray-crop-progress-pilot.json
+          retention-days: 7
+          if-no-files-found: error
+  cdl-mirror-pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install --only-binary=:all: icechunk==2.1.0 zarr==3.1.5 numpy==2.2.6 pyproj==3.7.2
+      - name: Read bounded 2025 mirror window without credentials
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          python safety-preview/cdl-mirror-pilot.py --pilot > "$RUNNER_TEMP/gray-cdl-mirror-pilot.json"
+          cat "$RUNNER_TEMP/gray-cdl-mirror-pilot.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-cdl-mirror-pilot
+          path: ${{ runner.temp }}/gray-cdl-mirror-pilot.json
+          retention-days: 7
+  cdl-mirror-history:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install --only-binary=:all: icechunk==2.1.0 zarr==3.1.5 numpy==2.2.6 pyproj==3.7.2
+      - name: Inventory tagged annual native crop data metadata
+        run: |
+          python safety-preview/cdl-mirror-history.py --inventory > "$RUNNER_TEMP/gray-cdl-history.json"
+          cat "$RUNNER_TEMP/gray-cdl-history.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-cdl-history
+          path: ${{ runner.temp }}/gray-cdl-history.json
+          retention-days: 7
+  cdl-county-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2 shapely==2.1.2
+      - run: python safety-preview/cdl-county-plan.py --test
+      - name: Plan native county raster tiles without downloading pixels
+        if: github.event_name == 'workflow_dispatch' && (inputs.replay_sources || inputs.reacquire_county)
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          python safety-preview/cdl-county-plan.py --plan "$RUNNER_TEMP/cdl-mask-grid" > "$RUNNER_TEMP/gray-cdl-plan.json"
+          python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-cdl-plan.json")); [p.pop("tiles") for p in d["plans"].values()]; print(json.dumps(d,indent=2))'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && (inputs.replay_sources || inputs.reacquire_county)
+        with:
+          name: gray-cdl-plan
+          path: ${{ runner.temp }}/gray-cdl-plan.json
+          retention-days: 7
+  cdl-county-acquire:
+    if: github.event_name == 'workflow_dispatch' && inputs.reacquire_county
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2017, 2018, 2019, 2020, 2021, 2022]
+      max-parallel: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install --only-binary=:all: icechunk==2.1.0 zarr==3.1.5 numpy==2.2.6 pyproj==3.7.2 rasterio==1.4.3 shapely==2.1.2
+      - run: python safety-preview/cdl-county-acquire.py --test
+      - name: Acquire bounded native mirror candidate for one year
+        env:
+          PROJ_NETWORK: 'OFF'
+          YEAR: ${{ matrix.year }}
+        run: |
+          python safety-preview/cdl-county-acquire.py --year "$YEAR" --output "$RUNNER_TEMP/cdl-$YEAR" > "$RUNNER_TEMP/cdl-$YEAR-summary.json"
+          cat "$RUNNER_TEMP/cdl-$YEAR-summary.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-cdl-candidate-${{ matrix.year }}
+          path: |
+            ${{ runner.temp }}/cdl-${{ matrix.year }}/
+            ${{ runner.temp }}/cdl-${{ matrix.year }}-summary.json
+          retention-days: 7
+          if-no-files-found: error
+  cdl-county-verify:
+    needs: [cdl-county-acquire, cdl-county-plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        year: [2017, 2018, 2019, 2020, 2021, 2022]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+          python safety-preview/cdl-county-verify.py --test
+      - uses: actions/download-artifact@v4
+        with:
+          name: gray-cdl-plan
+          path: ${{ runner.temp }}/cdl-plan-readback
+      - uses: actions/download-artifact@v4
+        with:
+          name: gray-cdl-candidate-${{ matrix.year }}
+          path: ${{ runner.temp }}/cdl-readback
+      - name: Reconcile downloaded tiles against independently produced plan
+        env:
+          YEAR: ${{ matrix.year }}
+        run: |
+          python safety-preview/cdl-county-verify.py --year "$YEAR" --directory "$RUNNER_TEMP/cdl-readback/cdl-$YEAR" --plan "$RUNNER_TEMP/cdl-plan-readback/gray-cdl-plan.json" > "$RUNNER_TEMP/gray-cdl-verified-$YEAR.json"
+          cat "$RUNNER_TEMP/gray-cdl-verified-$YEAR.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gray-cdl-verified-${{ matrix.year }}
+          path: ${{ runner.temp }}/gray-cdl-verified-${{ matrix.year }}.json
+          retention-days: 7
+          if-no-files-found: error
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test safety-preview/terrain-catalog.test.mjs safety-preview/county-terrain-inventory.test.mjs
+      - name: Query public terrain product catalog (metadata only)
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        run: node safety-preview/county-terrain-inventory.mjs > "$RUNNER_TEMP/gray-terrain-candidates.json"
+      - name: Summarize candidate inventory
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        run: node -e 'const m=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/gray-terrain-candidates.json")); console.log("County bounds:",JSON.stringify(m.countyBoundary.bounds),"Boundary SHA256:",m.countyBoundary.sha256,"Catalog candidates:",m.total,"Rectangle screen:",JSON.stringify(m.coverageScreen),"Raster coverage verified:",m.coverageVerified); console.log("Metadata URLs:",m.products.filter(p=>p.metadataURL).length)'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        with:
+          name: gray-terrain-candidates
+          path: ${{ runner.temp }}/gray-terrain-candidates.json
+          retention-days: 7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install bounded raster inspection dependencies
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Run pilot fixtures
+        run: python safety-preview/terrain-pilot-test.py
+      - name: Test bounded terrain profile adapter
+        run: python safety-preview/terrain-profile.py --test
+      - name: Test State Plane reference gate and inventory local operations
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          python safety-preview/spatial-reference.py --test
+          python safety-preview/spatial-reference.py --diagnostic > "$RUNNER_TEMP/gray-spatial-reference.json"
+          cat "$RUNNER_TEMP/gray-spatial-reference.json"
+      - name: Test NADCON staging without retrieval
+        run: python safety-preview/stage-nadcon.py --test
+      - name: Stage four bounded NADCON5 grids and rerun operation inventory offline
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        env:
+          PROJ_NETWORK: 'OFF'
+          PROJ_DATA: ${{ runner.temp }}/gray-nadcon
+        run: |
+          python safety-preview/stage-nadcon.py "$PROJ_DATA" > "$RUNNER_TEMP/gray-nadcon-manifest.json"
+          cat "$RUNNER_TEMP/gray-nadcon-manifest.json"
+          python -c 'import os,sys,runpy; from pyproj import datadir; datadir.append_data_dir(os.environ["PROJ_DATA"]); sys.argv=["spatial-reference.py","--diagnostic"]; runpy.run_path("safety-preview/spatial-reference.py",run_name="__main__")' > "$RUNNER_TEMP/gray-spatial-reference-staged.json"
+          cat "$RUNNER_TEMP/gray-spatial-reference-staged.json"
+          python -c 'import os,sys,runpy; from pyproj import datadir; datadir.append_data_dir(os.environ["PROJ_DATA"]); sys.argv=["spatial-reference.py","--test"]; runpy.run_path("safety-preview/spatial-reference.py",run_name="__main__")'
+      - name: Acquire and validate a single public DEM pilot
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        run: |
+          python safety-preview/terrain-pilot.py "$RUNNER_TEMP/gray-terrain-candidates.json" "$RUNNER_TEMP/gray-terrain-pilot" > "$RUNNER_TEMP/gray-terrain-pilot-report.json"
+          cat "$RUNNER_TEMP/gray-terrain-pilot-report.json"
+      - name: Extract raw DEM profile on synthetic pilot geometry
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        run: |
+          python safety-preview/terrain-profile.py --pilot "$RUNNER_TEMP/gray-terrain-pilot/pilot.tif" > "$RUNNER_TEMP/gray-terrain-profile-report.json"
+          cat "$RUNNER_TEMP/gray-terrain-profile-report.json"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        with:
+          name: gray-terrain-pilot-evidence
+          path: |
+            ${{ runner.temp }}/gray-terrain-pilot-report.json
+            ${{ runner.temp }}/gray-terrain-pilot/metadata.json
+            ${{ runner.temp }}/gray-terrain-profile-report.json
+            ${{ runner.temp }}/gray-spatial-reference.json
+            ${{ runner.temp }}/gray-nadcon-manifest.json
+            ${{ runner.temp }}/gray-spatial-reference-staged.json
+          retention-days: 7
+

@@ -1,0 +1,121 @@
+name: CSB history and boundary probe
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/csb-history-probe.py'
+      - 'safety-preview/csb-county.py'
+      - 'safety-preview/csb-topology.py'
+      - 'safety-preview/csb-region-audit.py'
+      - 'safety-preview/stage-nadcon.py'
+      - '.github/workflows/csb-history-probe.yml'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly repeat historical public source retrieval'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python safety-preview/csb-history-probe.py --test
+      - name: Compare current IDs and probe historical schemas
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        run: |
+          python safety-preview/csb-history-probe.py > "$RUNNER_TEMP/csb-history-probe.json"
+          cat "$RUNNER_TEMP/csb-history-probe.json"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        with:
+          name: csb-history-probe
+          path: ${{ runner.temp }}/csb-history-probe.json
+          retention-days: 7
+
+  historical-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [2015, 2017]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
+      - run: python safety-preview/csb-topology.py --test
+      - run: python safety-preview/csb-county.py --test
+      - name: Acquire historical county-attributed polygons
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          python safety-preview/csb-county.py "$RUNNER_TEMP/gray-csb-$EDITION" --edition "$EDITION" > "$RUNNER_TEMP/gray-csb-$EDITION-report.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-"+os.environ["EDITION"]+"-report.json")); r.pop("files"); print(json.dumps(r,indent=2))'
+      - name: Audit historical native polygon topology
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          python safety-preview/csb-topology.py "$RUNNER_TEMP/gray-csb-$EDITION" "$RUNNER_TEMP/gray-csb-$EDITION-report.json" > "$RUNNER_TEMP/gray-csb-$EDITION-topology.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-"+os.environ["EDITION"]+"-topology.json")); r.pop("invalidFeatures"); print(json.dumps(r,indent=2))'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        with:
+          name: gray-csb-${{ matrix.edition }}
+          path: |
+            ${{ runner.temp }}/gray-csb-${{ matrix.edition }}/
+            ${{ runner.temp }}/gray-csb-${{ matrix.edition }}-report.json
+            ${{ runner.temp }}/gray-csb-${{ matrix.edition }}-topology.json
+          retention-days: 7
+  envelope-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6
+      - run: python safety-preview/csb-topology.py --test
+      - name: Derive current county envelope and acquire candidate polygons
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        run: |
+          python safety-preview/csb-history-probe.py > "$RUNNER_TEMP/csb-envelope.json"
+          python -c 'import json,os,sys,subprocess; p=os.environ["RUNNER_TEMP"]; b=json.load(open(p+"/csb-envelope.json"))["acquisitionEnvelopeDegrees"]; subprocess.run([sys.executable,"safety-preview/csb-county.py",p+"/gray-csb-envelope","--envelope",*map(str,b)],check=True)' > "$RUNNER_TEMP/gray-csb-envelope-report.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-envelope-report.json")); r.pop("files"); print(json.dumps(r,indent=2))'
+      - name: Audit buffered native polygon topology
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        run: |
+          python safety-preview/csb-topology.py "$RUNNER_TEMP/gray-csb-envelope" "$RUNNER_TEMP/gray-csb-envelope-report.json" > "$RUNNER_TEMP/gray-csb-envelope-topology.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-envelope-topology.json")); r.pop("invalidFeatures"); print(json.dumps(r,indent=2))'
+      - name: Test regional county intersections without retrieval
+        run: python safety-preview/csb-region-audit.py --test
+      - name: Audit regional county intersections without repairing invalid rings
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: |
+          python safety-preview/csb-region-audit.py "$RUNNER_TEMP/gray-csb-envelope" "$RUNNER_TEMP/gray-csb-envelope-report.json" "$RUNNER_TEMP/csb-envelope.json" --grid-dir "$RUNNER_TEMP/gray-mask-grid" > "$RUNNER_TEMP/gray-csb-region-audit.json"
+          python -c 'import json,os; r=json.load(open(os.environ["RUNNER_TEMP"]+"/gray-csb-region-audit.json")); r.pop("quarantine"); print(json.dumps(r,indent=2))'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        with:
+          name: gray-csb-envelope
+          path: |
+            ${{ runner.temp }}/csb-envelope.json
+            ${{ runner.temp }}/gray-csb-envelope/
+            ${{ runner.temp }}/gray-csb-envelope-report.json
+            ${{ runner.temp }}/gray-csb-envelope-topology.json
+            ${{ runner.temp }}/gray-csb-region-audit.json
+          retention-days: 7

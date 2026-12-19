@@ -1,0 +1,203 @@
+name: Original resolution DEM tile sample
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/opr-tile-sample.yml'
+      - 'safety-preview/terrain-window-compare.py'
+  workflow_dispatch:
+    inputs:
+      replay_sources:
+        description: 'Explicitly repeat historical public source retrieval'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned raster reader
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3 numpy==2.2.6 pyproj==3.7.2
+      - name: Test window interpolation and exclusion rules
+        run: python safety-preview/terrain-window-compare.py --test
+      - name: Acquire one known source tile and preserve native sample
+        env:
+          OUTPUT: ${{ runner.temp }}/gray-opr-tile
+          REPLAY_SOURCES: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sources }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, math, os, pathlib, urllib.parse, urllib.request
+          import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          import numpy as np
+          import rasterio
+          from rasterio.windows import Window
+
+          HOST = 'https://prd-tnm.s3.amazonaws.com'
+          UNIT = 'StagedProducts/Elevation/OPR/Projects/KS_StatewideFordGray_2018_A18/KS_StatewideFordGray_1_2018/'
+          STEM = 'USGS_OPR_KS_StatewideFordGray_2018_A18_14S_LG_7075'
+          KEY = UNIT + 'TIFF/' + STEM + '.tif'
+          META = UNIT + 'metadata/' + STEM
+          CAP = 256 * 1024 * 1024
+          SMALL = 4 * 1024 * 1024
+          NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+
+          def listing(body, prefix):
+              if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper():
+                  raise ValueError('Unsafe XML')
+              root = ET.fromstring(body)
+              if (root.tag != NS + 'ListBucketResult' or root.findtext(NS+'Prefix') != prefix
+                      or root.findtext(NS+'IsTruncated') != 'false'):
+                  raise ValueError('Wrong or incomplete listing')
+              result = {}
+              for item in root.findall(NS+'Contents'):
+                  key = item.findtext(NS+'Key')
+                  size = int(item.findtext(NS+'Size'))
+                  if not key or not key.startswith(prefix) or key in result or size < 0:
+                      raise ValueError('Invalid listing entry')
+                  result[key] = size
+              if len(result) > 20:
+                  raise ValueError('Unexpected listing count')
+              return result
+
+          def check_size(size, cap):
+              if not 0 < size <= cap:
+                  raise ValueError('Object exceeds byte budget or is empty')
+
+          def download(url, path, cap, expected=None):
+              digest = hashlib.sha256()
+              count = 0
+              with opener.open(url, timeout=30) as response:
+                  if response.status != 200 or response.geturl() != url:
+                      raise ValueError('Unexpected source response')
+                  # S3 list responses may be chunked. Objects still require a known size.
+                  header = response.headers.get('Content-Length')
+                  declared = int(header) if header is not None else None
+                  if declared is not None:
+                      check_size(declared, cap)
+                  if expected is not None:
+                      check_size(expected, cap)
+                      if declared != expected:
+                          raise ValueError('Source size changed or missing')
+                  limit = cap if declared is None else declared
+                  with path.open('xb') as f:
+                      while chunk := response.read(min(1024 * 1024, limit - count + 1)):
+                          count += len(chunk)
+                          if count > limit:
+                              raise ValueError('Streaming cap exceeded')
+                          digest.update(chunk)
+                          f.write(chunk)
+              if count == 0 or (declared is not None and count != declared):
+                  raise ValueError('Incomplete object')
+              return {'url': url, 'bytes': count, 'sha256': digest.hexdigest()}
+
+          def listed(prefix, path):
+              url = HOST + '/?' + urllib.parse.urlencode({'list-type':'2','prefix':prefix,'max-keys':20})
+              record = download(url, path, SMALL)
+              return listing(path.read_bytes(), prefix), record
+
+          def object_url(key):
+              return HOST + '/' + urllib.parse.quote(key, safe='/')
+
+          def require_grid(ds):
+              if (ds.driver != 'GTiff' or ds.count != 1 or ds.width != 10000
+                      or ds.height != 10000 or ds.crs is None or ds.crs.to_epsg() != 3744
+                      or ds.dtypes[0] != 'float32' or ds.nodata != -999999
+                      or tuple(ds.transform)[:6] != (0.5,0,370000,0,-0.5,4180000)):
+                  raise ValueError('Tile header differs from verified VRT; do not relabel')
+
+          fixture = b'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Prefix>a/</Prefix><IsTruncated>false</IsTruncated><Contents><Key>a/t</Key><Size>1</Size></Contents></ListBucketResult>'
+          assert listing(fixture, 'a/') == {'a/t':1}
+          for bad in (fixture.replace(b'false',b'true'), fixture.replace(b'a/t',b'b/t'), b'<!DOCTYPE bad>'+fixture):
+              try:
+                  listing(bad,'a/')
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('invalid listing accepted')
+          for size in (0, CAP+1):
+              try:
+                  check_size(size,CAP)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('invalid size accepted')
+          print('6 offline listing and size checks passed')
+          if os.environ.get('REPLAY_SOURCES') != 'true':
+              raise SystemExit(0)
+
+          out = pathlib.Path(os.environ['OUTPUT'])
+          out.mkdir()
+          report = {'retrievedAtUTC':datetime.now(timezone.utc).isoformat(),
+                    'sourceVrtSHA256':'23b8a918171f568024c1fadae62d9553224def1476c5bcdfcbed43a66109db15',
+                    'tileKey':KEY,'engineeringApproved':False,'verticalDatumVerified':False,
+                    'countywideCoverageVerified':False,'comparisonPerformed':False}
+          try:
+              entries, report['metadataListing'] = listed(META,out/'metadata-listing.xml')
+              report['metadataCandidates'] = entries
+              xmls = [k for k in entries if k.lower().endswith('.xml')]
+              if len(xmls) == 1:
+                  report['tileMetadata'] = download(object_url(xmls[0]),out/'tile.xml',SMALL,entries[xmls[0]])
+              else:
+                  report['tileMetadataStatus'] = 'missing-or-ambiguous-exact-prefix'
+              entries, report['rasterListing'] = listed(KEY,out/'raster-listing.xml')
+              size = entries[KEY]
+              check_size(size,CAP)
+              # Full native file in ephemeral runner only. Never upload it.
+              path = out.parent/'native-opr.tif'
+              report['tile'] = download(object_url(KEY),path,CAP,size)
+              with rasterio.open(path) as ds:
+                  report['header'] = {'crsWKT':ds.crs.to_wkt() if ds.crs else None,
+                                      'transform':list(ds.transform),'shape':[ds.height,ds.width],
+                                      'dtype':ds.dtypes[0],'units':list(ds.units),
+                                      'nodata':str(ds.nodata)}
+                  require_grid(ds)
+                  win = Window(4872,4872,256,256)
+                  values = ds.read(1,window=win,masked=True)
+                  valid = ~np.ma.getmaskarray(values) & np.isfinite(values.data)
+                  if not valid.any():
+                      raise ValueError('No valid sample pixels')
+                  profile = dict(driver='GTiff',width=256,height=256,count=1,dtype='float32',
+                                 crs=ds.crs,transform=ds.window_transform(win),nodata=ds.nodata)
+                  sample = out/'native-window.tif'
+                  with rasterio.open(sample,'w',**profile) as dest:
+                      dest.write(np.where(valid,values.data,ds.nodata).astype('float32'),1)
+                  report['window'] = {'offset':[4872,4872],'shape':[256,256],
+                                      'bounds':list(rasterio.windows.bounds(win,ds.transform)),
+                                      'validPixels':int(valid.sum()),'totalPixels':65536,
+                                      'minRaw':float(values.data[valid].min()),
+                                      'maxRaw':float(values.data[valid].max()),
+                                      'sha256':hashlib.sha256(sample.read_bytes()).hexdigest()}
+              report['status'] = 'native-sample-only'
+          except Exception as exc:
+              report.update(status='failed',error=str(exc))
+              raise
+          finally:
+              (out/'manifest.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
+              print(json.dumps(report,indent=2,allow_nan=False))
+          PY
+      - name: Compare native and standard windows using a pinned horizontal grid
+        if: github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        env:
+          PROJ_NETWORK: 'OFF'
+        run: python safety-preview/terrain-window-compare.py "$RUNNER_TEMP/gray-opr-tile"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.replay_sources
+        with:
+          name: gray-opr-native-window
+          path: ${{ runner.temp }}/gray-opr-tile/
+          retention-days: 7
+          if-no-files-found: error
