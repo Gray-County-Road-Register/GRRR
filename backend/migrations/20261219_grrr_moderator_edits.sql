@@ -33,13 +33,14 @@ alter table public.grrr_photo_evidence
  drop constraint grrr_photo_evidence_submission_id_kind_key,
  drop constraint grrr_photo_evidence_check2,
  add column uploaded_by uuid,
+ add column retired_at timestamptz,
  add column transferred_from uuid references public.grrr_pending(id),
  add constraint grrr_evidence_object_owner check (
    object_key=coalesce(transferred_from,submission_id)::text||'/'||kind||'.jpg'
    or (kind='compressed' and uploaded_by is not null and object_key=id::text||'/compressed.jpg'));
 create unique index grrr_single_original on public.grrr_photo_evidence(submission_id) where kind='original';
 create unique index grrr_live_photo on public.grrr_photo_evidence(submission_id)
- where kind='compressed' and state='approved' and expires_at is null;
+ where kind='compressed' and state='approved' and expires_at is null and retired_at is null;
 create unique index grrr_waiting_photo on public.grrr_photo_evidence(submission_id)
  where kind='compressed' and state='pending';
 create index grrr_evidence_source on public.grrr_photo_evidence(transferred_from) where transferred_from is not null;
@@ -215,6 +216,26 @@ begin
  return jsonb_build_object('status','pending_review','version',v);
 end $$;
 
+-- A replaced approved image is retained privately, never served as current.
+CREATE OR REPLACE FUNCTION public.grrr_photo_public_key(p_submission uuid)
+ RETURNS text
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+ select e.object_key from public.grrr_photo_evidence e join public.grrr_published p on p.id=e.submission_id where e.submission_id=p_submission and e.kind='compressed' and e.state='approved' and e.expires_at is null and e.retired_at is null
+$function$;
+CREATE OR REPLACE FUNCTION public.grrr_sync_public_photo_flag()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare sid uuid;
+begin
+ sid:=case when tg_op='DELETE' then old.submission_id else new.submission_id end;
+ update public.grrr_published p set has_approved_photo=exists(select 1 from public.grrr_photo_evidence e where e.submission_id=p.id and e.kind='compressed' and e.state='approved' and e.expires_at is null and e.retired_at is null) where p.id=sid;
+ return null;
+end; $function$;
+
 -- Lock the parent before the evidence row on every decision. Only explicitly
 -- approved compressed files with no expiration are public, including during a swap.
 create or replace function public.grrr_review_photo(p_actor uuid,p_id uuid,p_approve boolean,p_preserve boolean,p_reason text)
@@ -230,8 +251,8 @@ begin
  if p_approve and parent_status<>'published' then return 'parent_not_published'; end if;
  if p_preserve and (not p_approve or photo.kind<>'original') then return 'invalid'; end if;
  if p_approve and photo.kind='compressed' then
-  update public.grrr_photo_evidence set expires_at=now()+interval '7 days'
-    where submission_id=sid and kind='compressed' and state='approved' and expires_at is null returning id into old_id;
+  update public.grrr_photo_evidence set retired_at=clock_timestamp()
+    where submission_id=sid and kind='compressed' and state='approved' and expires_at is null and retired_at is null returning id into old_id;
   update public.grrr_published set corrected_at=clock_timestamp() where id=sid;
  end if;
  update public.grrr_photo_evidence set state=case when p_approve then 'approved' else 'rejected' end,
@@ -348,7 +369,7 @@ begin
  for fn in select oid::regprocedure from pg_proc where pronamespace='public'::regnamespace and
   proname in ('grrr_edit_fields','grrr_edit_record','grrr_edit_list','grrr_edit_validate','grrr_edit_check',
    'grrr_edit_save','grrr_edit_merge','grrr_edit_reserve','grrr_edit_finish','grrr_moderator_decide',
-   'grrr_photo_finalize','grrr_enqueue','grrr_photo_queue','grrr_review_photo')
+   'grrr_photo_finalize','grrr_enqueue','grrr_photo_queue','grrr_review_photo','grrr_photo_public_key','grrr_sync_public_photo_flag')
  loop
    execute format('revoke all on function %s from public,anon,authenticated',fn);
    execute format('grant execute on function %s to service_role',fn);

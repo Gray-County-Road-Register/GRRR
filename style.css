@@ -376,3 +376,21 @@ header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
   #report .report-date{gap:.25rem;flex-wrap:wrap}
   #report #date{flex:1;min-width:8.8rem}
 }
+
+/* Updates are always attached to a visible, published observation. */
+.suggest-update{min-height:44px;max-width:100%;line-height:1.3;font-weight:700}
+.photo-map-popup .suggest-update{width:100%;padding:.4rem;font-size:.85rem}
+#update-context,#duplicate-options,#related-observations{padding:.65rem .75rem;margin:0 0 .75rem;background:#eff5e9;border:1px solid #bfceb2;border-radius:.55rem;line-height:1.35;overflow-wrap:anywhere}
+#update-context{border-inline-start:4px solid #4c702e;scroll-margin-top:1rem}
+#update-context p,#duplicate-options p,#related-observations p{margin:.35rem 0;font-size:.9rem}
+#update-source{font-size:.95rem}
+#update-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;margin:.6rem 0}
+#report #update-choices button{font-size:.9rem;min-height:46px;padding:.35rem .1rem;background:#fff;border:1px solid #89967f;color:#365c28;font-weight:650}
+#report #update-choices button[aria-pressed=true]{color:#fff;background:#375e22;border-color:#375e22;box-shadow:inset 0 -4px #ffb55c}
+#report #cancel-update{padding:0;color:#66351f;min-height:44px;text-decoration:underline;background:transparent;border:0;font-size:.88rem}
+#related-observations{margin:.4rem 0;padding:0 .55rem}
+#report #related-observations summary{padding:.65rem 0;font-size:.91rem;font-weight:650;color:#365c28}
+#report #related-observations>div,#report #duplicate-options>div{padding:.45rem 0 .6rem;border-top:1px solid #b8ccac}
+#report .link-duplicate{min-height:44px;padding:.45rem .6rem;font-size:.93rem}
+#report #photo-summary strong+strong,#report-preview strong+strong{margin-top:.4rem}
+@media(max-width:360px){#report #update-choices button{font-size:.81rem}}

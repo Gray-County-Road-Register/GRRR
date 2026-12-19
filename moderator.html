@@ -1,3 +1,144 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>GRRR Moderator Console</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="moderator.css"><script defer src="config.js"></script><script defer src="moderator.js?v=20261206"></script></head>
-<body><header><h1>GRRR Moderator Console</h1><nav><a href="index.html">Public registry</a> · <a href="pilot.html">Restricted contribution pilot</a></nav></header><main><p>Authorized moderators only. Do not copy raw submissions outside this console. Review identifying details before publication.</p><p role="status" id="status">Sign in with your authorized account.</p><form id="login"><label>Email<input id="email" type="email" required autocomplete="username"></label><label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form><p>Interested in helping? <a href="apply-moderator.html">Apply to be a moderator.</a></p><section id="console" hidden><button id="refresh" type="button">Refresh queue</button> <button id="logout" type="button">Sign out</button><h2>Pending submissions</h2><div id="queue"></div><h2>Pending photographs</h2><p>Review the associated observation before approving its photograph. Originals are never public.</p><div id="photo-queue"></div><button id="purge-expired" type="button">Purge expired photos</button><p id="photo-status" role="status"></p></section></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>GRRR Moderator Console</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="moderator.css?v=20261218edit">
+  <link rel="stylesheet" href="county-brief.css?v=1">
+  <script defer src="config.js"></script>
+  <script type="module" src="moderator.js?v=20261218edit"></script>
+</head>
+<body>
+<header>
+  <h1>GRRR Moderator Console</h1>
+  <nav><a href="index.html">Public registry</a><a href="pilot.html">Restricted pilot</a></nav>
+</header>
+<main>
+  <p class="privacy">Authorized moderators only. Keep raw submissions private and remove identifying details before publication.</p>
+  <p role="status" id="status">Sign in with your authorized account.</p>
+  <div id="signin">
+    <form id="login" method="post">
+      <label>Email<input id="email" type="email" required autocomplete="username"></label>
+      <label>Password<input id="password" type="password" required autocomplete="current-password"></label>
+      <button>Sign in</button>
+    </form>
+    <p>Interested in helping? <a href="apply-moderator.html">Apply to be a moderator.</a></p>
+  </div>
+  <section id="console" aria-label="Moderation" hidden>
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Review queues">
+        <button type="button" id="pending-tab" aria-pressed="true">Pending</button>
+        <button type="button" id="published-tab" aria-pressed="false">Published</button>
+        <button type="button" id="photos-tab" aria-pressed="false">Photos</button>
+      </div>
+      <div class="tools">
+        <button type="button" id="refresh">Refresh</button>
+        <button type="button" id="logout">Sign out</button>
+      </div>
+    </div>
+    <div id="county-brief"></div>
+    <div id="reports">
+      <h2 id="list-heading" tabindex="-1">Pending observations</h2>
+      <div id="queue"></div>
+      <button id="load-more" class="secondary" type="button" hidden>Load more</button>
+    </div>
+    <div id="editor" hidden>
+      <button class="secondary" id="back" type="button">← Back to list</button>
+      <h2 id="editor-heading" tabindex="-1">Edit observation</h2>
+      <p class="metadata" id="report-id"></p>
+      <p id="flags"></p>
+      <div id="merge-panel" hidden>
+        <button type="button" id="choose-target" class="secondary" aria-expanded="false" aria-controls="target-picker">Merge with another report</button>
+        <div id="target-picker" hidden>
+          <label>Find a published report<input type="search" id="target-search" placeholder="Road, date or keyword" autocomplete="off"></label>
+          <p id="target-status" role="status"></p>
+          <div id="targets"></div>
+          <button type="button" class="secondary" id="more-targets" hidden>Load more reports</button>
+        </div>
+        <div id="merge-info" hidden>
+          <p id="merge-kind"></p>
+          <div class="comparison">
+            <div>
+              <h3>Published report</h3>
+              <div id="existing-details"></div>
+              <button class="secondary" type="button" id="use-target">Use published details</button>
+            </div>
+            <div>
+              <h3>Proposed changes</h3>
+              <div id="submitted-details"></div>
+              <button class="secondary" type="button" id="use-submitted">Use submitted details</button>
+            </div>
+          </div>
+          <p id="merge-source"></p>
+          <button type="button" id="cancel-merge" class="secondary">Cancel merge</button>
+        </div>
+      </div>
+      <form id="report-edit-form" autocomplete="off">
+        <fieldset id="fields">
+          <legend>Observation details</legend>
+          <div class="road-line">
+            <strong id="road-label"></strong>
+            <button class="secondary" id="change-road" type="button" aria-controls="road-picker" aria-expanded="false">Change road</button>
+          </div>
+          <div id="road-picker" hidden>
+            <label>Road or cross street<input type="search" id="road-search" placeholder="e.g. V and 15" enterkeyhint="search"></label>
+            <p id="road-status" role="status"></p>
+            <div id="road-matches"></div>
+            <button type="button" id="more-roads" class="secondary" hidden>More sections</button>
+          </div>
+          <label>Position or landmark<input id="position" maxlength="180" required></label>
+          <p id="position-help" hidden>Check the position for the new road. A public map pin uses the road midpoint if there are no matching coordinates.</p>
+          <div class="field-grid">
+            <label>Observed on<input id="observed_on" type="date" min="1900-01-01" required></label>
+            <label>Observation type<select id="category"></select></label>
+            <label>Activity<select id="activity"></select></label>
+            <label>Condition<select id="condition"></select></label>
+            <label>Severity<select id="severity"></select></label>
+          </div>
+          <label>Description<textarea id="description" maxlength="1500" rows="3"></textarea></label>
+        </fieldset>
+        <fieldset id="photo-edit">
+          <legend>Photo</legend>
+          <p id="photo-state"></p>
+          <div id="current-photo"></div>
+          <label class="file-button" for="attachment"><span id="photo-label">Add photo</span>
+            <input type="file" id="attachment" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <img id="attachment-preview" alt="Selected photo for moderator review" hidden>
+          <p id="upload-status" role="status"></p>
+          <div class="actions">
+            <button id="upload-photo" type="button" hidden>Upload for photo review</button>
+            <button id="clear-photo" type="button" class="secondary" hidden>Clear selection</button>
+          </div>
+          <p class="help">Upload separately from text edits. Review the image in Photos after the observation is published.</p>
+        </fieldset>
+        <fieldset id="decision">
+          <legend>Review</legend>
+          <label><span id="note-label">Internal note</span><textarea id="reason" rows="2" maxlength="300"></textarea></label>
+          <label class="review-check"><input type="checkbox" id="reviewed">I reviewed all observation details for public release.</label>
+          <p id="merge-notice" hidden></p>
+          <p id="editor-status" role="status"></p>
+          <div class="actions">
+            <button type="button" id="publish" disabled>Publish reviewed record</button>
+            <button type="button" id="merge" hidden disabled>Merge into existing report</button>
+            <button type="button" id="correct" disabled>Save public changes</button>
+            <button type="button" id="save-draft" class="secondary">Save private draft</button>
+            <button type="button" id="reject" class="danger">Reject</button>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+    <div id="photos" hidden>
+      <h2>Pending photographs</h2>
+      <p>Check each photo for identifying details and confirm it matches the report. Approved replacements take the place of the current photo. Originals stay private.</p>
+      <p id="photo-status" role="status"></p>
+      <div id="photo-queue"></div>
+      <button id="purge-expired" type="button" class="secondary">Purge expired photos</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

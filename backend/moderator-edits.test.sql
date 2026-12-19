@@ -172,9 +172,9 @@ begin
   assert public.grrr_review_photo(actor,replacement,true,false,'Photo reviewed')='approved';
   assert public.grrr_photo_public_key(sid)=new_key;
   assert (select has_approved_photo from public.grrr_published where id=sid);
-  assert (select expires_at<=now()+interval '7 days' from public.grrr_photo_evidence where id=photo);
+  assert (select retired_at is not null and expires_at is null and state='approved' from public.grrr_photo_evidence where id=photo);
   assert (select count(*)=1 from public.grrr_photo_evidence
-    where submission_id=sid and kind='compressed' and state='approved' and expires_at is null);
+    where submission_id=sid and kind='compressed' and state='approved' and expires_at is null and retired_at is null);
 
   -- A new attachment to a photo-less draft can be replaced and follows parent rejection.
   assert public.grrr_enqueue(raw || jsonb_build_object('fingerprint',repeat('f',64),'flags','[]'::jsonb))='queued';

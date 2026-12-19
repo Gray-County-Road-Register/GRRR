@@ -48,6 +48,7 @@ jobs:
           node backend/branding.test.mjs
           node backend/prairie-theme.test.mjs
           node --test backend/moderator-edits.test.mjs
+          node --test backend/county-brief.test.mjs
       - name: Exercise moderator permissions, updates and photo swaps in isolated PostgreSQL
         run: |
           set -euo pipefail
