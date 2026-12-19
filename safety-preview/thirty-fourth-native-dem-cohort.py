@@ -57,9 +57,9 @@ def exclusions(plan):
 
 cohorts = fourteenth["cohorts"]
 
-# First acquisition only; freeze raster and selections after verification.
-RASTER_SHA = None
-PINS = ()
+# Pinned to original acquisition artifact 17297610627; replay required before acceptance.
+RASTER_SHA = "95f91cc3ab6f384b2d58c92f3482e65aec460dcfc6826145f5a8633bda75d231"
+PINS = ((3, 3, "17816a1800acdfe847e1f8dd516028cdf0f5deda77a984216f847e85bf7deea7"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -160,9 +160,14 @@ class Fixtures(unittest.TestCase):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
     def test_acquisition_pins(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"candidate", 3, 3)
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(PINS[0][:2], (3, 3))
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 3, 3)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 2, 3)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"candidate", 3, 3)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
