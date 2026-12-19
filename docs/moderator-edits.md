@@ -13,6 +13,15 @@ Open the [moderator console](https://gray-county-road-register.github.io/GRRR/mo
 - **Merge** lets you compare a suggestion to the original. Check the final fields, which will replace the original display fields. Keep the existing location and description for a photo-only change. For an independently submitted duplicate, choose the matching published report. A linked request can only be merged into its original or rejected. The merged submission stays in the private history, with one public record and one map location.
 - **Photos** are reviewed separately. Upload a JPEG, PNG or WebP from the editor. A replacement upload supersedes a waiting candidate, so check the pending image first. The current public image stays visible until approval of a replacement. A merged report's waiting image follows the original into photo review. If both have a waiting image, decide the original's image first. Check for private or identifying details before approval. Replaced approved images remain private. Rejected images remain subject to the existing expiration and purge process.
 
+## Posting an observation on Gray County Watch
+
+1. In **Published**, choose **Facebook post** on the observation. GRRR opens a fresh copy of its public details with a link to the observation on the map. A missing or withdrawn report cannot generate a new draft.
+2. Review the text for accuracy and identifying information. Edits here affect only the draft. If an approved photo is available, use **Download photo** to save it for attachment. Check that it is appropriate for Facebook.
+3. Select **Copy post**. If the browser blocks copying, the text is selected for you to copy manually.
+4. Select **Open GCW**, switch to **Gray County Watch** in Facebook, and create a post. Paste the text, attach the downloaded image if desired, and check the posting identity and preview before publishing.
+
+Facebook controls Page access. GRRR never posts automatically and has no Facebook publishing credentials. Closing the preview or leaving the list discards the working draft. Corrections made later in GRRR appear at the linked observation. Update any copied text or photos on Facebook separately.
+
 ## Before a commission meeting
 
 1. Open **County report** and confirm the meeting on the [county calendar](https://www.grayco.org/meetings). Change the suggested date for rescheduled meetings. The list of meetings is a snapshot. Dates outside the list are estimates.

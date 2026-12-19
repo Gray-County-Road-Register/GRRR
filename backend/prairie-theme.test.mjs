@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const css=fs.readFileSync("style.css","utf8"),html=fs.readFileSync("index.html","utf8"),app=fs.readFileSync("app.js","utf8");
+assert.match(css,/\.recent-actions\{display:grid;grid-template-columns:minmax\(0,[^;]+;gap:/);
+assert.match(css,/\.recent-actions>\*\{min-width:0;margin:0;/);
 const theme=css.slice(css.indexOf("/* GRRR High Plains"),css.indexOf("/* Photoreal landscape"));
 assert(theme.length>0&&Buffer.byteLength(theme)<10000);
 assert(!/@import|url\(|@font-face|animation:|backdrop-filter:/.test(theme));
