@@ -2,6 +2,19 @@
 
 Use the [moderator console](https://gray-county-road-register.github.io/GRRR/moderator.html) as your dashboard. Add it to your phone's home screen for quick access.
 
+## Open an observation from your phone
+
+Tap **Review observation** in a new GRRR alert. If Android opens Pushover first, expand the message and tap that link. Pushover controls how [supplementary links](https://pushover.net/api#urls) appear on the device. Older alerts and test messages open the general queue.
+
+Sign in if prompted. The console opens the exact submission, even if newer reports have arrived. On your own device, select **Remember me on this device** to keep your sign-in in the same browser. Opening an alert never approves anything.
+
+- For a pending report with a photo, check the details and the preview, then tap **Approve observation & photo**.
+- For a suggested change, check the original and the proposed change before tapping **Approve update**.
+- For a pending text-only report, review the fields in the editor, check the review box and tap **Publish reviewed record**.
+- If the text is public already, the link shows the photo awaiting review or confirms that no approval is needed. A closed or missing report shows an explanation.
+
+**Refresh** rechecks the same submission. Choose **Pending**, **Published** or **Photos** to leave the alert and see the full queue.
+
 ## Enable push notifications
 
 1. Install [Pushover](https://pushover.net/) on your phone, sign in, and register an application called **GRRR moderation** in your Pushover account.
@@ -10,6 +23,8 @@ Use the [moderator console](https://gray-county-road-register.github.io/GRRR/mod
 4. To check delivery, run that workflow on main and select **Send one clearly labeled test notification**. The signed request sends a single **GRRR alert test** through the live Worker. It creates no observation. Rerunning the same job will not send again. A Pushover acceptance confirms queueing. Check the Pushover inbox on the expected phone to confirm receipt.
 5. For real reports, look for `grrr_push` events in the private Cloudflare Worker logs. The sender records a result and attempt count without including report details, credentials or device names. A temporary failure or an unconfirmed response gets one retry after five seconds. In rare cases a lost acknowledgment could produce two alerts. A quota error or rejection needs attention and does not trigger a retry. Delivery never changes submission status.
 
-To publish a report, sign in with your existing moderator account, review or edit the position and description, check the review box, and tap **Publish reviewed record**. You can add an internal note. Rejections still require a reason, and photos still require their own review.
+## How links work
 
-The alert carries only a generic message and a link to the console. Opening the notification does not publish anything.
+The signed intake response gives the Worker the new submission ID in a private header. Public receipts contain only the status. The Worker sends a generic message and a console URL ending in `#review=<submission UUID>`. Pushover receives this reference without any report text, location, image or sign-in credentials. The browser sends the reference to the moderator endpoint after sign-in. The database checks the moderator's access before returning a report. A missing or malformed intake reference falls back to the queue link.
+
+Apply the review link migration before switching the intake and moderator functions to their new database calls. Keep JWT verification enabled. The existing Worker can ignore the new header until the console is ready.

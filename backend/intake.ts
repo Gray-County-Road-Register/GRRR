@@ -6,7 +6,15 @@ import {normalizePhoto} from "./normalize-photo.mjs";
 const env=(key:string)=>Deno.env.get(key);
 const origin="https://gray-county-road-register.github.io";
 const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, apikey","Cache-Control":"no-store","Content-Type":"application/json","Vary":"Origin"};
-const response=(status:number,code:string)=>new Response(JSON.stringify({status:code}),{status,headers});
+// Only the signed gateway reads this response header. The public receipt
+// remains status-only, even if the submission has already been published.
+function response(status:number,code:string,reviewId?:string){
+ const out=new Headers(headers);
+ if(status===202&&typeof reviewId==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(reviewId)){
+  out.set("X-GRRR-Review-Id",reviewId);
+ }
+ return new Response(JSON.stringify({status:code}),{status,headers:out});
+}
 const cap=720000; // one 500 KiB JPEG encoded as base64 plus bounded text
 const textCap=8192;
 function chicagoDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
@@ -60,19 +68,22 @@ Deno.serve(async(req:Request)=>{
    if(item.status==="capacity")return response(429,"capacity_reached");
    if(item.status==="photo_upload_closed")return response(503,"photo_upload_closed");
    if(item.status!=="queued"||typeof item.object_key!=="string"||! /^[0-9a-f-]{36}$/.test(item.object_key.split("/")[0])||item.object_key.split("/").slice(1).join("/")!=="compressed.jpg"||! /^[0-9a-f-]{36}$/.test(item.photo_id))return response(503,"intake_closed");
+   // The reservation key is <new submission id>/compressed.jpg. Never
+   // route to the photo ID or to a linked report's original public ID.
+   const reviewId=item.object_key.split("/")[0];
    try{
     const put=await fetch(base+"/storage/v1/object/grrr-evidence/"+item.object_key,{method:"POST",headers:{...auth,"Content-Type":"image/jpeg","x-upsert":"false"},body:bytes,signal:AbortSignal.timeout(12000)});
-    if(!put.ok)return response(202,"received_text_only_photo_failed");
+    if(!put.ok)return response(202,"received_text_only_photo_failed",reviewId);
     const finalized=await fetch(base+"/rest/v1/rpc/grrr_photo_finalize",{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify({p_id:item.photo_id}),signal:AbortSignal.timeout(8000)});
-    if(!finalized.ok||await finalized.json()!==true)return response(202,"received_text_only_photo_failed");
-    return response(202,"received_pending_review");
-   }catch{return response(202,"received_text_only_photo_failed");}
+    if(!finalized.ok||await finalized.json()!==true)return response(202,"received_text_only_photo_failed",reviewId);
+    return response(202,"received_pending_review",reviewId);
+   }catch{return response(202,"received_text_only_photo_failed",reviewId);}
   }
   const record={...checked.record,fingerprint:await sha256(fingerprintInput(checked.record)),flags:checked.flags};
-  const resultDb=await fetch(base+"/rest/v1/rpc/grrr_enqueue",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p:record}),signal:AbortSignal.timeout(8000)});
+  const resultDb=await fetch(base+"/rest/v1/rpc/grrr_enqueue_for_review",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p:record}),signal:AbortSignal.timeout(8000)});
   if(!resultDb.ok)return response(503,"intake_unavailable");
-  const status=await resultDb.json();
-  if(status==="queued")return response(202,"received_pending_review");
+  const {status,review_id}=await resultDb.json();
+  if(status==="queued")return response(202,"received_pending_review",review_id);
   if(status==="duplicate")return response(409,"possible_duplicate");
   if(status==="unknown_road"||status==="invalid_date"||status==="invalid_update")return response(400,status);
   if(status==="capacity")return response(429,"capacity_reached");

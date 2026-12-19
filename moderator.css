@@ -104,3 +104,9 @@ textarea { resize:vertical; }
 .approve-update,.approve-observation,.update-action .approve-photo { width:100%; min-height:48px; }
 #photo-queue summary { padding:.8rem 0; cursor:pointer; }
 #decision-help:empty { display:none; }
+/* Reserve the viewport while the private preview loads. Keep the start of
+   the report in view without moving the page again as the reader scrolls. */
+.direct-review #queue:has(.update-action img),
+.direct-review #photo-queue:has(.update-action img) { min-height:calc(100svh - 3rem); }
+.direct-review .record:has(.update-action button) .excerpt { display:none; }
+.direct-review .record:not(:has(.update-action)) .excerpt { display:block; }

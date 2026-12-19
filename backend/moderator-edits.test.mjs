@@ -96,6 +96,29 @@ test("requires the correct origin, authenticated actor, and moderator access",as
  }
 });
 
+test("alert lookup authorizes the signed-in moderator and reads just one full ID",async()=>{
+ const query={action:"review_item",id};
+ const record={id,version,status:"pending",has_pending_photo:true};
+ const photo={id:photoId,submission_id:id,parent_status:"pending",kind:"compressed"};
+ const item={record,photo};
+ const forItem=data=>fixture({rpc:{grrr_review_item:data}});
+ const f=forItem({...item,extra:"private"});
+ assert.deepEqual(await f.send(query),{code:200,data:item});
+ assert.deepEqual(f.calls,[{name:"grrr_review_item",args:{p_actor:actor,p_id:id}}]);
+ assert.equal((await fixture({auth:401}).send(query)).code,401);
+ assert.equal((await forItem({error:"forbidden"}).send(query)).code,403);
+ for(const bad of [{id:id.slice(0,8)},{id:id+"?next=publish"},{reviewed:true},{p_actor:next},{photo_id:photoId}]){
+  assert.equal((await f.send({...query,...bad})).code,400);
+ }
+ assert.equal(f.calls.length,1);
+ const closed={record:null,photo:null};
+ assert.deepEqual(await forItem(closed).send(query),{code:200,data:closed});
+ for(const bad of [{record:{...record,id:next},photo},{record:null,photo},{record:{...record,status:"rejected"},photo:null},
+  ...[{submission_id:next},{parent_status:"published"},{kind:"original"}].map(change=>({record,photo:{...photo,...change}}))]){
+  assert.equal((await forItem(bad).send(query)).code,503);
+ }
+});
+
 test("published pagination and legacy queue/decision flows",async()=>{
  const f=fixture();
  const request={action:"records",status:"published",before:id};

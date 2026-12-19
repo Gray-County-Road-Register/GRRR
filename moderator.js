@@ -1,5 +1,6 @@
 import {updateBase,updateDecision,observationDecision,firstPhotoDecision} from "./update-review.mjs?v=2";
 import {createModeratorSession} from "./moderator-session.mjs?v=1";
+import {reviewId,reviewDestination} from "./review-link.mjs?v=1";
 import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
 import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219resize";
@@ -20,6 +21,7 @@ const endpoint="/functions/v1/grrr-moderator",photos="/functions/v1/grrr-photos"
 const urls=new Set();
 const submittedReviews=new WeakSet();
 let token=null,generation=0,busy=false,tab="pending",next=null,current=null;
+let activeReview=null,linkChanged=false;
 let briefing=null,roads=null,loadingRoads=null,attachment=null,preview=null,attachmentName="";
 const fieldIds=["position","description","observed_on","category","activity","condition","severity"];
 const messages={
@@ -99,6 +101,7 @@ async function run(work,target="status"){
   for(const control of locked)control.disabled=false;
   busy=false;
   if(current)updateApproval();
+  if(linkChanged)followLink();
  }
 }
 function resetAttachment(){
@@ -132,7 +135,7 @@ function closeEditor(){
  editorPreviews(null);
  say("decision-help","");
  releasePreview($("current-photo"));$("current-photo").replaceChildren();
- $("county-brief").hidden=false;
+ $("county-brief").hidden=activeReview!==null;
  $("target-search").value="";
  for(const id of ["target-status","existing-details","submitted-details","merge-kind","merge-source","merge-notice","targets","report-id"])$(id).replaceChildren();
  $("report-edit-form").reset();
@@ -148,6 +151,7 @@ function clearPhotos(){
 }
 function clear(forget=true){
  generation++;token=null;next=null;
+ activeReview=null;
  if(forget)loginSession.clear();else loginSession.suspend();
  $("remember").checked=false;$("email").value="";say("session-note","");
  briefing?.reset();briefing=null;$("county-brief").replaceChildren();
@@ -385,8 +389,12 @@ function recordCard(r){
   const note=el("p",hint);note.className="review-note";info.append(note);
  }
  info.append(description);
- card.append(info,button(r.status==="published"?"Edit report":"Review report","edit-record",()=>{openEditor(r);if(current)current.card=card;}));
- if(r.status==="pending"&&(r.update_for||r.has_pending_photo))card.append(approvalPanel(r,r.previewPhoto));
+ const edit=button(r.status==="published"?"Edit report":"Review report","edit-record",()=>{openEditor(r);if(current)current.card=card;});
+ card.append(info,edit);
+ if(r.status==="pending"&&(r.update_for||r.has_pending_photo)){
+  card.append(approvalPanel(r,r.previewPhoto));
+  if(activeReview===r.id){edit.classList.add("secondary");card.append(edit);}
+ }
  if(r.status==="published"){
   const post=button("Facebook post","secondary gcw-button",()=>{
    if(!busy&&token&&tab==="published"&&card.isConnected)facebook.open(card,post,window.GRRR_CONFIG,r.id,roads);
@@ -395,13 +403,81 @@ function recordCard(r){
  }
  return card;
 }
-function showTab(name){
+function replaceLink(id){
+ history.replaceState(history.state,"",location.pathname+location.search+(id?"#review="+id:""));
+}
+function showTab(name,review=null){
+ if(review===null&&activeReview!==null&&reviewId(location.hash)===activeReview)replaceLink(null);
+ activeReview=review;
+ $("console").classList.toggle("direct-review",review!==null);
  tab=name;
  clearPhotos();closeEditor();
  for(const item of ["pending","published","photos"])$(item+"-tab").setAttribute("aria-pressed",String(item===name));
  $("photos").hidden=name!=="photos";
+ $("purge-expired").hidden=review!==null;
+ $("load-more").hidden=true;
  $("queue").replaceChildren();next=null;
 }
+async function loadReview(id){
+ // Remove the previous card before waiting, so a failed link never leaves
+ // an unrelated approval button on screen. No queue scan or automatic write.
+ showTab("pending",id);
+ say("list-heading","Observation from alert");
+ say("status","Opening observation…");
+ if(!id){
+  // Verify access before exposing any console controls for a malformed link.
+  await request(endpoint,{action:"records",status:"pending"});
+  say("status","This link is incomplete. Open Pending to see the queue.");
+  return;
+ }
+ const data=await request(endpoint,{action:"review_item",id});
+ if(reviewId(location.hash)!==id){linkChanged=true;return;}
+ const destination=reviewDestination(id,data);
+ const {record,photo}=data;
+ say("status","");
+ if(destination==="closed"){
+  say("status","This observation is no longer available for review. Open Pending to see the queue.");
+  return;
+ }
+ if(destination==="photos"){
+  showTab("photos",id);
+  renderPhotos([photo],new Map());
+  return;
+ }
+ if(destination==="published"){
+  showTab("published",id);
+  say("list-heading","Already published");
+  say("status","This observation has no pending photo. No approval is needed.");
+ }
+ record.previewPhoto=photo;
+ const card=recordCard(record);
+ $("queue").append(card);
+ if(destination==="editor"){
+  openEditor(record,true);
+  current.card=card;
+ }
+}
+function focusReview(){
+ const target=current?"editor-heading":tab==="photos"?"photo-queue":"list-heading";
+ if(target==="photo-queue")$(target).tabIndex=-1;
+ $(target).focus({preventScroll:true});
+ $(current?"editor":target).scrollIntoView({block:"start"});
+ if($("status").textContent)reveal("status");
+}
+function followLink(){
+ if(busy){linkChanged=true;return;}
+ linkChanged=false;
+ const id=reviewId(location.hash);
+ if(!token){
+  if(id!==null)say("status",id?"Sign in to review this observation.":"This link is incomplete. Sign in to open the queue.");
+  return;
+ }
+ if(id===activeReview)return;
+ if(!canLeave()){replaceLink(activeReview);return;}
+ if(id===null){navigate("pending",true);return;}
+ run(async()=>{await loadReview(id);focusReview();});
+}
+window.addEventListener("hashchange",followLink);
 async function load(name=tab,more=false,message=""){
  if(name==="photos"){
   const data=await request(photos,{action:"queue"});
@@ -434,12 +510,15 @@ async function load(name=tab,more=false,message=""){
  next=data.next;$("load-more").hidden=!next;
  say("status",message);
 }
-function navigate(name){
- if(busy||!canLeave())return;
+function navigate(name,confirmed=false){
+ if(busy||(!confirmed&&!canLeave()))return;
  run(async()=>{await load(name);reveal("status");});
 }
 for(const name of ["pending","published","photos"])$(name+"-tab").addEventListener("click",()=>navigate(name));
-$("refresh").addEventListener("click",()=>navigate(tab));
+$("refresh").addEventListener("click",()=>{
+ if(activeReview===null)return navigate(tab);
+ if(!busy&&canLeave())run(async()=>{await loadReview(activeReview);focusReview();});
+});
 $("load-more").addEventListener("click",()=>run(()=>load(tab,true)));
 async function enterConsole(restore){
  const id=generation,remember=$("remember").checked;
@@ -459,8 +538,13 @@ async function enterConsole(restore){
    token=await loginSession.start(data,remember);
   }
   // Refreshing an Auth session alone never grants access to moderator data.
-  // Load the role-checked queue before making the console visible.
-  await Promise.all([load("pending"),loadRoads()]);
+  // Resolve the exact alert after sign-in, including a remembered session.
+  const review=reviewId(location.hash);
+  if(review===null)await Promise.all([load("pending"),loadRoads()]);
+  else{
+   loadRoads();
+   await loadReview(review);
+  }
   if(!token||id!==generation)return;
   if(roads){
    for(const title of $("queue").querySelectorAll("h3[data-road]")){
@@ -471,6 +555,7 @@ async function enterConsole(restore){
   $("signin").hidden=true;$("console").hidden=false;
   $("email").value="";$("remember").checked=false;
   if(!storageWarning&&loginSession.hasSaved())say("session-note","Remembered on this device. Sign out to forget this login.");
+  if(activeReview!==null)focusReview();
   import("./county-brief.mjs?v=1").then(({mountCountyBrief})=>{
    if(token&&id===generation)briefing=mountCountyBrief($("county-brief"),window.GRRR_CONFIG);
   }).catch(()=>{if(token&&id===generation)say("county-brief","County brief unavailable. Refresh to retry.");});
@@ -663,8 +748,8 @@ $("cancel-merge").addEventListener("click",()=>{
  if(!current||busy||current.row.update_for||wouldLoseEdits()&&!confirm("Restore the pending report details?"))return;
  current.target=null;mergePanel();fillFields(current.row);say("choose-target",pickerLabel(current.row));
 });
-function openEditor(row){
- if(busy||!token)return;
+function openEditor(row,fromAlert=false){
+ if((busy&&!fromAlert)||!token)return;
  if(submittedReviews.has(row)){
   say("status","Refresh to check the latest report before reviewing it again.");reveal("status");return;
  }
@@ -688,6 +773,7 @@ function openEditor(row){
 }
 $("back").addEventListener("click",()=>{
  if(busy||!canLeave())return;
+ if(activeReview!==null)return navigate(tab,true);
  const reloadPhotos=tab==="photos"&&(current?.photoChanged||current?.stale);
  closeEditor();
  if(tab==="photos"){
@@ -901,4 +987,5 @@ $("purge-expired").addEventListener("click",()=>{
  },"photo-status");
 });
 
+followLink();
 resumeSession();
