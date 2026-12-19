@@ -1,0 +1,19 @@
+name: Sight screening checks
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/sight-screening.mjs'
+      - 'safety-preview/sight-screening.test.mjs'
+      - '.github/workflows/sight-screening-check.yml'
+permissions:
+  contents: read
+jobs:
+  screening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test safety-preview/sight-screening.test.mjs
