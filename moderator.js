@@ -1,4 +1,4 @@
-import {updateBase,updateDecision} from "./update-review.mjs?v=1";
+import {updateBase,updateDecision,observationDecision,firstPhotoDecision} from "./update-review.mjs?v=2";
 import {createModeratorSession} from "./moderator-session.mjs?v=1";
 import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
@@ -18,7 +18,7 @@ const hasDraft=r=>r.status==="pending"&&(r.has_draft??Boolean(r.edited_at));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const endpoint="/functions/v1/grrr-moderator",photos="/functions/v1/grrr-photos";
 const urls=new Set();
-const submittedUpdates=new WeakSet();
+const submittedReviews=new WeakSet();
 let token=null,generation=0,busy=false,tab="pending",next=null,current=null;
 let briefing=null,roads=null,loadingRoads=null,attachment=null,preview=null,attachmentName="";
 const fieldIds=["position","description","observed_on","category","activity","condition","severity"];
@@ -72,7 +72,7 @@ async function request(path,body,access){
    throw Error(res.status===401?"Sign in again. Your login is invalid or expired.":"Account is not authorized.");
   }
   if(res.status===409&&current&&["save","attach"].includes(body.action)&&error!=="busy"){
-   current.stale=true;$("update-preview").replaceChildren();
+   current.stale=true;editorPreviews(null);
    say("editor-status","This report changed. Refresh before making more changes.");
   }
   if(error==="busy"&&(body.mode==="merge"||body.action==="approve_update"))throw Error("Resolve the pending photo on the published report before merging.");
@@ -129,7 +129,7 @@ function publicPreview(id){
 }
 function closeEditor(){
  current=null;resetAttachment();
- releasePreview($("update-preview"));$("update-preview").replaceChildren();$("update-preview").hidden=true;
+ editorPreviews(null);
  say("decision-help","");
  releasePreview($("current-photo"));$("current-photo").replaceChildren();
  $("county-brief").hidden=false;
@@ -282,51 +282,74 @@ function summary(row){
  return [roadName(row),row.position,row.observed_on,cap(row.category),row.activity,
    "Condition "+row.condition,"Severity "+row.severity,row.description].filter(Boolean).join(" · ");
 }
-function updatePanel(row,photo,editor=false){
+function approvalPanel(row,photo,editor=false){
  const box=el("section"),feedback=el("p");
- box.className="update-action";box.dataset.updateId=row.id;feedback.setAttribute("role","status");
- const {source,body,error}=updateDecision(row,photo);
+ const firstPhoto=row===photo,linked=!firstPhoto&&Boolean(row.update_for);
+ const combined=!linked&&!firstPhoto;
+ const {source,body,error}=firstPhoto?firstPhotoDecision(photo):
+  linked?updateDecision(row,photo):observationDecision(row,photo);
+ box.className="update-action";feedback.setAttribute("role","status");
  if(error){feedback.textContent=error;box.append(feedback);return box;}
- const target=row.target,keep=source===target;
- box.append(el("strong","Published observation · "+ref(target.id)),el("p",summary(target)));
- if(!keep)box.append(el("strong",hasDraft(row)?"Saved changes to publish":"Update to publish"),el("p",summary(source)));
- if(keep&&row.description&&row.description!=="Additional photo of the reported condition."){
-  box.append(el("p","Private suggestion · "+row.description));
+ box.dataset.updateId=body.id;
+ if(firstPhoto){
+  box.append(el("strong","Observation already published"),el("p","Only the photo needs approval."));
+ }else if(combined){
+  box.append(el("strong",editor?"Publish with the details above":hasDraft(row)?"Saved draft to publish":"Observation to publish"));
+  if(!editor)box.append(el("p",summary(row)));
+ }else{
+  const target=row.target,keep=source===target;
+  box.append(el("strong","Published observation · "+ref(target.id)),el("p",summary(target)));
+  if(!keep)box.append(el("strong",hasDraft(row)?"Saved changes to publish":"Update to publish"),el("p",summary(source)));
+  if(keep&&row.description&&row.description!=="Additional photo of the reported condition."){
+   box.append(el("p","Private suggestion · "+row.description));
+  }
+  if(photo&&target.has_approved_photo)box.append(publicPreview(target.id));
+  const effect=keep?"Keep the published details.":"Replace the published details with the update shown above.";
+  box.append(el("p",effect+(photo?(target.has_approved_photo?" Replace the public photo.":" Publish this photo on that report."):"")));
  }
- if(photo&&target.has_approved_photo)box.append(publicPreview(target.id));
- const effect=keep?"Keep the published details.":"Replace the published details with the update shown above.";
- box.append(el("p",effect+(photo?(target.has_approved_photo?" Replace the public photo.":" Publish this photo on that report."):"")));
- const approve=button("Approve update","approve-update",async()=>{
-  if(busy||!token||!box.isConnected||approve.hidden||submittedUpdates.has(row))return;
-  if(editor&&(!current||current.row!==row||current.stale||changed()||attachment||$("reason").value.trim()))return;
-  if(!editor&&!canLeave())return;
+ const caption=combined?"Approve observation & photo":firstPhoto?"Approve photo":"Approve update";
+ const css=combined?"approve-observation":firstPhoto?"approve-photo":"approve-update";
+ const approve=button(caption,css,async()=>{
+  if(busy||!token||!box.isConnected||approve.hidden||submittedReviews.has(row))return;
+  if(editor){
+   if(!current||current.row!==row||current.stale||attachment||row.version!==body.version)return;
+   if(combined){
+    if(current.target||!$("report-edit-form").reportValidity())return;
+    const edits=fields();
+    if(!edits.position||(edits.activity==="other"&&!edits.description)){
+     feedback.textContent="Enter a position and a description for this activity.";return;
+    }
+    body.fields=edits;
+   }else if(changed()||$("reason").value.trim())return;
+  }else if(!canLeave())return;
   // Disable the action for this snapshot even if its response is lost.
-  submittedUpdates.add(row);
+  submittedReviews.add(row);
   if(current?.row===row)current.stale=true;
   for(const panel of document.querySelectorAll(".update-action")){
-   if(panel.dataset.updateId!==row.id)continue;
-   const action=panel.querySelector(".approve-update");
+   if(panel.dataset.updateId!==body.id)continue;
+   const action=panel.querySelector(".approve-update,.approve-observation,.approve-photo");
    if(action)action.hidden=true;
-   panel.querySelector("[role=status]").textContent="Refresh to check this update before trying again.";
+   panel.querySelector("[role=status]").textContent="Refresh to check this decision before trying again.";
   }
-  feedback.textContent="Approving update…";
+  feedback.textContent="Saving approval…";
   const queueTab=tab;
   await run(async()=>{
    const result=await request(endpoint,body);
    if(result.status!=="approved")throw Error("Approval unconfirmed. Refresh before retrying.");
    briefing?.invalidate?.();
-   const message=photo?"Update approved. Photo published on the original report.":"Update approved on the original report.";
+   const message=combined?"Observation and photo published together.":firstPhoto?"Photo approved and published.":
+    photo?"Update approved. Photo published on the original report.":"Update approved on the original report.";
    closeEditor();clearPhotos();$("queue").replaceChildren();$("load-more").hidden=true;
    say("status",message);reveal("status");
    try{await load(queueTab,false,message);}
    catch(e){if(token)say("status",message+" Refresh to reload the queue.");else throw e;}
   });
-  if(box.isConnected)feedback.textContent="Refresh to check the current update before trying again.";
+  if(box.isConnected)feedback.textContent="Refresh to check the current status before trying again.";
  });
  if(photo){
   approve.hidden=true;
   const img=el("img");
-  img.hidden=true;img.alt="Photo submitted for this update";
+  img.hidden=true;img.alt="Photo submitted for review";
   box.append(img);
   feedback.textContent="Loading the photo for review…";
   request(photos,{action:"view",id:photo.id}).then(async blob=>{
@@ -336,7 +359,7 @@ function updatePanel(row,photo,editor=false){
    try{await img.decode();}
    catch(e){URL.revokeObjectURL(url);urls.delete(url);throw e;}
    if(!box.isConnected)return;
-   if(submittedUpdates.has(row))return;
+   if(submittedReviews.has(row))return;
    img.hidden=false;feedback.textContent="Check the location and look for faces, plates and identifying details.";
    approve.hidden=false;
   }).catch(()=>{if(box.isConnected)feedback.textContent="Couldn’t show the photo. Refresh to try again.";});
@@ -363,7 +386,7 @@ function recordCard(r){
  }
  info.append(description);
  card.append(info,button(r.status==="published"?"Edit report":"Review report","edit-record",()=>{openEditor(r);if(current)current.card=card;}));
- if(r.status==="pending"&&r.update_for)card.append(updatePanel(r,r.previewPhoto));
+ if(r.status==="pending"&&(r.update_for||r.has_pending_photo))card.append(approvalPanel(r,r.previewPhoto));
  if(r.status==="published"){
   const post=button("Facebook post","secondary gcw-button",()=>{
    if(!busy&&token&&tab==="published"&&card.isConnected)facebook.open(card,post,window.GRRR_CONFIG,r.id,roads);
@@ -388,7 +411,7 @@ async function load(name=tab,more=false,message=""){
  }
  const data=await request(endpoint,{action:"records",status:name,...(more?{before:next}:{})});
  if(!Array.isArray(data.records))throw Error("Could not load observations.");
- if(name==="pending"&&data.records.some(r=>r.update_for&&r.has_pending_photo)){
+ if(name==="pending"&&data.records.some(r=>r.has_pending_photo)){
   try{
    const queue=await request(photos,{action:"queue"});
    for(const row of data.records)row.previewPhoto=queue.records.find(p=>p.submission_id===row.id&&p.kind==="compressed");
@@ -404,7 +427,7 @@ async function load(name=tab,more=false,message=""){
  if(!q.children.length){
   q.append(el("p","No "+name+" observations."));
   if(name==="pending"){
-   q.append(el("p","Photos still need separate approval, even when the report is already public."),
+   q.append(el("p","Check Photos for images on reports that are already public."),
     button("Check photo queue","check-photos",()=>navigate("photos")));
   }
  }
@@ -475,16 +498,29 @@ function options(id,values,selected){
  select.replaceChildren(...values.map(v=>new Option(cap(v),v)));
  select.value=selected;
 }
+function editorPreviews(row){
+ for(const id of ["observation-preview","update-preview"]){
+  const slot=$(id);
+  releasePreview(slot);slot.replaceChildren();slot.hidden=true;
+ }
+ if(!row||row.status!=="pending"||(!row.update_for&&!row.has_pending_photo))return;
+ const slot=$(row.update_for?"update-preview":"observation-preview");
+ slot.append(approvalPanel(row,row.previewPhoto,true));
+}
 function updateApproval(){
  const ready=!current.stale&&$("reviewed").checked&&!attachment&&Boolean($("position").value.trim());
  const edited=changed()||Boolean(attachment)||Boolean($("reason").value.trim());
  $("update-preview").hidden=!current.row.update_for||edited;
+ const combined=current.row.status==="pending"&&!current.row.update_for&&current.row.has_pending_photo&&!current.target;
+ $("observation-preview").hidden=!combined||Boolean(attachment);
+ say("publish",combined?"Publish text only":"Publish reviewed record");
  const needed=[];
  if(current.stale)needed.push("Refresh to load the latest version.");
  else if(attachment)needed.push("Finish the upload or clear the selected photo.");
  else{
   if(current.target&&!$("reason").value.trim())needed.push("Enter a private reason for a manual merge.");
-  if(!$("reviewed").checked)needed.push("Check the review box for manual changes.");
+  if(combined)needed.push("Use the button above to approve both. The checkbox is only for publishing without the photo.");
+  else if(!$("reviewed").checked)needed.push("Check the review box for manual changes.");
   if(!$("position").value.trim())needed.push("Enter a position.");
  }
  say("decision-help",needed.join(" "));
@@ -519,7 +555,7 @@ function photoState(){
  say("photo-label",published?(r.has_approved_photo?"Replace photo":"Add photo"):(r.has_pending_photo?"Replace pending photo":"Add photo"));
  say("photo-help",published?
   "Check the preview for faces, plates and identifying details. Approving publishes only this photo on the saved report. Text changes are separate.":
-  "Review the photo in Photos after publishing or merging the report.");
+  "After uploading, review the saved photo and the report together.");
  $("upload-photo").classList.toggle("secondary",published);
  say("photo-state",[
   r.has_approved_photo?"The public photo stays visible until a replacement is approved.":"",
@@ -629,8 +665,8 @@ $("cancel-merge").addEventListener("click",()=>{
 });
 function openEditor(row){
  if(busy||!token)return;
- if(submittedUpdates.has(row)){
-  say("status","Refresh to check the latest update before reviewing it again.");reveal("status");return;
+ if(submittedReviews.has(row)){
+  say("status","Refresh to check the latest report before reviewing it again.");reveal("status");return;
  }
  if(tab==="photos")$("photos").hidden=true;
  facebook.reset();
@@ -646,14 +682,21 @@ function openEditor(row){
  $("target-picker").hidden=true;$("choose-target").setAttribute("aria-expanded","false");
  say("choose-target",pickerLabel(row));
  $("observed_on").max=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- if(row.update_for)$("update-preview").replaceChildren(updatePanel(row,row.previewPhoto,true));
+ editorPreviews(row);
  mergePanel();fillFields(base);photoState();
  $("editor-heading").focus();
 }
 $("back").addEventListener("click",()=>{
  if(busy||!canLeave())return;
+ const reloadPhotos=tab==="photos"&&(current?.photoChanged||current?.stale);
  closeEditor();
- if(tab==="photos"){$("photos").hidden=false;$("photos-tab").focus();}
+ if(tab==="photos"){
+  $("photos").hidden=false;$("photos-tab").focus();
+  if(reloadPhotos){
+   clearPhotos();
+   run(()=>load("photos"));
+  }
+ }
  else $("list-heading").focus();
 });
 async function save(mode){
@@ -749,10 +792,26 @@ function uploadAttachment(approveNow){
   row.version=result.version;
   row.has_pending_photo=approveNow?result.has_pending_photo:true;
   if(approveNow){row.has_approved_photo=true;briefing?.invalidate?.();}
-  const updated=recordCard(row);current.card?.replaceWith(updated);current.card=updated;
+  if(row.status==="pending"){
+   row.previewPhoto=null;
+   try{
+    const queue=await request(photos,{action:"queue"});
+    if(current?.row!==row)return;
+    row.previewPhoto=queue.records.find(p=>p.submission_id===row.id&&p.kind==="compressed");
+   }catch(e){if(!token)throw e;}
+   editorPreviews(row);
+  }
+  if(tab==="photos"){
+   // The list's action belongs to the old image. Rebuild it on return.
+   current.photoChanged=true;
+   releasePreview($("photo-queue"));$("photo-queue").replaceChildren();
+  }else if(current.card){
+   releasePreview(current.card);
+   const updated=recordCard(row);current.card.replaceWith(updated);current.card=updated;
+  }
   resetAttachment();photoState();mergePanel();
   let message=approveNow?"Uploaded and published "+label+".":"Uploaded "+label+" for review.";
-  if(!approveNow)message+=" "+(row.status==="published"?"Check the Photos tab.":current.target?"Merge before approving the photo.":"Publish the report before approving the photo.");
+  if(!approveNow)message+=" "+(row.status==="published"?"Check the Photos tab.":row.previewPhoto?"Review the new preview to approve both together.":"Refresh Photos to review the saved image.");
   if(changed())message+=" Your text edits are still unsaved.";
   say("upload-status",message);reveal("upload-status");
  },"upload-status");
@@ -764,7 +823,8 @@ function renderPhotos(records,pending){
  for(const r of records){
   const card=el("article"),img=el("img"),reason=el("textarea"),label=el("label","Internal review reason");
   const parent=pending.get(r.submission_id);
-  const linked=parent?.update_for&&r.kind==="compressed";
+  const together=Boolean(parent)&&r.kind==="compressed"&&r.parent_status==="pending";
+  const first=r.kind==="compressed"&&r.parent_status==="published"&&r.has_approved_photo===false;
   let seen=false,url=null;
   img.hidden=true;img.alt="Private evidence preview";
   reason.rows=2;reason.maxLength=300;label.append(reason);
@@ -805,9 +865,11 @@ function renderPhotos(records,pending){
   if(r.has_approved_photo&&r.parent_status==="published"&&r.kind==="compressed"){
    card.append(el("p","Approving the replacement will keep the previous image in private history."),el("strong","Current public photo"),publicPreview(r.submission_id),el("strong","Pending replacement"));
   }
-  if(linked){
+  if(first){
+   card.append(approvalPanel(r,r));
+  }else if(together){
    parent.previewPhoto=r;
-   card.append(updatePanel(parent,r));
+   card.append(approvalPanel(parent,r));
    const review=button("Review report","secondary edit-record",()=>{
     if(busy||!canLeave())return;
     openEditor(parent);
@@ -816,16 +878,16 @@ function renderPhotos(records,pending){
   }else{
    card.append(view,img);
    if(r.parent_status!=="published"){
-    card.append(el("p",parent?"Publish the report first, then review this photo.":"Refresh to check the pending report."));
+    card.append(el("p",parent?"Originals stay private. Publish the report before reviewing an original.":"Refresh to check the pending report."));
     if(parent)card.append(button("Review report","edit-record",()=>{
      if(busy||!canLeave())return;
      openEditor(parent);
     }));
    }
   }
-  if(r.parent_status!=="published")approve.remove();
-  label.firstChild.textContent=linked?"Private reason for rejecting the photo":"Internal review reason (required)";
-  if(linked){
+  if(r.parent_status!=="published"||first)approve.remove();
+  label.firstChild.textContent=together||first?"Private reason for rejecting the photo":"Internal review reason (required)";
+  if(together||first){
    const reject=el("details");reject.append(el("summary","Reject photo instead"),label,actions);card.append(reject);
   }else card.append(label,preserveLabel,actions);
   list.append(card);

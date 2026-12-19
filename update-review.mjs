@@ -25,3 +25,32 @@ export function updateDecision(row,photo){
   fields:Object.fromEntries(fields.map(key=>[key,source[key]]))
  }};
 }
+
+// New observations have no published target. Bind the click to the exact
+// revision and compressed image shown together, never to a private original.
+export function observationDecision(row,photo){
+ if(row.status!=="pending"||row.update_for||row.update_kind||row.target||!row.id||!row.version){
+  return {error:"Refresh to check this observation."};
+ }
+ if(!row.has_pending_photo||!photo?.id||photo.submission_id!==row.id||
+    photo.kind!=="compressed"||photo.parent_status!=="pending"){
+  return {error:"The photo is missing or changed. Refresh Photos to review it."};
+ }
+ if(!fields.every(key=>typeof row[key]==="string"))return {error:"Open the report to check its details."};
+ return {source:row,body:{
+  action:"approve_observation",id:row.id,version:row.version,status:"pending",
+  photo_id:photo.id,reviewed:true,fields:Object.fromEntries(fields.map(key=>[key,row[key]]))
+ }};
+}
+
+// If automatic review already published the text, a first image needs only
+// a photo decision. The server rechecks the public details and refuses swaps.
+export function firstPhotoDecision(photo){
+ const {id,submission_id,segment_id,observed_on,description}=photo;
+ if(!id||!submission_id||photo.kind!=="compressed"||photo.parent_status!=="published"||
+    photo.has_approved_photo!==false||![segment_id,observed_on,description].every(v=>typeof v==="string")){
+  return {error:"Refresh Photos to review this report."};
+ }
+ return {body:{action:"approve_first_photo",id:submission_id,photo_id:id,reviewed:true,
+  fields:{segment_id,observed_on,description}}};
+}
