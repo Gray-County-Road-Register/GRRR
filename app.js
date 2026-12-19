@@ -4,6 +4,7 @@ import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
 import {photoLocations} from "./photo-map.mjs?v=20261205f";
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
+import {photoContext,photoRoads} from "./photo-context.mjs";
 import {compressPhoto} from "./photo-evidence.mjs";
 import {duplicateReportEmail} from "./duplicate-report.mjs?v=20261205w";
 import {countyEmail} from "./county-contact.mjs?v=20261205n";
@@ -75,7 +76,7 @@ function startObservationFollowUp(r,road,present,kind="observation"){
  $("position").value=String(r.position||"").slice(0,180);
  document.querySelector('input[name="observation"][value="other"]').checked=true;
  const d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
- $("date").max=day;$("date").value=day;
+ $("date").max=day;$("date").value=day;manualDate=true;
  $("description").value="Follow-up to published observation "+r.id+": "+(kind==="photo"?(present?"The photographed condition is still present.":"The photographed condition is no longer present."):(present?"The reported condition is still present.":"The reported issue has been resolved."));
  $("submission-status").textContent="Confirm the road and check the position and date. Only submit if you personally observed the current condition.";
  syncNote();state.map?.closePopup();location.hash="contribute";$("report-location-card").scrollIntoView({block:"center"});
@@ -228,11 +229,12 @@ function refreshLabels(){
 function nearestRoad(lat,lon){let road=null,distance=Infinity;for(const r of state.roads){const d=distanceToRoad(r,lat,lon);if(d<distance){road=r;distance=d;}}return {road,distance};}
 // A map/list selection is only a suggestion. Confirm a frozen copy as part of review.
 function renderReportLocation(){
+ clearPhotoChoices();
  const candidate=state.reportCandidate,road=state.reportRoad||candidate?.road;
  const point=state.reportPoint||candidate?.point;
  $("report-location-card").dataset.state=state.reportRoad?"confirmed":candidate?"suggested":"empty";
  $("report-road-status").textContent=road?displayRoad(road):"Where was it?";
- $("report-location").textContent=point?point.source+(Number.isFinite(point.accuracy)?" · ±"+Math.round(point.accuracy)+" m":"")+(candidate?" · Check the road before review.":""):"";
+ $("report-location").textContent=point?point.source+(Number.isFinite(point.accuracy)?" · ±"+Math.round(point.accuracy)+" m":"")+(candidate?" · Check the road.":""):"";
  $("report-location-methods").hidden=Boolean(road);
  $("report-change-location").hidden=!road;
  $("report-position-field").hidden=!road||Boolean(point);
@@ -246,7 +248,7 @@ function renderReportLocation(){
 function toggleRoadSearch(open){
  $("report-search-panel").hidden=!open;
  $("report-search-toggle").setAttribute("aria-expanded",String(open));
- if(open){state.locationRequest++;$("report-location").textContent="";$("report-search").focus();}
+ if(open){state.locationRequest++;clearPhotoChoices();$("report-location").textContent="";$("report-search").focus();}
  else{$("report-search").value="";$("report-more").hidden=true;$("report-matches").replaceChildren();$("report-search-status").textContent="";}
 }
 function resetReportLocation(){
@@ -272,7 +274,7 @@ function openReportMap(){
  resetReportLocation();state.pickingReport=true;state.manualPin=false;setView(false);state.map.closePopup();
  renderReportLocation();location.hash="explore";$("report-map-guide").scrollIntoView({block:"start"});
 }
-$("report-map-confirm").addEventListener("click",()=>{confirmReportRoad();showReport();});
+$("report-map-confirm").addEventListener("click",()=>{confirmReportRoad();resetReview();showReport();});
 $("report-map-cancel").addEventListener("click",()=>{
  state.pickingReport=false;state.manualPin=false;resetReportLocation();showReport();
 });
@@ -283,7 +285,7 @@ for(const link of document.querySelectorAll('a[href="#contribute"]')){
  link.addEventListener("click",event=>{
   if(submitting)return;
   if(!$("report-another").hidden)startAnother();
-  if(state.pickingReport){state.pickingReport=false;state.manualPin=false;renderReportLocation();}
+  if(state.pickingReport){state.pickingReport=false;state.manualPin=false;renderReportLocation();resetReview();}
   if(!link.matches(".map-report-action,#report-road")||!state.selected)return;
   const current=state.reportRoad||state.reportCandidate?.road;
   const pin=state.reportPoint||state.reportCandidate?.point;
@@ -545,16 +547,18 @@ async function loadRoads(){
  const refs=plss?.roadSha===manifest.sha256&&plss?.labels?plss.labels:{};state.roadLabels=buildRoadLabels(roads,refs);const collator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});state.roads=roads.sort((a,b)=>collator.compare(displayRoad(a),displayRoad(b))||ref(a).localeCompare(ref(b)));state.roadReady=true;updateRegistryStats();$("road-sort-near").disabled=false;
  state.layer=L.geoJSON(state.roads,{style:{color:roadColor(),weight:2.5},onEachFeature:(r,l)=>{l.bindTooltip(node("span",displayRoad(r)));}}).addTo(state.map);
  installRoadCursor(state.map);
- if(!state.location)state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});renderRecentObservation();listRoads();refreshLabels();history();renderList();refreshPhotoMap();if(queuedPhotoGPS&&queuedPhotoGPS.revision===evidenceRevision&&queuedPhotoGPS.request===state.locationRequest){const q=queuedPhotoGPS;queuedPhotoGPS=null;applyEvidenceGPS(q.gps,q.revision,q.request);}
+ if(!state.location)state.map.fitBounds(state.layer.getBounds(),{padding:[15,15]});renderRecentObservation();listRoads();refreshLabels();history();renderList();refreshPhotoMap();
  $("map-status").textContent=roads.length.toLocaleString()+" provisional road features loaded from the validated public-release snapshot. Maintenance jurisdiction not verified.";
  }catch(e){state.roadReady=false;state.roadError=true;updateRegistryStats();renderRecentObservation();$("map-status").textContent="Road geometry unavailable or incomplete. No condition inference is possible. Try refreshing later.";listRoads();console.warn("Road source:",e);}
  showRoadMatches();if(state.roadReady)installHighwayHistory(state.map);
 }
 $("search").addEventListener("input",listRoads);
 $("roads").addEventListener("change",()=>{const r=state.roads.find(r=>String(r.properties.OBJECTID)===$("roads").value);if(r){selectRoad(r,true);if(state.pickingReport)proposeReportRoad(r);}});
+function localDay(d){
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
 function defaultObservationDate(){
- const today=new Date();
- $("date").max=$("date").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+ $("date").max=$("date").value=localDay(new Date());
 }
 defaultObservationDate();
 const cfg=window.GRRR_CONFIG;
@@ -581,31 +585,73 @@ $("note-toggle").addEventListener("click",()=>{
 });
 for(const radio of document.querySelectorAll('input[name="observation"]'))radio.addEventListener("change",syncNote);
 
+// Photo reports keep the preview in the editor. The standard review path
+// stays available and keeps its separate checkbox and county email options.
+let inlinePhoto=false,photoTimer;
+function showConsentMode(inline){
+ inlinePhoto=inline;
+ $("photo-consent").hidden=!inline;
+ $("standard-consent").hidden=inline;
+ $("submit-photo").hidden=!inline;
+ $("submit-observation").hidden=inline;
+ $("report-confirm-road").classList.toggle("full-review",inline);
+ $("report-confirm-road").textContent=inline?"Full review & email options":state.reportCandidate?"Confirm "+label(state.reportCandidate.road)+" & review":"Review observation";
+}
 function updateSubmit(){
- const disabled=!intakeReady||!reviewed||!challenge||!$("attested").checked||submitting||evidenceBusy;
+ const blocked=!intakeReady||!reviewed||!challenge||submitting||evidenceBusy;
+ const disabled=blocked||inlinePhoto||!$("attested").checked;
  $("submit-observation").disabled=disabled;$("submit-and-county").disabled=disabled;
+ $("submit-photo").disabled=blocked||!inlinePhoto||!evidenceBlob||cfg.photoEnabled!==true;
+ $("report-editor").disabled=submitting;
  $("report-edit").disabled=submitting;
  $("report-confirm-road").disabled=submitting||evidenceBusy;
+ $("report-confirm-road").hidden=$("report-editor").hidden;
  $("attested").disabled=submitting;
 }
 function clearChallenge(){
  challenge="";
  if(widget!==null&&window.turnstile)window.turnstile.remove(widget);
- widget=null;$("verification-status").textContent="";$("verification-retry").hidden=true;
+ widget=null;$("turnstile-widget").style.minHeight="";$("verification-status").textContent="";$("verification-retry").hidden=true;
 }
-function resetReview(){
- revision++;reviewed=null;clearChallenge();
+function resetReview(event){
+ revision++;reviewed=null;clearChallenge();clearTimeout(photoTimer);
  $("county-draft-actions").hidden=true;$("county-options").open=false;$("county-draft-email").removeAttribute("href");
  $("attested").checked=false;$("submission-confirm").hidden=true;$("report-preview").hidden=true;
  $("report-preview").replaceChildren();$("report-review").hidden=true;$("report-editor").hidden=false;$("report-another").hidden=true;
  $("report-title").textContent="Report an observation";$("submission-status").textContent="";
- updateSubmit();
+ $("photo-summary").textContent="";showConsentMode(false);updateSubmit();
+ if(evidenceBlob&&!evidenceBusy&&intakeReady&&cfg.photoEnabled===true){
+  // Invalidate edits immediately. Avoid restarting verification on every keystroke.
+  photoTimer=setTimeout(()=>preparePhotoReview(event?.target?.name==="observation"),["description","position"].includes(event?.target?.id)?400:0);
+ }
+}
+function preparePhotoReview(revealSubmit){
+ if(!evidenceBlob||evidenceBusy||submitting||reviewed||state.pickingReport||$("report-editor").hidden)return;
+ if(!$("report-editor").querySelector('input[name="observation"]:checked')||!$("date").validity.valid)return;
+ const draft=readDraft(state.reportCandidate);
+ let checked;
+ try{checked=buildPayload({...draft,attested:true,challenge:"preview-only"});}catch{return;}
+ const road=state.reportRoad||state.reportCandidate.road;
+ const category=document.querySelector('input[name="observation"]:checked').dataset.label;
+ const preview=$("photo-summary");
+ preview.replaceChildren(node("strong",category+" · "+draft.date),node("span",displayRoad(road)),node("span",checked.position));
+ if(draft.description)preview.append(node("span",draft.description));
+ reviewed=draft;showConsentMode(true);
+ $("submission-confirm").hidden=false;
+ prepareChallenge();
+ if(revealSubmit){
+  const button=$("submit-photo");
+  if(button.getBoundingClientRect().bottom>window.innerHeight)button.scrollIntoView({block:"end"});
+ }
 }
 async function prepareChallenge(){
  if(!intakeReady||!reviewed||submitting)return;
  clearChallenge();updateSubmit();const current=++revision;
  const active=()=>current===revision&&Boolean(reviewed);
  const status=$("verification-status");
+ const compact=$("turnstile-widget").clientWidth<300;
+ // Reserve the challenge area before bringing the photo button into view.
+ if(inlinePhoto)$("turnstile-widget").style.minHeight=compact?"140px":"65px";
  status.textContent="Checking your browser…";
  function retry(message){
   if(!active())return;
@@ -615,7 +661,7 @@ async function prepareChallenge(){
   await loadTurnstile();if(!active())return;
   widget=window.turnstile.render("#turnstile-widget",{
    sitekey:cfg.turnstileSiteKey,action:"grrr_observation",
-   size:$("turnstile-widget").clientWidth<300?"compact":"normal",
+   size:compact?"compact":"normal",
    callback:t=>{if(!active())return;challenge=t;status.textContent="";$("verification-retry").hidden=true;updateSubmit();},
    "expired-callback":()=>retry("Verification expired."),
    "error-callback":()=>retry("Verification unavailable. Check your connection.")
@@ -624,10 +670,11 @@ async function prepareChallenge(){
 }
 $("verification-retry").addEventListener("click",prepareChallenge);
 $("report-edit").addEventListener("click",()=>{if(!submitting){resetReview();showReport();}});
-function readDraft(){
+function readDraft(candidate=null){
  const choice=document.querySelector('input[name="observation"]:checked');
- const point=state.reportPoint;const position=point?point.lat.toFixed(6)+", "+point.lon.toFixed(6)+" ("+point.source+")":$("position").value.trim();
- return {choice:choice?.value,segmentId:state.reportRoad?seg(state.reportRoad):"",date:$("date").value,position,description:$("description").value.trim()};
+ const point=state.reportPoint||candidate?.point;
+ const position=point?point.lat.toFixed(6)+", "+point.lon.toFixed(6)+" ("+point.source+")":$("position").value.trim();
+ return {choice:choice?.value,segmentId:state.reportRoad?seg(state.reportRoad):candidate?seg(candidate.road):"",date:$("date").value,position,description:$("description").value.trim()};
 }
 $("report").addEventListener("submit",event=>{
  event.preventDefault();
@@ -663,16 +710,21 @@ function startAnother(){
 }
 $("report-another").addEventListener("click",startAnother);
 function showReceipt(){
- $("report").reset();defaultObservationDate();
+ $("report").reset();manualDate=false;defaultObservationDate();
  state.reportCandidate=null;state.reportRoad=null;state.reportPoint=null;
  clearLocation();
  renderReportLocation();setNoteOpen(false);syncNote();
  $("report-title").textContent="Observation received";
- $("report-editor").hidden=true;$("report-another").hidden=false;$("combined-action").hidden=true;
+ $("report-editor").hidden=true;$("report-confirm-road").hidden=true;$("report-another").hidden=false;$("combined-action").hidden=true;
  showReport();
 }
-async function submitReviewed(sendToCounty=false){
- if(!intakeReady||submitting||evidenceBusy||!reviewed||!challenge||!$("attested").checked)return;
+async function submitReviewed(sendToCounty=false,photoConsent=false){
+ if(!intakeReady||submitting||evidenceBusy||!reviewed||!challenge)return;
+ if(photoConsent){
+  if(!inlinePhoto||sendToCounty||!evidenceBlob||cfg.photoEnabled!==true||$("submit-photo").disabled)return;
+  // Only the explicit photo confirmation button accepts the visible summary.
+  if(state.reportCandidate)confirmReportRoad();
+ }else if(inlinePhoto||!$("attested").checked)return;
  if(JSON.stringify(readDraft())!==JSON.stringify(reviewed)){resetReview();$("submission-status").textContent="Observation changed. Review it again.";return;}
  let p;try{p=buildPayload({...reviewed,attested:true,challenge});}catch(e){$("submission-status").textContent=e.message;return;}
  const submittedRevision=revision,submittedBlob=evidenceBlob;
@@ -705,21 +757,128 @@ async function submitReviewed(sendToCounty=false){
  }
 }
 $("submit-observation").addEventListener("click",()=>submitReviewed(false));
+$("submit-photo").addEventListener("click",()=>submitReviewed(false,true));
 $("submit-and-county").addEventListener("click",()=>submitReviewed(true));
-let evidenceUrl=null,evidenceBlob=null,evidenceRevision=0,evidenceBusy=false,queuedPhotoGPS=null;
-function removeEvidence(){const rev=evidenceRevision,owned=state.reportPoint?.photoRev===rev||state.reportCandidate?.point?.photoRev===rev;const oldRequest=queuedPhotoGPS?.request;evidenceRevision++;evidenceBusy=false;queuedPhotoGPS=null;if(oldRequest===state.locationRequest)state.locationRequest++;if(owned){resetReportLocation();clearLocation();}if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);evidenceUrl=null;evidenceBlob=null;resetReview();$("evidence-preview").removeAttribute("src");$("evidence-preview").hidden=true;$("remove-evidence").hidden=true;$("evidence-photo").value="";$("evidence-status").textContent="";$("photo-action").textContent="Add photo";$("photo-hint").hidden=false;}
-function applyEvidenceGPS(gps,rev,request){if(rev!==evidenceRevision||request!==state.locationRequest)return;if(!state.roadReady){queuedPhotoGPS={gps,revision:rev,request};return;}showLocation(gps.latitude,gps.longitude,null,"Photo GPS",true,null,rev);}
+let evidenceUrl=null,evidenceBlob=null,evidenceRevision=0,evidenceBusy=false;
+let cameraStarted=null,manualDate=false,photoDate=false,photoRequest=null;
+const picker=$("evidence-photo"),galleryTypes=picker.accept;
+$("date").addEventListener("input",()=>{
+ manualDate=true;photoDate=false;$("date-source").textContent="";
+});
+function openPicker(camera){
+ if(submitting)return;
+ picker.value="";
+ cameraStarted=camera?Date.now():null;
+ picker.accept=camera?"image/*":galleryTypes;
+ if(camera)picker.setAttribute("capture","environment");
+ else picker.removeAttribute("capture");
+ picker.click();
+}
+$("take-photo").addEventListener("click",()=>openPicker(true));
+$("choose-photo").addEventListener("click",()=>openPicker(false));
+picker.addEventListener("cancel",()=>{cameraStarted=null;});
+function clearPhotoChoices(){
+ $("photo-roads").replaceChildren();$("photo-roads").hidden=true;
+}
+function removeEvidence(){
+ const rev=evidenceRevision++;
+ const owned=state.reportPoint?.photoRev===rev||state.reportCandidate?.point?.photoRev===rev;
+ evidenceBusy=false;clearPhotoChoices();
+ if(owned)resetReportLocation();
+ else if(photoRequest===state.locationRequest&&!state.reportRoad&&!state.reportCandidate)$("report-location").textContent="";
+ photoRequest=null;
+ if(photoDate)defaultObservationDate();
+ photoDate=false;$("date-source").textContent="";
+ if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);
+ evidenceUrl=null;evidenceBlob=null;resetReview();
+ $("evidence-preview").removeAttribute("src");$("evidence-preview").hidden=true;
+ $("remove-evidence").hidden=true;picker.value="";
+ $("evidence-status").textContent="";$("photo-hint").hidden=false;
+}
 $("remove-evidence").addEventListener("click",removeEvidence);
-$("evidence-photo").addEventListener("change",async()=>{const file=$("evidence-photo").files?.[0];removeEvidence();if(!file)return;const rev=evidenceRevision,request=state.locationRequest;
+async function readPhotoTags(file){
+ if(file.type!=="image/jpeg")return {};
+ try{
+  const bytes=await file.slice(0,2*1024*1024).arrayBuffer();
+  return {gps:window.GRRRPhotoGPS.readGPS(bytes),captureDate:window.GRRRPhotoGPS.readDate?.(bytes)};
+ }catch{return {};}
+}
+function freshPosition(){
+ return new Promise((resolve,reject)=>{
+  if(!navigator.geolocation){reject(new Error("GPS unavailable"));return;}
+  navigator.geolocation.getCurrentPosition(p=>resolve(p.coords),reject,{enableHighAccuracy:true,maximumAge:0,timeout:12000});
+ });
+}
+async function findPhotoRoad(gps,fresh,rev,request){
+ // Cancel on replacement, deletion, manual choice or a newer location request.
+ const current=()=>rev===evidenceRevision&&request===state.locationRequest&&!state.reportRoad&&!state.reportCandidate&&!state.pickingReport;
+ if(!current())return;
+ photoRequest=request;
+ const status=$("report-location"),source=gps?"Photo GPS":"Current location";
+ if(!gps){
+  if(!fresh){status.textContent="No photo location. Choose where you took it.";return;}
+  status.textContent="Finding your location…";
+  try{gps=await freshPosition();}
+  catch{if(current())status.textContent="Couldn’t get GPS. Search for the road or use the map.";return;}
+  if(!current())return;
+ }
+ if(!state.roadReady){status.textContent="Finding the road…";await roadsLoaded;}
+ if(!current())return;
+ if(!state.roadReady){status.textContent="Roads unavailable. Reload to retry.";return;}
+ const {latitude:lat,longitude:lon,accuracy}=gps;
+ const point={lat,lon,accuracy,source,photoRev:rev};
+ const {options,automatic}=photoRoads(sortRoadsByDistance(state.roads,lat,lon),accuracy);
+ if(!options.length){
+  status.textContent=accuracy>200?"GPS is too imprecise. Select the road.":"No nearby road found. Search or use the map.";
+  return;
+ }
+ // Match locally without recentering the imagery layer on the photo.
+ if(automatic){proposeReportRoad(options[0].road,point);return;}
+ status.textContent=options.length>1?"Which section did you photograph?":"Check this nearby road or select another.";
+ const list=$("photo-roads");list.hidden=false;
+ for(const {road,distance} of options){
+  const button=node("button",displayRoad(road)+" · "+Math.round(distance)+" m away");
+  button.type="button";button.className="secondary-action";
+  button.addEventListener("click",()=>{
+   if(!current())return;
+   proposeReportRoad(road,point);confirmReportRoad();
+  });
+  list.append(button);
+ }
+}
+picker.addEventListener("change",async()=>{
+ const file=picker.files?.[0],started=cameraStarted,selectedAt=Date.now();
+ cameraStarted=null;
+ if(!file||submitting)return;
+ removeEvidence();
+ const rev=evidenceRevision;
  const suggest=!state.reportRoad&&!state.reportCandidate&&!state.pickingReport&&$("report-search-panel").hidden;
- evidenceBusy=true;updateSubmit();$("remove-evidence").hidden=false;$("evidence-status").textContent="Preparing photograph and checking GPS…";try{
- const [compressed,gps]=await Promise.all([compressPhoto(file),file.type==="image/jpeg"?file.slice(0,2*1024*1024).arrayBuffer().then(b=>window.GRRRPhotoGPS.readGPS(b)).catch(()=>null):Promise.resolve(null)]);
- if(rev!==evidenceRevision)return;evidenceBlob=compressed;evidenceUrl=URL.createObjectURL(compressed);resetReview();$("evidence-preview").src=evidenceUrl;$("evidence-preview").hidden=false;
- $("photo-action").textContent="Replace photo";$("photo-hint").hidden=true;
- const useGPS=gps&&suggest&&request===state.locationRequest&&!state.reportRoad&&!state.reportCandidate;
- if(useGPS)applyEvidenceGPS(gps,rev,request);
- const message=useGPS?"Photo GPS read. ":gps?"Photo GPS ignored. ":"";
- $("evidence-status").textContent=message+(cfg.photoEnabled?"Photo ready for review.":"Photo stays on this device.");
- }catch(e){if(rev===evidenceRevision)$("evidence-status").textContent=e.message;}finally{if(rev===evidenceRevision){evidenceBusy=false;updateSubmit();}}});
+ // This file supersedes any older, unfinished GPS request for the form.
+ const request=suggest?++state.locationRequest:state.locationRequest;
+ if(suggest)$("report-location").textContent="";
+ evidenceBusy=true;updateSubmit();$("remove-evidence").hidden=false;
+ $("evidence-status").textContent="Preparing photo…";$("photo-hint").hidden=true;
+ try{
+  const [compressed,{gps,captureDate}]=await Promise.all([compressPhoto(file),readPhotoTags(file)]);
+  if(rev!==evidenceRevision)return;
+  evidenceBlob=compressed;evidenceUrl=URL.createObjectURL(compressed);
+  $("evidence-preview").src=evidenceUrl;$("evidence-preview").hidden=false;
+  const today=localDay(new Date(selectedAt));
+  $("date").max=today;
+  const {date,fresh}=photoContext({cameraStarted:started,selectedAt,modified:file.lastModified,captureDate,today});
+  if(!manualDate){
+   photoDate=true;$("date").value=date;
+   $("date-source").textContent=!date?"Select the date you took this photo.":captureDate?"Date from photo":"Today · new photo";
+  }
+  $("evidence-status").textContent=cfg.photoEnabled&&intakeReady?"Photo attached":"Preview only. Photo stays on this device.";
+  if(suggest)findPhotoRoad(gps,fresh,rev,request).catch(()=>{
+   if(rev===evidenceRevision&&request===state.locationRequest)$("report-location").textContent="Choose the road manually.";
+  });
+ }catch(e){
+  if(rev===evidenceRevision)$("evidence-status").textContent=e.message||"Couldn’t prepare photo. Try a JPEG.";
+ }finally{
+  if(rev===evidenceRevision){evidenceBusy=false;resetReview();}
+ }
+});
 window.addEventListener("pagehide",()=>{if(evidenceBlob||evidenceBusy||reviewed)removeEvidence();});
 renderReportLocation();loadRecords();const roadsLoaded=loadRoads();

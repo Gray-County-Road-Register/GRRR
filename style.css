@@ -15,7 +15,7 @@
 
 .photo-marker{height:30px;gap:3px;line-height:1;box-sizing:border-box}.photo-marker svg{flex-shrink:0}.photo-marker span{font-size:11px}.photo-date-tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.4rem 0;font-size:.85rem}.photo-date-tools label{display:flex;align-items:center;gap:.4rem;margin:0;font-weight:500}.photo-date-tools select,.photo-date-tools input{width:auto;font-size:.85rem;padding:.35rem}.photo-date-tools #photo-custom-dates{display:flex;flex-wrap:wrap;gap:.6rem}.photo-date-tools p{margin:0}.grrr-photo-popup .leaflet-popup-content{overflow-wrap:anywhere}.grrr-photo-popup .record-photo{display:block;width:100%;height:auto;max-height:175px;object-fit:contain}.grrr-photo-popup .leaflet-popup-scrolled{overflow-y:auto;overflow-x:hidden}.photo-map-nav{flex-wrap:wrap}
 
-.evidence-picker{display:block;padding:1rem;border:2px dashed #779690;background:#f4f9f7;border-radius:.6rem;text-align:center}.evidence-picker input{margin-top:.6rem;font-weight:400;background:white}#report-confirm-road{margin:.25rem 0;padding:.6rem .9rem;background:#155b63}#report .map-tools{margin-top:.75rem}#report .map-tools a{font-size:.9rem}#report #evidence-preview{max-height:220px;margin:.5rem auto}#report .secondary-action{margin:.25rem 0}
+#report-confirm-road{margin:.25rem 0;padding:.6rem .9rem;background:#155b63}#report .map-tools{margin-top:.75rem}#report .map-tools a{font-size:.9rem}#report #evidence-preview{max-height:220px;margin:.5rem auto}#report .secondary-action{margin:.25rem 0}
 
 .report-location-card{border:1px solid #a4b6b2;background:#f6f9f8;border-radius:.6rem;padding:.9rem;margin-top:.8rem}.report-location-card[data-state=suggested]{border-color:#bd8a37;background:#fffaf0}.report-location-card[data-state=confirmed]{border-color:#4d8975;background:#f0f8f4}.report-location-card>strong{display:block;font-size:1.05rem}.report-location-card p{margin:.45rem 0}.location-actions{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}.location-actions button,.report-location-card button{margin:.4rem 0;padding:.7rem .85rem;min-height:44px}.location-actions .secondary-action,.report-location-card .secondary-action{font-size:.9rem}.report-map-guide{padding:.8rem;background:#fff6df;border:1px solid #e0c981;border-radius:.4rem;margin:.5rem 0}.report-map-guide p{margin:.4rem 0}.report-map-guide .location-actions button{margin:0}#report-confirm-road,#report-map-confirm{background:#155b63}#report-location-card,#report-map-guide{scroll-margin-top:12px}@media(max-width:500px){.report-location-card .location-actions button{flex:1 1 100%;text-align:center}.report-location-card #report-confirm-road{width:100%}}
 
@@ -79,7 +79,7 @@ header a:focus-visible{outline-color:#fff1a3}
 .submit-actions #submit-and-county:not(:disabled):hover{background:#34551e}
 .report-step{border-top-color:#d1d2c4}
 .report-step h3{padding:.4rem .6rem;border-left:4px solid var(--orange);background:#f2f0e7;border-radius:0 .25rem .25rem 0}
-.evidence-picker{border-color:#83985c;background:#f3f6e6}
+
 .report-location-card{background:#f3f2e8;border-color:#aaa99a}
 .report-location-card[data-state=suggested]{background:#fff5ce;border-color:#ba8b30}
 .report-location-card[data-state=confirmed]{background:#edf5de;border-color:#729447}
@@ -290,10 +290,10 @@ header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
 .report-heading h2{margin:0;font-size:clamp(1.1rem,5vw,1.5rem);line-height:1.25}
 .report-heading span{font-size:.76rem;background:#e4ecd6;border-radius:1rem;color:#365c28;font-weight:700;padding:.18rem .6rem}
 #intake-notice{font-size:.85rem;line-height:1.35;margin:.35rem 0 .85rem;color:var(--muted)}
-#report button,#report summary,#report .county-email-link,#report .evidence-picker{min-height:46px;margin:0;line-height:1.25;padding:.65rem;cursor:pointer}
+#report button,#report summary,#report .county-email-link{min-height:46px;margin:0;line-height:1.25;padding:.65rem;cursor:pointer}
 #report button:disabled{cursor:default}
-#report .secondary-action,#report .evidence-picker{background:#fff;border:1px solid #89967f;color:#365c28;font-size:.94rem;font-weight:650}
-#report .secondary-action:hover,#report .evidence-picker:hover{background:#f1f6e8}
+#report .secondary-action{background:#fff;border:1px solid #89967f;color:#365c28;font-size:.94rem;font-weight:650}
+#report .secondary-action:hover{background:#f1f6e8}
 #report .report-step{border:0;padding:0;margin:0 0 .8rem}
 #report .report-location-card{padding:0;border:0;background:none;margin:0}
 #report .report-location-card:not([data-state=empty]){padding:.5rem .7rem;background:#eef4e6;border-left:4px solid #5f8039}
@@ -302,7 +302,7 @@ header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
 #report .muted{line-height:1.35;margin:.35rem 0}
 #report p:empty{display:none}
 #report .location-actions{display:grid;grid-template-columns:1.28fr 1.12fr 1fr;gap:.4rem;margin-top:.45rem}
-#report .location-actions button,#report-extras>*{display:flex;gap:0;align-items:center;justify-content:center;padding:.35rem .2rem;min-width:0}
+#report .location-actions button{display:flex;gap:0;align-items:center;justify-content:center;padding:.35rem .2rem;min-width:0}
 #report .location-actions button{font-size:.94rem}
 #report svg{flex:none;margin-inline-end:.3rem}
 #report-matches{display:grid;gap:.3rem}
@@ -317,11 +317,19 @@ header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
 #report .choices label{overflow-wrap:normal;hyphens:auto}
 #report .choices label:focus-within{outline:2px solid var(--green)}
 #report .choices input,#attested{margin:0 .4rem 0 0;flex:none;width:1.08rem!important;height:1.08rem;padding:0}
-#report-extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin-top:.85rem}
-#report .evidence-picker{position:relative}
-#report .evidence-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#report .evidence-picker:focus-within{outline:3px solid #a44a10;outline-offset:2px}
-#report #evidence-preview{width:6rem;height:4.5rem;object-fit:contain;background:#efeee8;border-radius:.4rem;margin:.35rem 0}
+#report-editor{min-inline-size:0;margin:0;padding:0;border:0}
+#camera-actions{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.45rem}
+#report #camera-actions button{min-height:50px;padding:.5rem .25rem}
+#report #take-photo,#report #note-toggle{display:flex;align-items:center;justify-content:center;font-weight:700}
+#report #take-photo{font-size:1.03rem}
+#report #note-toggle{width:100%;margin-top:.45rem}
+#photo-strip{display:flex;align-items:center;gap:.6rem}
+#report #evidence-preview{width:4.7rem;height:3.5rem;object-fit:contain;background:#efeee8;border-radius:.4rem;margin:.45rem 0}
+#evidence-status{flex:1;min-width:0;overflow-wrap:anywhere}
+#report #remove-evidence{padding:.5rem}
+#report #date-source{font-size:.85rem;margin-top:-.3rem}
+#photo-roads{display:grid;gap:.35rem}
+#report #photo-roads button{text-align:left;overflow-wrap:anywhere}
 #report .report-date{margin:.55rem 0;font-size:.94rem}
 #report #date{min-width:0;width:auto;max-width:100%;min-height:44px;font-size:1rem;padding:.35rem}
 #report #report-confirm-road,#report #submit-observation,#report-another{width:100%;min-height:50px;font-size:1.05rem;font-weight:700}
@@ -330,7 +338,13 @@ header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
 #report-preview p{margin:.25rem 0;font-size:.95rem;white-space:pre-wrap}
 #report-preview img{display:block;max-height:10rem;max-width:100%;margin:.45rem 0 0}
 #report #report-edit{width:100%;margin-top:.5rem}
-#submission-confirm>p{font-size:.9rem;line-height:1.4;margin:.75rem 0}
+#report #report-confirm-road.full-review{background:transparent;color:#365c28;min-height:44px;font-size:.93rem;text-decoration:underline;font-weight:600}
+#report #submit-photo{min-height:50px;font-size:1.06rem;font-weight:700;color:#292d24;background:var(--orange);scroll-margin-bottom:1.2rem}
+#report #submit-photo:not(:disabled):hover{background:#ffb55c}
+#report #submit-photo:disabled{opacity:.55}
+#photo-summary{padding:.65rem .8rem;border-radius:.5rem;background:#eef4e6;font-size:.94rem;line-height:1.4;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+#photo-summary strong,#photo-summary span{display:block}
+#standard-consent>p,#photo-terms{font-size:.9rem;line-height:1.4;margin:.75rem 0}
 #submission-confirm .check{display:flex;gap:.25rem;font-weight:600;line-height:1.35;cursor:pointer}
 #attested{width:1.3rem!important;height:1.3rem}
 #turnstile-widget{margin:.8rem 0;text-align:center}
