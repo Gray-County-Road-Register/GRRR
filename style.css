@@ -280,3 +280,70 @@ header .prairie-nav a[href="#contribute"]:hover{background:#ffb45e}
 #highway-info{padding:.45rem .1rem;overflow-wrap:anywhere}
 #highway-info small{display:block;margin-top:.25rem;font-size:.8rem}
 @media(max-width:600px){.highway-actions label,.highway-actions a{min-height:44px}}
+
+/* A compact editor, followed by a focused confirmation and receipt. */
+@media(max-width:46rem){
+  header .prairie-nav a[href="#contribute"]{order:-1;grid-column:1/-1;justify-content:center;min-height:46px;font-size:1rem}
+}
+#contribute{font-family:system-ui,Arial,sans-serif;max-width:40rem;margin:1.25rem auto;padding:clamp(.8rem,3vw,1.5rem);scroll-margin-top:.5rem;overflow-wrap:anywhere}
+.report-heading,.report-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.report-heading h2{margin:0;font-size:clamp(1.1rem,5vw,1.5rem);line-height:1.25}
+.report-heading span{font-size:.76rem;background:#e4ecd6;border-radius:1rem;color:#365c28;font-weight:700;padding:.18rem .6rem}
+#intake-notice{font-size:.85rem;line-height:1.35;margin:.35rem 0 .85rem;color:var(--muted)}
+#report button,#report summary,#report .county-email-link,#report .evidence-picker{min-height:46px;margin:0;line-height:1.25;padding:.65rem;cursor:pointer}
+#report button:disabled{cursor:default}
+#report .secondary-action,#report .evidence-picker{background:#fff;border:1px solid #89967f;color:#365c28;font-size:.94rem;font-weight:650}
+#report .secondary-action:hover,#report .evidence-picker:hover{background:#f1f6e8}
+#report .report-step{border:0;padding:0;margin:0 0 .8rem}
+#report .report-location-card{padding:0;border:0;background:none;margin:0}
+#report .report-location-card:not([data-state=empty]){padding:.5rem .7rem;background:#eef4e6;border-left:4px solid #5f8039}
+#report .report-location-card[data-state=suggested]{background:#fbf1d8;border-color:#c07823}
+#report-road-status{flex:1 1 9rem;line-height:1.35}
+#report .muted{line-height:1.35;margin:.35rem 0}
+#report p:empty{display:none}
+#report .location-actions{display:grid;grid-template-columns:1.28fr 1.12fr 1fr;gap:.4rem;margin-top:.45rem}
+#report .location-actions button,#report-extras>*{display:flex;gap:0;align-items:center;justify-content:center;padding:.35rem .2rem;min-width:0}
+#report .location-actions button{font-size:.94rem}
+#report svg{flex:none;margin-inline-end:.3rem}
+#report-matches{display:grid;gap:.3rem}
+#report-matches button{text-align:left;overflow-wrap:anywhere}
+#report #report-more{margin-top:.4rem;width:100%}
+#report-title:focus{outline:none}
+#report .report-options{min-inline-size:0;border:0;padding:0;margin:0}
+#report .choices{gap:.4rem}
+#report .report-options legend{font-weight:700;padding:0;margin-bottom:.45rem}
+#report .choices label{font-size:.94rem;line-height:1.2;gap:0;min-height:46px;padding:.4rem .55rem}
+#report .choices label:last-child{grid-column:1/-1}
+#report .choices label{overflow-wrap:normal;hyphens:auto}
+#report .choices label:focus-within{outline:2px solid var(--green)}
+#report .choices input,#attested{margin:0 .4rem 0 0;flex:none;width:1.08rem!important;height:1.08rem;padding:0}
+#report-extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin-top:.85rem}
+#report .evidence-picker{position:relative}
+#report .evidence-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#report .evidence-picker:focus-within{outline:3px solid #a44a10;outline-offset:2px}
+#report #evidence-preview{width:6rem;height:4.5rem;object-fit:contain;background:#efeee8;border-radius:.4rem;margin:.35rem 0}
+#report .report-date{margin:.55rem 0;font-size:.94rem}
+#report #date{min-width:0;width:auto;max-width:100%;min-height:44px;font-size:1rem;padding:.35rem}
+#report #report-confirm-road,#report #submit-observation,#report-another{width:100%;min-height:50px;font-size:1.05rem;font-weight:700}
+#report-preview{padding:.85rem;border:1px solid #c4d1b6;border-radius:.55rem;background:#f0f5e8}
+#report-preview strong{display:block;font-size:1.12rem}
+#report-preview p{margin:.25rem 0;font-size:.95rem;white-space:pre-wrap}
+#report-preview img{display:block;max-height:10rem;max-width:100%;margin:.45rem 0 0}
+#report #report-edit{width:100%;margin-top:.5rem}
+#submission-confirm>p{font-size:.9rem;line-height:1.4;margin:.75rem 0}
+#submission-confirm .check{display:flex;gap:.25rem;font-weight:600;line-height:1.35;cursor:pointer}
+#attested{width:1.3rem!important;height:1.3rem}
+#turnstile-widget{margin:.8rem 0;text-align:center}
+#report #verification-retry{margin-bottom:.7rem}
+#report .county-contact{margin-top:.9rem;padding-top:0}
+#county-options summary{color:#365c28;font-weight:600}
+#report .county-email-link{width:100%;margin-top:.35rem;text-align:center}
+#submission-status{color:#70381d;font-weight:600;scroll-margin-top:1rem}
+#report:has(#report-another:not([hidden])) #submission-status{color:#365c28}
+@media(max-width:380px){
+  #report .location-actions button{flex-direction:column;font-size:.86rem}
+  #report .location-actions button svg{margin-inline-end:0}
+  #report .choices label{padding:.35rem;font-size:.86rem}
+  #report .report-date{gap:.25rem;flex-wrap:wrap}
+  #report #date{flex:1;min-width:8.8rem}
+}
