@@ -14,10 +14,10 @@ let ready;
 for(let i=0;i<5;i++){
   if(i)await new Promise(r=>setTimeout(r,4000));
   ready=await probe("ready").catch(()=>"unavailable");
-  if(ready==="ready")break;
+  if(ready!=="unavailable")break;
 }
 if(ready!=="ready")throw Error("Deployed push configuration: "+ready);
-console.log("Live Worker confirms both notification bindings.");
+console.log("Live Worker confirmed an active destination directly with Pushover.");
 if(process.env.GRRR_TEST_PUSH==="true"){
   // Never repeat a test automatically, including on ambiguous HTTP failures.
   const status=await probe("test").catch(()=>"unconfirmed");

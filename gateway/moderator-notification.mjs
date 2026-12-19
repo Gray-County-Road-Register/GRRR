@@ -1,6 +1,26 @@
 const consoleUrl = "https://gray-county-road-register.github.io/GRRR/moderator.html";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+// The deployed 2026-12-05 workerd rejects redirect: "error" before making
+// a request. Handle all redirects as failures without following them.
+async function sendForm(endpoint,body){
+  return fetch("https://api.pushover.net/1/"+endpoint+".json", {
+    method:"POST", body,
+    headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json",
+      "User-Agent":"GRRR-Moderation/2"},
+    redirect:"manual",signal:AbortSignal.timeout(8000)
+  });
+}
+
+export async function checkLiveDestination(env){
+  try {
+    const payload=new URLSearchParams({token:env.GRRR_PUSHOVER_APP_TOKEN,user:env.GRRR_PUSHOVER_USER_KEY});
+    const r=await sendForm("users/validate",payload.toString());
+    if(r.status>=500)return "temporary";
+    return r.status===200&&(await r.json())?.status===1 ? "ready" : "rejected";
+  }catch{return "unconfirmed";}
+}
+
 async function deliver(env, test) {
   const token = env.GRRR_PUSHOVER_APP_TOKEN;
   const user = env.GRRR_PUSHOVER_USER_KEY;
@@ -14,12 +34,7 @@ async function deliver(env, test) {
     url: consoleUrl, url_title: "Open moderator queue"
   }).toString();
   try {
-    const response = await fetch("https://api.pushover.net/1/messages.json", {
-      method:"POST", body,
-      headers:{"Content-Type":"application/x-www-form-urlencoded", "Accept":"application/json",
-        "User-Agent":"GRRR-Moderation/2"},
-      redirect:"error", signal:AbortSignal.timeout(8000)
-    });
+    const response=await sendForm("messages",body);
     if (response.status===429) return "quota";
     if (response.status>=500) return "temporary";
     if (response.status!==200) return "rejected";
