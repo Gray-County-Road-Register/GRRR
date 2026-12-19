@@ -15,6 +15,10 @@ The map queries the [Kansas NG911 road centerline service](https://services.kans
 ## Contributions
 Anonymous intake is required: no contributor account, name, email, phone, or private travel history. Public records contain only road position, observation date, reviewed content and evidence classification. Intake is disabled until a secure backend and private moderator queue exist. The application must not intentionally retain IP addresses or publish connection metadata; infrastructure providers may retain operational logs. Use bounded, privacy-preserving abuse controls, server-side validation, and no direct anonymous writes to public records. Photos require metadata removal, re-encoding and review for identifying details. Corrections reference the original record. No public GitHub issue intake.
 
+## Terrain and sight distance
+
+Open [Road Safety with terrain filters](https://gray-county-road-register.github.io/GRRR/safety/#terrain) or [the registry map](https://gray-county-road-register.github.io/GRRR/#terrain). The two maps share the same screening snapshot and independent grade, sight line and field verification controls. See [methods and limitations](docs/terrain-sight.md) before interpreting a location.
+
 ## Data
 observations.json is the initially empty public dataset. Future records require id, segment_id (source identifier for prototype), observed_on (ISO date), published_on, category, description, evidence_status (reported/corroborated/official), source, and optional condition (good/fair/poor/unknown). Corrections include supersedes. Do not infer current condition from old records.
 
