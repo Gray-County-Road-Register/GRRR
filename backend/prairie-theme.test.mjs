@@ -37,10 +37,11 @@ state.recordError=true;state.roadReady=false;state.roadError=true;update();asser
 console.log("PASS: photographic assets within "+assetBytes+" bytes; live counts, navigation targets and grass overlay");
 
 const display=html.match(/<div class="map-display-row">([\s\S]*?)<\/div>/)?.[1]||"";
-const ids=["road-labels","map-photos","photo-period","basemap"];
+const ids=["road-labels","map-photos","map-observations","photo-period","basemap"];
 assert.deepEqual([...display.matchAll(/id="([^"]+)"/g)].map(m=>m[1]),ids);
 for(const id of [...ids,"photo-custom-dates","photo-from","photo-to","photo-filter-error"])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
-assert(display.includes('id="map-photos" checked> Show photos'));
+assert(display.includes('id="map-photos" checked> With photos'));
+assert(display.includes('id="map-observations" checked> Without photos'));
 assert(!display.includes('id="locate"')&&!display.includes('id="photo-location"'));
 assert(css.includes(".map-display-row{display:flex;flex-wrap:wrap"));
 console.log("PASS: compact map display settings remain grouped in order, with unchanged control IDs and separate custom dates");
@@ -79,7 +80,7 @@ bindDuplicate({id:rid});assert.equal(link.hidden,false);assert.equal(help.hidden
 assert(html.includes('id="recent-duplicate" class="county-email-link" hidden>Report duplicate'));
 console.log("PASS: duplicate reporting uses an explicit moderator email draft, includes record ID, prevents header injection, and clears stale report links");
 
-const followStart=app.indexOf("function startPhotoFollowUp("),followEnd=app.indexOf("function openPhotoGroup(",followStart);
+const followStart=app.indexOf("function startPhotoFollowUp("),followEnd=app.indexOf("function openObservationGroup(",followStart);
 assert(followStart>=0&&followEnd>followStart);
 const followElements={};const followGet=id=>followElements[id]??={value:"",max:"",textContent:"",scrollIntoView(){this.scrolled=true;}};
 const followState={roadReady:true,reportRoad:null,reportCandidate:null,locationRequest:0,pickingReport:true,manualPin:true,map:{closePopup(){this.closed=true;}}};
