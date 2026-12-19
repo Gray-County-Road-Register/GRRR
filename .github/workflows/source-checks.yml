@@ -47,7 +47,7 @@ jobs:
           node backend/county-contact.test.mjs
           node backend/branding.test.mjs
           node backend/prairie-theme.test.mjs
-          node --test backend/moderator-edits.test.mjs
+          node --test backend/moderator-edits.test.mjs backend/auto-moderator.test.mjs
           node --test backend/county-brief.test.mjs
           node --test backend/gcw-post.test.mjs backend/observation-link.test.mjs
       - name: Exercise moderator permissions, updates and photo swaps in isolated PostgreSQL
@@ -66,6 +66,9 @@ jobs:
             cat backend/migrations/20261205163539_grrr_public_photo_availability.sql
             echo 'begin;'
             cat backend/migrations/20261219_grrr_moderator_edits.sql
+            cat backend/migrations/20261219_grrr_automatic_review.sql
             echo 'commit;'
             cat backend/moderator-edits.test.sql
+            cat backend/automatic-review.test.sql
+            node backend/prepare-review-roads.mjs --test
           } | sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d grrr_moderator_ci

@@ -115,7 +115,7 @@ async function quickSubmit(overrides={},consent=true,combined=false){
   state:{reportCandidate:{road:near[0]}},confirmReportRoad(){env.state.reportCandidate=null;},
   readDraft:()=>draft,buildPayload:input=>input,updateSubmit(){},resetReview(){},btoa,
   sendObservation:async(cfg,payload)=>{payloads.push(payload);return "received_pending_review";},
-  removeEvidence(){},showReceipt(){},...overrides
+  removeEvidence(){},showReceipt(){},loadRecords:async()=>{},...overrides
  });
  const submit=vm.runInContext(submitSource+"\nsubmitReviewed",env);
  await submit(combined,consent);
@@ -131,6 +131,60 @@ for(const patch of [{challenge:""},{inlinePhoto:false},{cfg:{photoEnabled:false}
 assert.equal((await quickSubmit({},false)).length,0);
 assert.equal((await quickSubmit({},true,true)).length,0);
 console.log("PASS: photo confirmation requires an unchanged preview, attachment and valid challenge");
+
+for(const section of [form.split('id="standard-consent"')[1].split('</div>')[0],
+ form.split('id="photo-terms"')[1].split('</p>')[0]]){
+ assert.match(section,/immediately after automatic checks/);
+ assert.match(section,/moderator/i);assert.match(section,/photos/i);assert.match(section,/updates/i);
+}
+const status={},controls=key=>key==="submission-status"?status:{checked:true,getAttribute:()=>null};
+let refreshes=0;
+const accepted={$:controls,loadRecords:async()=>{refreshes++;throw Error("Offline");}};
+assert.equal((await quickSubmit(accepted)).length,1);
+assert.equal(refreshes,1);assert.match(status.textContent,/may appear immediately/);
+assert.match(status.textContent,/photo needs moderator approval/);assert.doesNotMatch(status.textContent,/not yet public/i);
+await quickSubmit({...accepted,inlinePhoto:false,evidenceBlob:null},false);
+assert.match(status.textContent,/Report received/);assert.doesNotMatch(status.textContent,/photo/);
+await quickSubmit({...accepted,sendObservation:async()=>"received_text_only_photo_failed"});
+assert.match(status.textContent,/photo upload was not confirmed\. Do not resubmit/);
+await quickSubmit({...accepted,buildPayload:input=>({...input,update_for:"parent"})});
+assert.match(status.textContent,/Update received for moderator review/);assert.doesNotMatch(status.textContent,/immediately/);
+assert.equal(refreshes,4);
+await quickSubmit({...accepted,widget:null,sendObservation:async()=>{throw Error("Offline");}});
+assert.equal(status.textContent,"Offline");assert.equal(refreshes,4);
+console.log("PASS: receipts distinguish updates and photo failures without claiming public status or retrying");
+
+// A concurrent intake queues one fresh snapshot. Public pins and counts
+// come only from the view, even on partial pages or a failed refresh.
+{
+ const state={recordsLoaded:false,recordError:false,records:[]},renders=[];
+ const cfg={url:"https://fixture.invalid",publishableKey:"public"};
+ const env=vm.createContext({state,window:{GRRR_CONFIG:cfg},URLSearchParams,AbortSignal,$:()=>({}),
+  updateRegistryStats:()=>renders.push("stats"),renderRecentObservation:()=>renders.push("recent"),
+  history:()=>renders.push("history"),renderList:()=>renders.push("list"),
+  refreshObservationMap:()=>renders.push("map"),showRelatedReports:()=>renders.push("suggestions")});
+ const load=vm.runInContext(extract("let recordsLoading=",'$("download-records").addEventListener')+"\nloadRecords",env);
+ const label=vm.runInContext(extract("function correctionLabel(",'$("recent-map").addEventListener')+"\ncorrectionLabel",env);
+ const record={id:"new",source:"Anonymous community observation · automated review",evidence_status:"reported"};
+ const page=rows=>({ok:true,json:async()=>rows});
+ let release,requests=0;
+ env.fetch=async(url,opts)=>{
+  assert.equal(opts.cache,"no-store");assert(url.startsWith(cfg.url+"/rest/v1/grrr_published?"));
+  if(++requests===1)return new Promise(resolve=>{release=resolve;});
+  return page(url.includes("&id=gt.")?[]:[record]);
+ };
+ const initial=load();
+ await load();await load();assert.equal(requests,1);
+ release(page([]));await initial;assert.equal(requests,3);
+ const widgets=["stats","recent","history","list","map"];
+ assert.deepEqual(renders,[...widgets,"suggestions",...widgets]);
+ assert.equal(state.records[0],record);assert.equal(state.recordError,false);
+ assert.match(label(record),/Auto-reviewed · reported/);assert.equal(label({}),"");
+ assert.match(label({...record,corrected_at:"2026-12-18T12:00:00Z"}),/Auto-reviewed · reported · Updated 2026-12-18/);
+ env.fetch=async url=>url.includes("&id=gt.")?{ok:false,status:503}:page([{id:"partial"}]);
+ await load();assert.equal(state.records[0],record);assert.equal(state.recordError,false);
+}
+console.log("PASS: coalesced public refresh, automatic labels and last complete data preserved on failure");
 
 // A pending phone location must not win over a newer gallery image, and
 // removing the image must clear only its own location prompt.

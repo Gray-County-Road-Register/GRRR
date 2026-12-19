@@ -1,8 +1,15 @@
-// Only use published, moderator-reviewed positions. Never reconstruct private GPS.
+// Only use public positions. Never reconstruct private GPS.
 import {distanceToRoad} from "./road-distance.mjs";
 
 function publicPoint(record,road){
- const match=String(record.position||"").trim().match(/^(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)\s*\((Photo GPS|Current location|Manual pin)\)$/);
+ const position=String(record.position||"").trim();
+ // A road projection is rounded to three decimals before publication.
+ const rounded=position.match(/^(-?\d{1,2}\.\d{3}), (-?\d{1,3}\.\d{3}) \(Approximate road pin\)$/);
+ if(rounded){
+  const lat=Number(rounded[1]),lon=Number(rounded[2]);
+  return distanceToRoad(road,lat,lon)<=100?{lat,lon,approximate:true,source:"Approximate road pin"}:null;
+ }
+ const match=position.match(/^(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)\s*\((Photo GPS|Current location|Manual pin)\)$/);
  if(!match)return null;
  const lat=Number(match[1]),lon=Number(match[2]);
  return distanceToRoad(road,lat,lon)<=200?{lat,lon,approximate:false,source:match[3]}:null;
@@ -76,7 +83,7 @@ export function photoLocations(records,roads,options={}){
  const {points}=observationLocations(records,roads,{...options,withoutPhotos:false});
  const groups=new Map();
  for(const {record,road,...point} of points){
-  const key=record.segment_id+"|"+(point.approximate?"segment":point.lat.toFixed(6)+","+point.lon.toFixed(6));
+  const key=record.segment_id+"|"+(point.source==="Road segment midpoint"?"segment":(point.approximate?"rounded:":"")+point.lat.toFixed(6)+","+point.lon.toFixed(6));
   if(!groups.has(key))groups.set(key,{...point,segmentId:record.segment_id,records:[]});
   groups.get(key).records.push(record);
  }

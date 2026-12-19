@@ -1,7 +1,7 @@
 import {pickRoadAtPoint,roadPickRadius} from "./road-pick.mjs?v=20261205ag";
 import {distanceToRoad,sortRoadsByDistance,formatRoadDistance} from "./road-distance.mjs";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
-import {observationLocations,groupObservationPins} from "./photo-map.mjs?v=20261218pins";
+import {observationLocations,groupObservationPins} from "./photo-map.mjs?v=20261218pins&review=1";
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {photoContext,photoRoads} from "./photo-context.mjs";
@@ -55,13 +55,14 @@ function renderRecentObservation(){
  $("recent-position").textContent="Location: "+r.position;
  $("recent-map").disabled=!state.layer||!state.roads.some(x=>seg(x)===r.segment_id);
  $("recent-update").disabled=!state.roadReady||!state.roads.some(x=>seg(x)===r.segment_id);
- if(changed){photo.replaceChildren();if(r.has_approved_photo===true){photoControl(r,photo,true);}else{const note=node("p","No photograph with this observation.");note.className="muted";photo.append(note);}}
+ if(changed){photo.replaceChildren();if(r.has_approved_photo===true){photoControl(r,photo,true);}else{const note=node("p","No photograph published for this observation.");note.className="muted";photo.append(note);}}
 }
 function correctionLabel(r){
- if(!r.corrected_at)return "";
+ const review=r.source==="Anonymous community observation · automated review"?" · Auto-reviewed · reported":"";
+ if(!r.corrected_at)return review;
  const date=new Date(r.corrected_at);
- if(!Number.isFinite(date.getTime()))return "";
- return " · Updated "+new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago"}).format(date);
+ if(!Number.isFinite(date.getTime()))return review;
+ return review+" · Updated "+new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago"}).format(date);
 }
 $("recent-map").addEventListener("click",()=>{if(recentObservation&&!$("recent-map").disabled){showMapRecord(recentObservation);}});
 function openDashboardObservations(category=""){listLimit=30;$("record-search").value="";$("record-category").value=category;$("record-photos").checked=false;$("record-sort").value="published";setView(true);}
@@ -156,7 +157,7 @@ function startObservationFollowUp(r,road,present,kind="observation"){
  if(draftExists&&!window.confirm("Replace your current observation draft with this follow-up?"))return;
  removeEvidence();state.locationRequest++;state.pickingReport=false;state.manualPin=false;
  state.suggestion={record:r,kind:present?"update":"resolved"};
- // Do not convert an old photo pin or approximate midpoint into a newly measured location.
+ // Do not convert an old photo pin or approximate location into a newly measured location.
  proposeReportRoad(road);
  $("position").value=String(r.position||"").slice(0,180);
  document.querySelector('input[name="observation"][value="other"]').checked=true;
@@ -209,7 +210,8 @@ function openObservationGroup(items,focus=false,start=0){
   const summary=node("p",r.observed_on+" · "+r.category+(r.condition&&r.condition!=="unknown"?" · "+r.condition:""));
   summary.textContent+=correctionLabel(r);
   summary.className="recent-category";summary.dataset.category=r.category;summary.dataset.condition=r.condition||"unknown";
-  const accuracy=node("p",approximate?"Approximate location · road section midpoint":"Reported location · accuracy varies");
+  const accuracy=node("p",!approximate?"Reported location · accuracy varies":
+   items[index].source==="Approximate road pin"?"Approximate location · rounded road pin":"Approximate location · road section midpoint");
   accuracy.className="pin-location";
   entry.append(heading,summary,node("p",r.description),accuracy);
   counter.textContent=(index+1)+" of "+items.length;prev.disabled=index===0;next.disabled=index===items.length-1;
@@ -291,7 +293,7 @@ function refreshObservationMap(){
  else{
   const photos=points.filter(p=>p.record.has_approved_photo===true).length;
   status.textContent=points.length+" observation"+(points.length===1?"":"s")+" on map · "+photos+" with photos."+
-    (points.some(p=>p.approximate)?" Dashed outlines mark approximate road midpoints.":"")+
+    (points.some(p=>p.approximate)?" Dashed outlines mark approximate locations.":"")+
     (unplaced?" "+unplaced+" without a mappable road.":"");
  }
 }
@@ -393,7 +395,18 @@ function sortNearestGPS(){
 $("road-sort-near").addEventListener("click",sortNearestGPS);
 $("road-sort-name").addEventListener("click",()=>{state.roadSortRequest++;state.roadSort="name";state.roadSortGPS=null;state.roadSortDistances.clear();$("road-sort-near").disabled=false;$("road-sort-near").setAttribute("aria-pressed","false");$("road-sort-name").setAttribute("aria-pressed","true");$("road-sort-status").textContent="Sorted by road name.";listRoads();});
 async function json(url){const res=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!res.ok)throw new Error("HTTP "+res.status);const data=await res.json();if(data.error)throw new Error(data.error.message||"Source query error");return data;}
+// If a report arrives mid-page, take one more complete snapshot after this
+// one. Never interleave cursors or let an older response replace newer data.
+let recordsLoading=false,refreshQueued=false;
 async function loadRecords(){
+ if(recordsLoading){refreshQueued=true;return;}
+ recordsLoading=true;
+ try{
+  do{refreshQueued=false;await fetchPublishedRecords();}while(refreshQueued);
+ }finally{recordsLoading=false;}
+}
+async function fetchPublishedRecords(){
+ const initial=!state.recordsLoaded;
  try{
  const cfg=window.GRRR_CONFIG;if(!cfg)throw Error("Configuration unavailable");
  const records=[];let cursor=null;const seen=new Set();
@@ -406,8 +419,13 @@ async function loadRecords(){
   for(const row of page){if(typeof row.id!=="string"||seen.has(row.id))throw Error("Invalid record ID");seen.add(row.id);records.push(row);}
   cursor=page.at(-1).id;
  }
- state.records=records;state.recordsLoaded=true;$("download-records").disabled=false;
- }catch(e){state.recordError=true;}updateRegistryStats();renderRecentObservation();history();renderList();refreshObservationMap();showRelatedReports();
+ state.records=records;state.recordsLoaded=true;state.recordError=false;$("download-records").disabled=false;
+ }catch(e){
+  if(!initial)return; // Keep the last complete public snapshot on refresh failure.
+  state.recordError=true;
+ }
+ updateRegistryStats();renderRecentObservation();history();renderList();refreshObservationMap();
+ if(initial)showRelatedReports();
 }
 $("download-records").addEventListener("click",()=>{if(!state.recordsLoaded)return;const blob=new Blob([JSON.stringify({observations:state.records},null,2)],{type:"application/json"});const href=URL.createObjectURL(blob);const a=document.createElement("a");a.href=href;a.download="grrr-published-observations.json";a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);});
 function roadColor(){return state.imagery&&state.map?.hasLayer(state.imagery)?"#62e4ff":"#356e79";}
@@ -966,7 +984,14 @@ async function submitReviewed(sendToCounty=false,photoConsent=false){
   if(countyDraftUrl){$("county-draft-email").href=countyDraftUrl;$("county-draft-actions").hidden=false;}
   showReceipt();
  }
- $("submission-status").textContent=receipt==="received_text_only_photo_failed"?"Text received for review, but photo upload was not confirmed. Do not resubmit the same observation.":"Received for moderator review. Not yet public.";
+ // The shared receipt confirms intake only. Only the published view can
+ // supply the public report, including its redacted location and photo flag.
+ let message=p.update_for?"Update received for moderator review.":
+  "Report received. Routine new reports may appear immediately after automatic checks. Moderators review the rest.";
+ if(receipt==="received_text_only_photo_failed")message+=" The photo upload was not confirmed. Do not resubmit the same observation.";
+ else if(p.photo)message+=" Your photo needs moderator approval before publication.";
+ $("submission-status").textContent=message;
+ loadRecords().catch(()=>{}); // Display failures must never trigger a submission retry.
  if(sendToCounty&&countyDraftUrl){
   $("submission-status").textContent+=" Opening your email draft. Please review it and press Send in your email app. If it does not open, use Contact the county.";
   try{window.location.href=countyDraftUrl;}catch{/* Keep the manual draft link available. */}
