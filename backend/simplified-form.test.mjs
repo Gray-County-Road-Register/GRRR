@@ -135,6 +135,8 @@ console.log("PASS: photo confirmation requires an unchanged preview, attachment 
 for(const section of [form.split('id="standard-consent"')[1].split('</div>')[0],
  form.split('id="photo-terms"')[1].split('</p>')[0]]){
  assert.match(section,/immediately after automatic checks/);
+ assert.match(section,/approximate pin/);
+ assert.match(section,/standardize wording and categorize “Other” when the condition is clear/);
  assert.match(section,/moderator/i);assert.match(section,/photos/i);assert.match(section,/updates/i);
 }
 const status={},controls=key=>key==="submission-status"?status:{checked:true,getAttribute:()=>null};
