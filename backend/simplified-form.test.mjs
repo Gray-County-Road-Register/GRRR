@@ -1,3 +1,4 @@
+import {configurePhotoPicker,photoDisplayName,compressPhoto} from "../photo-evidence.mjs";
 import assert from 'node:assert/strict';import fs from 'node:fs';const html=fs.readFileSync('index.html','utf8'),app=fs.readFileSync('app.js','utf8');const form=html.split('<form id="report">')[1].split('</form>')[0];assert.equal((form.match(/type="file"/g)||[]).length,1);assert.equal((form.match(/class="report-step"/g)||[]).length,3);assert(form.includes('id="report-confirm-road"'));assert(!app.includes('"report-photo"'));assert(app.includes('Promise.all([compressPhoto(file)'));assert(app.includes('request!==state.locationRequest'));assert(app.includes('submittedBlob=evidenceBlob'));console.log('PASS: single photo picker, three steps, GPS race guards and frozen attachment snapshot');
 
 assert(form.includes('id="report-location-card"'));assert(form.includes('id="report-change-location"'));assert(!form.includes('id="road-ref"'));assert(html.includes('id="report-map-guide"'));assert(html.includes('id="report-map-confirm"'));assert(app.includes('segmentId:state.reportRoad?seg(state.reportRoad):candidate?seg(candidate.road):""'));assert(app.includes('const point=state.reportPoint||candidate?.point;'));assert(app.includes('if(!state.reportRoad)'));assert(app.includes('state.reportRoad=c.road;state.reportPoint=c.point;'));assert(app.includes('showLocation(e.latlng.lat,e.latlng.lng,null,"Manual pin",true,r)'));console.log('PASS: explicit report confirmation, independent report selection, guided map pin and hidden technical segment ID');
@@ -35,7 +36,7 @@ function extract(from,to){
  };
  const browser=vm.createContext({
   $:id=>id==="evidence-photo"?picker:{addEventListener(name,fn){events[id]=fn;}},
-  submitting:false,cameraStarted:null,Date:{now:()=>1234}
+  submitting:false,evidenceBusy:false,cameraStarted:null,Date:{now:()=>1234},configurePhotoPicker
  });
  vm.runInContext(extract('const picker=$("evidence-photo")','function clearPhotoChoices('),browser);
  events["take-photo"]();assert.equal(browser.cameraStarted,1234);
@@ -45,8 +46,38 @@ function extract(from,to){
  const camera=["image/*","environment",""],library=["image/*",undefined,""];
  assert.deepEqual(opens,[camera,camera,library,library,camera]);
  browser.submitting=true;events["choose-photo"]();assert.equal(opens.length,5);
+ browser.submitting=false;
+ browser.configurePhotoPicker=(el,camera)=>configurePhotoPicker(el,camera,"Mozilla/5.0 (Android 17; Mobile) Firefox/152.0");
+ events["choose-photo"]();events["take-photo"]();events["choose-photo"]();
+ const files=[undefined,undefined,""];
+ assert.deepEqual(opens.slice(-3),[files,camera,files]);
+ assert.equal(browser.cameraStarted,null);
+ assert.match(fs.readFileSync("moderator.js","utf8"),/configurePhotoPicker\(\$\("attachment"\)\)/);
+ assert.equal(configurePhotoPicker(picker,false,"Android"),true);
+ assert.equal(picker.accept,undefined);
+ assert.equal(picker.capture,undefined);
+ assert.equal(configurePhotoPicker(picker,false,"iPhone"),false);
+ assert.equal(picker.accept,"image/*");
+ await assert.rejects(compressPhoto({type:"application/pdf",size:150}),/Unsupported photo/);
 }
-console.log("PASS: camera and gallery use the same image filter with capture only for a new photo");
+console.log("PASS: Android Files for additions, camera capture for new photos, image validation retained");
+{
+ let tap,selected=0,changes=0;
+ const button={dataset:{updateKind:"photo"},addEventListener:(_,callback)=>{tap=callback;}};
+ const ctx=vm.createContext({
+  $:()=>({children:[button]}),cfg:{photoEnabled:true},submitting:false,evidenceBusy:false,
+  state:{suggestion:{kind:"update"}},resetReview:()=>changes++,syncNote(){},
+  openPicker:camera=>{assert.equal(camera,false);selected++;}
+ });
+ vm.runInContext(extract('for(const b of $("update-choices").children)b.addEventListener','$("cancel-update").addEventListener'),ctx);
+ tap();assert.equal(ctx.state.suggestion.kind,"photo");assert.equal(selected,1);
+ tap();assert.equal(selected,2);assert.equal(changes,1);
+ ctx.submitting=true;tap();ctx.submitting=false;
+ ctx.evidenceBusy=true;tap();ctx.evidenceBusy=false;
+ ctx.cfg.photoEnabled=false;tap();ctx.cfg.photoEnabled=true;
+ ctx.state.suggestion=null;tap();assert.equal(selected,2);
+}
+console.log("PASS: Add photo opens files in one tap and can reopen after cancel");
 const search=vm.runInContext(extract("function reportMatches(","function showRoadMatches(")+"\nreportMatches",context);
 const near=search(roads,"V and 15");
 assert.equal(near.length,4);
@@ -111,11 +142,11 @@ async function quickSubmit(overrides={},consent=true,combined=false){
  const env=vm.createContext({
   $:key=>fields[key]??={getAttribute:()=>null,checked:false},
   intakeReady:true,submitting:false,evidenceBusy:false,reviewed:draft,challenge:"test-token",
-  inlinePhoto:true,evidenceBlob:new Blob(["image"]),cfg:{photoEnabled:true},revision:1,
+  inlinePhoto:true,evidenceBlob:new Blob(["image"]),evidenceName:"field-128.jpg",cfg:{photoEnabled:true},revision:1,
   state:{reportCandidate:{road:near[0]}},confirmReportRoad(){env.state.reportCandidate=null;},
   readDraft:()=>draft,buildPayload:input=>input,updateSubmit(){},resetReview(){},btoa,
   sendObservation:async(cfg,payload)=>{payloads.push(payload);return "received_pending_review";},
-  removeEvidence(){},showReceipt(){},loadRecords:async()=>{},...overrides
+  removeEvidence(){env.evidenceName="";env.evidenceBlob=null;},showReceipt(){},loadRecords:async()=>{},...overrides
  });
  const submit=vm.runInContext(submitSource+"\nsubmitReviewed",env);
  await submit(combined,consent);
@@ -124,6 +155,7 @@ async function quickSubmit(overrides={},consent=true,combined=false){
 const [payload]=await quickSubmit();
 assert.equal(payload.attested,true);assert.equal(payload.photo,btoa("image"));
 assert.equal(payload.challenge,"test-token");
+assert.doesNotMatch(JSON.stringify(payload),/field-128\.jpg|evidenceName|filename/i);
 for(const patch of [{challenge:""},{inlinePhoto:false},{cfg:{photoEnabled:false}},{evidenceBlob:null},
  {evidenceBusy:true},{submitting:true},{readDraft:()=>({choice:"other"})}]){
  assert.equal((await quickSubmit(patch)).length,0);
@@ -145,15 +177,24 @@ const accepted={$:controls,loadRecords:async()=>{refreshes++;throw Error("Offlin
 assert.equal((await quickSubmit(accepted)).length,1);
 assert.equal(refreshes,1);assert.match(status.textContent,/may appear immediately/);
 assert.match(status.textContent,/photo needs moderator approval/);assert.doesNotMatch(status.textContent,/not yet public/i);
+assert.match(status.textContent,/^Uploaded “field-128\.jpg”\./);
 await quickSubmit({...accepted,inlinePhoto:false,evidenceBlob:null},false);
-assert.match(status.textContent,/Report received/);assert.doesNotMatch(status.textContent,/photo/);
+assert.match(status.textContent,/Report received/);assert.doesNotMatch(status.textContent,/photo|Uploaded|field-128\.jpg/);
 await quickSubmit({...accepted,sendObservation:async()=>"received_text_only_photo_failed"});
-assert.match(status.textContent,/photo upload was not confirmed\. Do not resubmit/);
+assert.match(status.textContent,/photo upload was not confirmed for “field-128\.jpg”\. Do not resubmit/);
+assert.doesNotMatch(status.textContent,/Uploaded|photo needs moderator approval/);
 await quickSubmit({...accepted,buildPayload:input=>({...input,update_for:"parent"})});
 assert.match(status.textContent,/Update received for moderator review/);assert.doesNotMatch(status.textContent,/immediately/);
+assert.match(status.textContent,/^Uploaded “field-128\.jpg”\./);
 assert.equal(refreshes,4);
 await quickSubmit({...accepted,widget:null,sendObservation:async()=>{throw Error("Offline");}});
-assert.equal(status.textContent,"Offline");assert.equal(refreshes,4);
+assert.match(status.textContent,/Upload unconfirmed for “field-128\.jpg”\. Offline/);assert.equal(refreshes,4);
+assert.doesNotMatch(status.textContent,/Uploaded/);
+await quickSubmit({...accepted,evidenceName:"",sendObservation:async()=>"received_pending_review"});
+assert.match(status.textContent,/^Uploaded the photo\./);
+await quickSubmit({...accepted,evidenceName:"<Q> & α.jpg",inlinePhoto:false},false);
+assert.match(status.textContent,/^Uploaded “<Q> & α\.jpg”\./);
+assert.equal(status.innerHTML,undefined);
 console.log("PASS: receipts distinguish updates and photo failures without claiming public status or retrying");
 
 // A concurrent intake queues one fresh snapshot. Public pins and counts
@@ -194,16 +235,17 @@ let changePhoto,resolvePhone,matchedPhoto=false;
 const photoFields={};
 const tag={latitude:37.69,longitude:-100.40};
 const photoEnv=vm.createContext({
+ photoDisplayName,
  state:{locationRequest:0,roadReady:true},submitting:false,evidenceBusy:false,evidenceRevision:0,photoSelection:0,
- evidenceUrl:null,evidenceBlob:null,photoRequest:null,cameraStarted:null,manualDate:false,photoDate:false,
- picker:{files:[{lastModified:0}],addEventListener:(event,fn)=>{if(event==="change")changePhoto=fn;}},
+ evidenceUrl:null,evidenceBlob:null,evidenceName:"",photoRequest:null,cameraStarted:null,manualDate:false,photoDate:false,
+ picker:{files:[{name:"C:\\fakepath\\gallery/IMG_\u202e220.jpg",lastModified:0}],addEventListener:(event,fn)=>{if(event==="change")changePhoto=fn;}},
  $:key=>photoFields[key]??={hidden:true,removeAttribute(){},replaceChildren(){}},
  navigator:{geolocation:{getCurrentPosition(ok){resolvePhone=ok;}}},
  URL:{createObjectURL:()=>"blob:photo",revokeObjectURL(){}},
  cfg:{photoEnabled:true},intakeReady:true,localDay:()=>today,photoContext,
  readPhotoTags:async()=>({gps:tag,captureDate:"2023-08-05"}),compressPhoto:async()=>new Blob(["fixture"]),
  resetReportLocation(){photoEnv.state.locationRequest++;},resetReview(){},updateSubmit(){},
- findPhotoRoad(gps,fresh,rev,request){assert.equal(request,photoEnv.state.locationRequest);assert.equal(gps,tag);assert(!fresh);matchedPhoto=true;},
+ async findPhotoRoad(gps,fresh,rev,request){assert.equal(request,photoEnv.state.locationRequest);assert.equal(gps,tag);assert(!fresh);matchedPhoto=true;},
  showLocation(){throw Error("Stale GPS overwrote photo");},roadsLoaded:Promise.resolve(),defaultObservationDate(){}
 });
 vm.runInContext(extract("function locate(","$(\"locate\").addEventListener")+
@@ -212,16 +254,20 @@ vm.runInContext(extract("function locate(","$(\"locate\").addEventListener")+
  "\nlocate(true);",photoEnv);
 const earlier=photoEnv.state.locationRequest;
 await changePhoto();assert(matchedPhoto);
+assert.equal(photoEnv.evidenceName,"IMG_ 220.jpg");
+assert.equal(photoFields["evidence-status"].textContent,"Selected “IMG_ 220.jpg”");
 assert(photoEnv.state.locationRequest>earlier);
 await resolvePhone({coords:{latitude:38,longitude:-101,accuracy:6}});
 assert.equal(photoFields.date.value,"2023-08-05");
 const priorBlob=photoEnv.evidenceBlob,priorUrl=photoEnv.evidenceUrl;
+photoEnv.picker.files=[{name:"corrupt-file.png",lastModified:0}];
 photoEnv.compressPhoto=async()=>{throw Error("Cannot decode this file.");};
 await changePhoto();
 assert.equal(photoEnv.evidenceBlob,priorBlob);
 assert.equal(photoEnv.evidenceUrl,priorUrl);
 assert.equal(photoFields.date.value,"2023-08-05");
-assert.match(photoFields["evidence-status"].textContent,/previous photo is still attached/);
+assert.equal(photoEnv.evidenceName,"IMG_ 220.jpg");
+assert.match(photoFields["evidence-status"].textContent,/“IMG_ 220.jpg” is still attached/);
 assert.equal(photoEnv.evidenceBusy,false);
 // A slow replacement must not undo a later removal.
 let finishDecoding;
@@ -230,6 +276,7 @@ const pendingPick=changePhoto();
 photoEnv.removeEvidence();
 finishDecoding(new Blob(["too late"]));await pendingPick;
 assert.equal(photoEnv.evidenceBlob,null);
+assert.equal(photoEnv.evidenceName,"");
 assert.equal(photoFields["evidence-preview"].hidden,true);
 photoEnv.photoRequest=photoEnv.state.locationRequest;
 photoFields["report-location"].textContent="Finding your location…";

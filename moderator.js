@@ -1,6 +1,6 @@
 import {activities} from "./backend/validation.mjs?v=20261218edit";
 import {buildRoadLabels} from "./road-labels.mjs?v=20261205j";
-import {compressPhoto} from "./photo-evidence.mjs?v=20261219gallery";
+import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219files";
 
 import {createPostPanel} from "./gcw-post.mjs?v=1";
 const facebook=createPostPanel();
@@ -17,7 +17,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const endpoint="/functions/v1/grrr-moderator",photos="/functions/v1/grrr-photos";
 const urls=new Set();
 let token=null,generation=0,busy=false,tab="pending",next=null,current=null;
-let briefing=null,roads=null,loadingRoads=null,attachment=null,preview=null;
+let briefing=null,roads=null,loadingRoads=null,attachment=null,preview=null,attachmentName="";
 const fieldIds=["position","description","observed_on","category","activity","condition","severity"];
 const messages={
  invalid_fields:"Check the report fields and internal note.",invalid_date:"Choose a valid date, up to today.",
@@ -74,7 +74,8 @@ async function run(work,target="status"){
 }
 function resetAttachment(){
  if(preview)URL.revokeObjectURL(preview);
- attachment=preview=null;
+ attachment=preview=null;attachmentName="";
+ $("approve-upload").hidden=true;
  $("attachment").value="";
  $("attachment-preview").removeAttribute("src");
  $("attachment-preview").hidden=$("upload-photo").hidden=$("clear-photo").hidden=true;
@@ -137,7 +138,7 @@ function unsaved(){
  return current?changed()||$("reason").value.trim()||attachment:
   [...$("photo-queue").querySelectorAll("textarea")].some(t=>t.value.trim());
 }
-function canLeave(){return !unsaved()||confirm("Discard unsaved changes? Photos already uploaded will remain in review.");}
+function canLeave(){return !unsaved()||confirm("Discard unsaved changes? This won’t undo completed photo uploads.");}
 window.addEventListener("beforeunload",e=>{if(unsaved()){e.preventDefault();e.returnValue="";}});
 window.addEventListener("pagehide",()=>{clear();say("status","Sign in with your authorized account.");});
 
@@ -332,6 +333,7 @@ function updateApproval(){
  $("merge").disabled=!ready||!current.target||!$("reason").value.trim();
  $("save-draft").disabled=current.stale||Boolean(attachment);
  $("reject").disabled=$("upload-photo").disabled=current.stale;
+ $("approve-upload").disabled=current.stale||current.row.status!=="published"||!attachment;
 }
 function invalidate(){
  $("reviewed").checked=false;if(!current.stale)say("editor-status","");updateApproval();
@@ -353,10 +355,15 @@ function showCurrentPhoto(){
 }
 function photoState(){
  const r=current.row;
- say("photo-label",r.has_pending_photo?"Replace pending photo":r.has_approved_photo?"Replace photo":"Add photo");
+ const published=r.status==="published";
+ say("photo-label",published?(r.has_approved_photo?"Replace photo":"Add photo"):(r.has_pending_photo?"Replace pending photo":"Add photo"));
+ say("photo-help",published?
+  "Check the preview for faces, plates and identifying details. Approving publishes only this photo on the saved report. Text changes are separate.":
+  "Review the photo in Photos after publishing or merging the report.");
+ $("upload-photo").classList.toggle("secondary",published);
  say("photo-state",[
   r.has_approved_photo?"The public photo stays visible until a replacement is approved.":"",
-  r.has_pending_photo?"A photo is waiting for review. Uploading another will replace it in the queue.":"",
+  r.has_pending_photo?(published?"One photo is waiting in Photos. Approving a new photo here keeps that one in review.":"Another upload for review will replace the waiting photo."):"",
   !r.has_approved_photo&&!r.has_pending_photo?"No photo attached.":""
  ].filter(Boolean).join(" "));
 }
@@ -526,42 +533,64 @@ async function save(mode){
 for(const [id,mode] of [["merge","merge"],["save-draft","draft"],["publish","publish"],["correct","correct"],["reject","reject"]]){
  $(id).addEventListener("click",()=>save(mode));
 }
+configurePhotoPicker($("attachment"));
 $("attachment").addEventListener("change",()=>{
  const file=$("attachment").files?.[0];
  if(!file||busy||!current)return;
- const editing=current;
+ const editing=current,name=photoDisplayName(file);
  run(async()=>{
-  resetAttachment();say("upload-status","Preparing photo…");
+  resetAttachment();say("upload-status",name?"Preparing “"+name+"”…":"Preparing photo…");
   const compressed=await compressPhoto(file);
   if(current!==editing)return;
-  attachment=compressed;preview=URL.createObjectURL(attachment);
-  $("attachment-preview").src=preview;
-  $("attachment-preview").hidden=$("upload-photo").hidden=$("clear-photo").hidden=false;
-  say("upload-status","Preview only. Upload or clear this selection before saving the report.");
+  const image=$("attachment-preview");
+  preview=URL.createObjectURL(compressed);
+  image.src=preview;
+  try{await image.decode();}
+  catch{
+   if(current!==editing)return;
+   resetAttachment();throw Error("Could not show the photo. Choose another image.");
+  }
+  if(current!==editing)return;
+  attachment=compressed;attachmentName=name;
+  image.hidden=$("upload-photo").hidden=$("clear-photo").hidden=false;
+  $("approve-upload").hidden=editing.row.status!=="published";
+  say("upload-status",(name?"Selected “"+name+"”. ":"Photo selected. ")+
+   (editing.row.status==="published"?"Check the photo before approving it for public display.":"Upload for review or clear this selection."));
   $("reviewed").checked=false;
  },"upload-status");
 });
 $("clear-photo").addEventListener("click",()=>{resetAttachment();updateApproval();});
-$("upload-photo").addEventListener("click",()=>{
+$("upload-photo").addEventListener("click",()=>uploadAttachment(false));
+$("approve-upload").addEventListener("click",()=>uploadAttachment(true));
+function uploadAttachment(approveNow){
  if(!attachment||busy||!current||current.stale)return;
- const row=current.row;
- if(row.has_pending_photo&&!confirm("Replace the photo awaiting review? The previous pending image will leave the queue."))return;
- run(async()=>{
-  say("upload-status","Uploading photo…");
-  const bytes=new Uint8Array(await attachment.arrayBuffer());
-  if(current?.row!==row)return;
+ const row=current.row,blob=attachment,label=attachmentName?"“"+attachmentName+"”":"the photo";
+ if(approveNow&&(row.status!=="published"||$("attachment-preview").hidden||$("approve-upload").hidden))return;
+ if(!approveNow&&row.has_pending_photo&&!confirm("Replace the photo awaiting review? The previous pending image will leave the queue."))return;
+ return run(async()=>{
+  say("upload-status","Uploading "+label+"…");
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  if(current?.row!==row||blob!==attachment)return;
   let raw="";
   for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
-  const result=await request(endpoint,{action:"attach",id:row.id,version:row.version,status:row.status,photo:btoa(raw)});
-  if(result.status!=="pending_review"||!result.version)throw Error("Upload not confirmed. Refresh before retrying.");
-  row.version=result.version;row.has_pending_photo=true;
+  const body={action:"attach",id:row.id,version:row.version,status:row.status,photo:btoa(raw)};
+  if(approveNow)body.approve_now=true;
+  const result=await request(endpoint,body);
+  if(current?.row!==row)return;
+  if(result.status!==(approveNow?"approved":"pending_review")||!result.version||result.version===row.version||
+   (approveNow&&typeof result.has_pending_photo!=="boolean"))
+   throw Error("Upload not confirmed for "+label+". Refresh before retrying.");
+  row.version=result.version;
+  row.has_pending_photo=approveNow?result.has_pending_photo:true;
+  if(approveNow){row.has_approved_photo=true;briefing?.invalidate?.();}
   const updated=recordCard(row);current.card?.replaceWith(updated);current.card=updated;
   resetAttachment();photoState();mergePanel();
-  say("upload-status","Uploaded for review. "+(changed()?"Your text edits are still unsaved.":
-   row.status==="published"?"Check the Photos tab.":current.target?"Merge before approving the photo.":"Publish the report before approving the photo."));
-  reveal("upload-status");
+  let message=approveNow?"Uploaded and published "+label+".":"Uploaded "+label+" for review.";
+  if(!approveNow)message+=" "+(row.status==="published"?"Check the Photos tab.":current.target?"Merge before approving the photo.":"Publish the report before approving the photo.");
+  if(changed())message+=" Your text edits are still unsaved.";
+  say("upload-status",message);reveal("upload-status");
  },"upload-status");
-});
+}
 
 function renderPhotos(records){
  const list=$("photo-queue");

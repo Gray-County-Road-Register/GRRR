@@ -2,7 +2,7 @@
 
 ## Residents
 
-Open a public observation from the map, the observation list, or a road's history. Select **Update or add photo**. Check the linked record and the location, describe what changed or attach a photo, then submit it for review. If reporting a duplicate, identify the other report in the note. A same-road suggestion is optional. Different events can happen on the same road.
+Open a public observation from the map, the observation list, or a road's history. Select **Update or add photo**. Check the linked record and the location, describe what changed or attach a photo, then submit it for review. If reporting a duplicate, identify the other report in the note. On Android, **Choose photo** asks for the system file chooser. If the phone asks which app to use, select **Files**. The receipt shows the filename once GRRR confirms the upload. The name stays on your device. If the upload is unconfirmed, check the report before trying again. A same-road suggestion is optional. Different events can happen on the same road.
 
 ## Moderators
 
@@ -15,7 +15,8 @@ See [Automatic review](automatic-review.md) for the rules and the procedure to p
 - **Pending** lets you edit the road, location, observation date, category, condition, activity, severity and description. Save a private draft or review the text for publication. A rejection requires an internal reason.
 - **Published** lets you correct an existing report. Check the public fields and enter the correction reason. The record keeps its public ID and publication date. A private history records changes. If another moderator saved a newer version, refresh and compare before trying again.
 - **Merge** lets you compare a suggestion to the original. Check the final fields, which will replace the original display fields. Keep the existing location and description for a photo-only change. For an independently submitted duplicate, choose the matching published report. A linked request can only be merged into its original or rejected. The merged submission stays in the private history, with one public record and one map location.
-- **Photos** are reviewed separately. Upload a JPEG, PNG or WebP from the editor. A replacement upload supersedes a waiting candidate, so check the pending image first. The current public image stays visible until approval of a replacement. A merged report's waiting image follows the original into photo review. If both have a waiting image, decide the original's image first. Check for private or identifying details before approval. Replaced approved images remain private. Rejected images remain subject to the existing expiration and purge process.
+- For a photo on an existing public report, open **Published → Edit report → Add photo** or **Replace photo**. Choose an image and check the preview for faces, plates, addresses and other identifying details. **Approve & publish photo** immediately publishes your selected image and records your decision. Any previous approved image stays in private history. A separate waiting photo still needs review. Save text changes separately.
+- **Upload for photo review** keeps the photo private. It is the only upload option for a pending report. Replacing a waiting image this way requires confirmation. Resident photos and merged photo suggestions stay in **Photos** until a moderator approves them. Review or reject these as usual. If another moderator changes a published image while you are editing, refresh before trying again.
 
 ## Posting an observation on Gray County Watch
 

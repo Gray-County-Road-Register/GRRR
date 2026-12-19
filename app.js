@@ -5,7 +5,7 @@ import {observationLocations,groupObservationPins} from "./photo-map.mjs?v=20261
 import {visibleRecords} from "./record-list.mjs";
 import {loadTurnstile} from "./turnstile-loader.mjs?v=20261205c";
 import {photoContext,photoRoads} from "./photo-context.mjs";
-import {compressPhoto} from "./photo-evidence.mjs?v=20261219gallery";
+import {compressPhoto,configurePhotoPicker,photoDisplayName} from "./photo-evidence.mjs?v=20261219files";
 import {duplicateReportEmail} from "./duplicate-report.mjs?v=20261205w";
 import {countyEmail} from "./county-contact.mjs?v=20261205n";
 import {buildPayload,sendObservation} from "./contribution.mjs?v=20261219updates";
@@ -105,10 +105,15 @@ function renderUpdate(){
  }[kind];
 }
 for(const b of $("update-choices").children)b.addEventListener("click",()=>{
- if(!state.suggestion||submitting||state.suggestion.kind===b.dataset.updateKind)return;
- state.suggestion.kind=b.dataset.updateKind;
- resetReview();syncNote();
- if(b.dataset.updateKind==="duplicate")$("description").focus();
+ const kind=b.dataset.updateKind;
+ if(!state.suggestion||submitting||evidenceBusy||(kind==="photo"&&cfg.photoEnabled!==true))return;
+ if(state.suggestion.kind!==kind){
+  state.suggestion.kind=kind;
+  resetReview();syncNote();
+ }
+ // Keep the native picker within this tap, including after a cancellation.
+ if(kind==="photo")openPicker(false);
+ else if(kind==="duplicate")$("description").focus();
 });
 $("cancel-update").addEventListener("click",()=>{
  if(!state.suggestion||submitting)return;
@@ -925,7 +930,10 @@ $("report").addEventListener("submit",event=>{
  const preview=$("report-preview");
  preview.replaceChildren(node("strong",category+" · "+checked.observed_on),node("p",displayRoad(state.reportRoad)),node("p",checked.position),node("p",checked.description));
  if(draft.update_for)preview.prepend(node("strong",updateLabel()));
- if(evidenceBlob&&cfg.photoEnabled&&intakeReady){const image=new Image();image.src=evidenceUrl;image.alt="Attached photo";preview.append(image);}
+ if(evidenceBlob&&cfg.photoEnabled&&intakeReady){
+  const image=new Image();image.src=evidenceUrl;image.alt="Attached photo";preview.append(image);
+  if(evidenceName)preview.append(node("p","Selected “"+evidenceName+"”"));
+ }
  else if(evidenceBlob)preview.append(node("p","Photo stays on this device."));
  $("report-editor").hidden=true;$("report-review").hidden=false;preview.hidden=false;
  if(intakeReady){$("submission-confirm").hidden=false;prepareChallenge();}
@@ -956,9 +964,12 @@ async function submitReviewed(sendToCounty=false,photoConsent=false){
  }else if(inlinePhoto||!$("attested").checked)return;
  if(JSON.stringify(readDraft())!==JSON.stringify(reviewed)){resetReview();$("submission-status").textContent="Observation changed. Review it again.";return;}
  let p;try{p=buildPayload({...reviewed,attested:true,challenge});}catch(e){$("submission-status").textContent=e.message;return;}
- const submittedRevision=revision,submittedBlob=evidenceBlob;
+ // Keep the display name with this upload even after the editor is reset.
+ // Only the compressed image bytes go into the request.
+ const submittedRevision=revision,submittedBlob=evidenceBlob,submittedName=submittedBlob?evidenceName:"";
+ const photoLabel=submittedName?"“"+submittedName+"”":"the photo";
  const countyDraftUrl=$("county-draft-email").getAttribute("href");
- submitting=true;updateSubmit();$("submission-status").textContent="Sending for review…";
+ submitting=true;updateSubmit();$("submission-status").textContent=submittedBlob&&cfg.photoEnabled?"Uploading "+photoLabel+"…":"Sending for review…";
  let receipt;
  try{
   if(cfg.photoEnabled===true&&submittedBlob){
@@ -968,7 +979,8 @@ async function submitReviewed(sendToCounty=false,photoConsent=false){
   }
   receipt=await sendObservation(cfg,p);
  }catch(e){
-  $("submission-status").textContent=e.message||"Receipt not confirmed. Review before retrying.";
+  const error=e.message||"Receipt not confirmed. Review before retrying.";
+  $("submission-status").textContent=submittedBlob&&cfg.photoEnabled?"Upload unconfirmed for "+photoLabel+". "+error:error;
   if(e.code==="possible_duplicate"&&reviewed){
    // A repeated click cannot resolve a duplicate. Leave the draft editable
    // and require a new review after linking it to a specific public report.
@@ -988,8 +1000,11 @@ async function submitReviewed(sendToCounty=false,photoConsent=false){
  // supply the public report, including its redacted location and photo flag.
  let message=p.update_for?"Update received for moderator review.":
   "Report received. Routine new reports may appear immediately after automatic checks. Moderators review the rest.";
- if(receipt==="received_text_only_photo_failed")message+=" The photo upload was not confirmed. Do not resubmit the same observation.";
- else if(p.photo)message+=" Your photo needs moderator approval before publication.";
+ if(receipt==="received_text_only_photo_failed"){
+  message+=" The photo upload was not confirmed"+(submittedName?" for "+photoLabel:"")+". Do not resubmit the same observation.";
+ }else if(receipt==="received_pending_review"&&p.photo&&submittedBlob){
+  message="Uploaded "+photoLabel+". Your photo needs moderator approval before publication. "+message;
+ }
  $("submission-status").textContent=message;
  loadRecords().catch(()=>{}); // Display failures must never trigger a submission retry.
  if(sendToCounty&&countyDraftUrl){
@@ -1000,7 +1015,7 @@ async function submitReviewed(sendToCounty=false,photoConsent=false){
 $("submit-observation").addEventListener("click",()=>submitReviewed(false));
 $("submit-photo").addEventListener("click",()=>submitReviewed(false,true));
 $("submit-and-county").addEventListener("click",()=>submitReviewed(true));
-let evidenceUrl=null,evidenceBlob=null,evidenceRevision=0,evidenceBusy=false;
+let evidenceUrl=null,evidenceBlob=null,evidenceName="",evidenceRevision=0,evidenceBusy=false;
 let cameraStarted=null,manualDate=false,photoDate=false,photoRequest=null;
 const picker=$("evidence-photo");
 let photoSelection=0;
@@ -1008,12 +1023,11 @@ $("date").addEventListener("input",()=>{
  manualDate=true;photoDate=false;$("date-source").textContent="";
 });
 function openPicker(camera){
- if(submitting)return;
+ if(submitting||evidenceBusy)return;
  picker.value="";
  cameraStarted=camera?Date.now():null;
- // Both paths request all images. Only a new capture may use the phone’s location.
- if(camera)picker.setAttribute("capture","environment");
- else picker.removeAttribute("capture");
+ // Only a new capture can use the phone's current location.
+ configurePhotoPicker(picker,camera);
  picker.click();
 }
 $("take-photo").addEventListener("click",()=>openPicker(true));
@@ -1032,7 +1046,7 @@ function removeEvidence(){
  if(photoDate)defaultObservationDate();
  photoDate=false;$("date-source").textContent="";
  if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);
- evidenceUrl=null;evidenceBlob=null;resetReview();if(state.suggestion)syncNote();
+ evidenceUrl=null;evidenceBlob=null;evidenceName="";resetReview();if(state.suggestion)syncNote();
  $("evidence-preview").removeAttribute("src");$("evidence-preview").hidden=true;
  $("remove-evidence").hidden=true;picker.value="";
  $("evidence-status").textContent="";$("photo-hint").hidden=false;
@@ -1102,8 +1116,9 @@ picker.addEventListener("change",async()=>{
   $("report-location").textContent="";
  }
  const before=state.locationRequest;
+ const name=photoDisplayName(file);
  evidenceBusy=true;updateSubmit();$("remove-evidence").hidden=false;
- $("evidence-status").textContent="Preparing photo…";$("photo-hint").hidden=true;
+ $("evidence-status").textContent=name?"Preparing “"+name+"”…":"Preparing photo…";$("photo-hint").hidden=true;
  try{
   const [compressed,{gps,captureDate}]=await Promise.all([compressPhoto(file),readPhotoTags(file)]);
   if(!current())return;
@@ -1113,7 +1128,7 @@ picker.addEventListener("change",async()=>{
   rev=evidenceRevision;
   const suggest=unchanged&&canLocate();
   const request=suggest?++state.locationRequest:state.locationRequest;
-  evidenceBlob=compressed;evidenceUrl=url;
+  evidenceBlob=compressed;evidenceUrl=url;evidenceName=name;
   $("evidence-preview").src=evidenceUrl;$("evidence-preview").hidden=false;
   const today=localDay(new Date(selectedAt));
   $("date").max=today;
@@ -1123,7 +1138,8 @@ picker.addEventListener("change",async()=>{
    $("date-source").textContent=!date?"Select the date you took this photo.":captureDate?"Date from photo":"Today · new photo";
   }
   $("remove-evidence").hidden=false;$("photo-hint").hidden=true;
-  $("evidence-status").textContent=cfg.photoEnabled&&intakeReady?"Photo attached":"Preview only. Photo stays on this device.";
+  $("evidence-status").textContent=(name?"Selected “"+name+"”":"Photo selected")+
+   (cfg.photoEnabled&&intakeReady?"":". Preview only. Photo stays on this device.");
   if(suggest)findPhotoRoad(gps,fresh,rev,request).catch(()=>{
    if(rev===evidenceRevision&&request===state.locationRequest)$("report-location").textContent="Choose the road manually.";
   });
@@ -1132,7 +1148,7 @@ picker.addEventListener("change",async()=>{
    picker.value="";
    $("remove-evidence").hidden=!evidenceBlob;
    $("evidence-status").textContent=(e.message||"Couldn’t prepare photo. Try a JPEG.")+
-    (evidenceBlob?" The previous photo is still attached.":"");
+    (evidenceBlob?(evidenceName?" “"+evidenceName+"” is still attached.":" The previous photo is still attached."):"");
   }
  }finally{
   if(current()){evidenceBusy=false;resetReview();if(state.suggestion)syncNote();}

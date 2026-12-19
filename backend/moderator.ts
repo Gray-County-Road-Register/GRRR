@@ -102,7 +102,8 @@ function normalizePhoto(photo:string){
 }
 
 async function attach(body:Fields,target:Fields,rpc:Rpc,base:string,auth:Record<string,string>){
- if(!only(body,["action","id","version","status","photo"])||typeof body.photo!=="string")return invalid();
+ if(!only(body,["action","id","version","status","photo","approve_now"])||typeof body.photo!=="string")return invalid();
+ if(body.approve_now!==undefined&&(body.approve_now!==true||body.status!=="published"))return invalid();
  // Verify membership and the displayed revision before doing any image work.
  const check=await rpc("grrr_edit_check",target);
  const checkError=rpcError(check);
@@ -131,6 +132,17 @@ async function attach(body:Fields,target:Fields,rpc:Rpc,base:string,auth:Record<
   return reply(503,{error:"photo_upload_failed"});
  }
  // A timeout here may follow a committed transaction. Do not undo that upload.
+ if(body.approve_now===true){
+  // The client never supplies the storage key, reserved ID, actor or filename.
+  const approved=await rpc("grrr_edit_approve_upload",{
+   p_actor:target.p_actor,p_id:target.p_id,p_version:target.p_version,p_photo:item.photo_id,p_reviewed:true
+  });
+  const error=rpcError(approved);
+  if(error)return error;
+  if(!isObject(approved)||approved.status!=="approved"||!isId(approved.version)||
+    approved.version===body.version||typeof approved.has_pending_photo!=="boolean")return unavailable();
+  return reply(200,{status:"approved",version:approved.version,has_pending_photo:approved.has_pending_photo});
+ }
  const done=await finish(true);
  const finishError=rpcError(done);
  if(finishError)return finishError;

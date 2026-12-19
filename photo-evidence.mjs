@@ -20,3 +20,20 @@ export async function compressPhoto(file){
  throw Error("Could not compress photo within 500 KiB.");
  }finally{bitmap.close();}
 }
+
+// Android Firefox treats an image MIME filter as a request for its separate
+// photo picker. A generic file input lets the system offer Files / Recents.
+// This is only a picker hint. compressPhoto still validates and decodes files.
+export function configurePhotoPicker(input,camera=false,userAgent=globalThis.navigator?.userAgent||""){
+ const files=!camera&&/Android/i.test(userAgent);
+ if(files)input.removeAttribute("accept");
+ else input.setAttribute("accept","image/*");
+ if(camera)input.setAttribute("capture","environment");
+ else input.removeAttribute("capture");
+ return files;
+}
+
+// Display only on this device. Never send the name as report or photo metadata.
+export function photoDisplayName(file){
+ return String(file?.name||"").split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
+}
