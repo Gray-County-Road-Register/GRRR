@@ -12,6 +12,7 @@ test("only accepted submissions trigger a push containing no submission details"
       return Response.json({ status: upstream.status, privateNote: "private" }, { status: upstream.code });
     }
     assert.equal(url, "https://api.pushover.net/1/messages.json");
+    assert.equal(options.redirect,"manual");
     assert.equal(options.headers["Content-Type"],"application/x-www-form-urlencoded");
     notifications.push(Object.fromEntries(new URLSearchParams(options.body)));
     return Response.json({ status: deliveryCode === 200 ? 1 : 0 }, { status: deliveryCode });
@@ -122,6 +123,11 @@ test("signed test is separate from intake, rejects stale or modified proofs and 
   const env={...dest,GRRR_GATEWAY_SECRET:secret,GRRR_PUSH_TEST_LIMIT:{limit:async()=>({success:!limited})}};
   t.mock.method(console,"warn",()=>{});
   t.mock.method(globalThis,"fetch",async(url,options)=>{
+    if(options.redirect!=="manual")throw TypeError("Unsupported Workers redirect mode");
+    if(url==="https://api.pushover.net/1/users/validate.json"){
+      assert.deepEqual(Object.keys(Object.fromEntries(new URLSearchParams(options.body))),["token","user"]);
+      return Response.json({status:1,devices:["never log"]});
+    }
     sent++;
     assert.equal(url,"https://api.pushover.net/1/messages.json");
     const fields=new URLSearchParams(options.body);
@@ -144,4 +150,21 @@ test("signed test is separate from intake, rejects stale or modified proofs and 
   limited=true;
   assert.equal((await probe("test")).status,429);
   assert.equal(sent,1);
+});
+
+test("the configured Workers runtime can validate and submit without following redirects",async t=>{
+  const {checkLiveDestination}=await import("../gateway/moderator-notification.mjs");
+  const calls=[];
+  t.mock.method(console,"warn",()=>{});
+  t.mock.method(globalThis,"fetch",async (url,options)=>{
+    calls.push([url,options.redirect]);
+    if(options.redirect==="error")throw TypeError("Unsupported mode");
+    return new Response(null,{status:307,headers:{Location:"https://elsewhere.invalid"}});
+  });
+  assert.equal(await checkLiveDestination(dest),"rejected");
+  assert.equal(await notifyModerator(dest,{test:true}),"rejected");
+  assert.deepEqual(calls,[
+    ["https://api.pushover.net/1/users/validate.json","manual"],
+    ["https://api.pushover.net/1/messages.json","manual"]
+  ]);
 });
