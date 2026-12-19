@@ -55,9 +55,9 @@ def exclusions(plan):
 
 cohorts = fourteenth["cohorts"]
 
-# Initial bounded acquisition; pin actual evidence before replay.
-RASTER_SHA = None
-PINS = ()
+# First acquisition artifact 17288330771; pin before Rust replay.
+RASTER_SHA = "9f1e6b9904ebb2dc672cef7e890e7c1726634c180183470c47d11371e4ebee9e"
+PINS = ((4, 4, "23304d30ff98371de76d7f9a85ae70e3fc43632b3d58ee3a5f5df24ca4a74c41"),)
 
 def check_pin(index, selection, eligible, count):
     if not PINS:
@@ -71,7 +71,7 @@ def check_pin(index, selection, eligible, count):
 
 def check_complete(summary):
     if not summary or summary[-1]["remaining"] != 0 or (PINS and len(summary) != len(PINS)):
-        raise ValueError("Thirty-first cohort incomplete")
+        raise ValueError("Thirty-second cohort incomplete")
 
 
 def main(roads_path, plan_path, out):
@@ -158,9 +158,14 @@ class Fixtures(unittest.TestCase):
             list(cohorts([road,road],set(),(0,0,10,10),lambda x,y:(x,y)))
 
     def test_acquisition_pins(self):
-        self.assertIsNone(RASTER_SHA)
-        self.assertEqual(PINS, ())
-        check_pin(1, b"initial candidate", 4, 4)
+        self.assertEqual(len(RASTER_SHA), 64)
+        self.assertEqual(PINS[0][:2], (4, 4))
+        with self.assertRaises(ValueError):
+            check_pin(1, b"candidate", 4, 4)
+        with self.assertRaisesRegex(ValueError, "count changed"):
+            check_pin(1, b"candidate", 3, 4)
+        with self.assertRaisesRegex(ValueError, "index"):
+            check_pin(2, b"candidate", 4, 4)
 
     def test_incomplete_acquisition(self):
         for rows in ([], [{"remaining": 1}]):
