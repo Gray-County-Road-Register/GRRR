@@ -22,7 +22,7 @@ The read-only workflow runs on relevant PR changes. Scheduled runs start after m
 ```sh
 export PROJ_NETWORK=OFF
 out=$(mktemp -d)/traffic
-(cd safety-preview && python -m unittest -v test_traffic_sources test_tmas_probe) &&
+(cd safety-preview && python -m unittest -v test_traffic_sources test_tmas_probe test_traffic_count_dates) &&
 python safety-preview/traffic_sources.py "$out" &&
 python safety-preview/tmas_probe.py "$out" &&
 python safety-preview/traffic_analysis.py "$out" data/gray-roads.geojson
@@ -37,3 +37,9 @@ Fetch KDOT IDs intersecting the county envelope, retrieve in batches and clip to
 Project geometry to EPSG:6468, Kansas South. The configurable research choice in this version is a 15 m corridor with flat ends. A candidate needs at least 50 m and half of a registry segment in that corridor. This drops short segments and can include parallel roads or exclude split events. The calculation tests proximity only. Every match remains unaccepted. Check route identity, alignment, lane direction, event limits, jurisdiction, validity dates and count year before considering any exposure use. Resolve overlaps separately. Keep all unmatched segments unknown. Do not infer statutory speed from missing limits.
 
 For rates, require verified site volumes, date coverage, valid exposure denominators, permission and independent review. Obtain crash timing and movement data through the separate #60 process. Do not multiply county device trips by road AADT to estimate seasonal volumes. Do not expose small crash cells, precise incident locations or movement traces.
+
+## AADT date provenance
+
+KDOT [mileage and travel methodology](https://www.ksdot.gov/about/our-organization/divisions/planning-and-development/traffic-data-reports/mileage-and-travel-in-kansas) describes annual estimates derived from short-duration counts on multi-year cycles and long-term trends. **AADTCountYear is the estimate year**, exposed as `estimateYears` with the legacy `countYears` alias retained. `AADTCountDate` is a separate source-reported integer epoch-millisecond field; the original value remains in the private staged feature. `countDateProvenance` aggregates UTC representations, provider time-reference metadata (null if absent), missing/invalid/future/nominal-candidate/ambiguous counts, and earlier/same/later-year diagnostics. UTC decoding is not a claim about the source's local calendar or physical date.
+
+The December 17 pilot and December 20 native cohort (reconciled via matching recovery hashes; see #56) contain 33 state events encoded at Jan 1 2025 00:00 UTC and 67 non-state events at Jan 1 2025 06:00 UTC. These source-specific patterns are only nominal-year-date candidates. A blanket Central Time conversion would incorrectly move the state marker into 2024. Other valid encodings remain ambiguous, and earlier-year markers are reported separately rather than treated as physical counts. Missing, invalid and future values are not repaired or inferred. Source effective dates, edits, LRS, estimate years and reported dates never constitute physical-count evidence. The production pipeline supplies no reviewed measurement evidence, so verified physical dates remain zero and all physical dates unknown. A future separately reviewed, event/layer/estimate-year-scoped evidence input may establish a measurement date; the fixture tests only demonstrate that interface, not actual KDOT evidence. This does not accept a road link, enable rates, authorize redistribution or change the artifact allowlist. The weekly safety refresh remains separate.

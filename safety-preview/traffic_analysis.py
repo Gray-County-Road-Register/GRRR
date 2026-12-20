@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 
 from traffic_sources import digest, encode, require, FEDERAL, LAYERS
+from traffic_count_dates import reported_count_dates
 
 FIPS='20069'
 SHAS={'AADT_Flow_Map':'7f0ee77f41c64b1a810ea744a4b76efb',
@@ -89,7 +90,7 @@ def crossing_summary(rows):
             years[str(year)]+=1
     return dict(inventory=len(rows),openPublicHighwayAtGrade=n,datedTrafficCounts=dict(years),undatedOrMissing=n-sum(years.values()))
 
-def roadway(name,rows):
+def roadway(name,rows,source_reference=None,as_of=None):
     props=[x['properties'] for x in rows]
     unique(props,lambda p:p['EventID'])
     limit=name=='Speed_Limits'
@@ -111,10 +112,14 @@ def roadway(name,rows):
     stat=dict(records=len(rows),missing={k:sum(p[k] is None for p in props) for k in fields})
     if not limit:
         stat['countYears']=dict(Counter(str(p['AADTCountYear']) for p in props))
+        stat['estimateYears']=dict(stat['countYears'])
+        stat['countDateProvenance']=reported_count_dates(
+            name,props,as_of if as_of is not None else datetime.now(timezone.utc),source_reference)
     return stat
 
-def summary(data):
-    result={k:roadway(k,data[k]) for k in LAYERS}
+def summary(data,source_metadata=None,as_of=None):
+    metadata=source_metadata or {}
+    result={k:roadway(k,data[k],metadata.get(k,{}).get('countDateTimeReference'),as_of) for k in LAYERS}
     periods=monthly(data['daily'])
     dates=[x['date'][:10] for x in data['daily']]
     result['daily']=dict(first=min(dates),last=max(dates),records=len(dates),
@@ -190,7 +195,7 @@ def analyze(folder,registry):
         require(digest(raw)==item['sha256'],'digest mismatch')
         data[key]=json.loads(raw)
         require(len(data[key])==item['count'],'record count mismatch')
-    stats,periods=summary(data)
+    stats,periods=summary(data,manifest['sources'],datetime.fromisoformat(manifest['completedUTC']))
     guard(stats)
     match=candidates(data,registry.read_bytes())
     coverage={}
@@ -216,6 +221,19 @@ def analyze(folder,registry):
             print('\n| Input | Records |\n| --- | ---: |',file=step)
             for k,v in checks.items():
                 print('|',k,'|',v['count'],'|',file=step)
+            print('\n### AADT estimate years and count-date provenance',file=step)
+            print('| Layer | Estimate years (AADTCountYear) | Source-reported UTC dates (AADTCountDate) | Nominal candidates | Missing / invalid / future / ambiguous | Verified physical dates / unknown |',file=step)
+            print('| --- | --- | --- | ---: | --- | --- |',file=step)
+            for k in LAYERS[:2]:
+                s=stats[k]
+                p=s['countDateProvenance']
+                c=p['statusCounts']
+                d=p['physicalCountDates']
+                years=', '.join(f'{y}: {n}' for y,n in sorted(s['estimateYears'].items()))
+                dates=', '.join(f'{v}: {n}' for v,n in sorted(p['reportedUtcDates'].items())) or 'none'
+                print(f"| {k} | {years} | {dates} | {c['nominalYearDateCandidate']} | {c['missing']} / {c['invalid']} / {c['future']} / {c['ambiguous']} | {d['verified']} / {d['unknown']} |",file=step)
+                print(f"Year relation for {k}: {p['reportedYearRelation']}",file=step)
+            print('Source epoch decoding is UTC only; physical count dates and source date semantics remain unknown absent explicit measurement evidence.',file=step)
             print('\nPermanent station points in or on Gray County',len(station['insideOrBoundary']),file=step)
             print('\nChanges since the December 2026 pilot',', '.join(detected) or 'none detected',file=step)
             print('\nNo accepted roadway links. No crash rates. Review all changes before use.',file=step)

@@ -90,6 +90,17 @@ def roads(name,info,poly):
     use=next(v for v in meta['fields'] if v['name']=='KDOTUseOnly')
     info.update(title=meta['name'],updated=meta.get('editingInfo',{}).get('lastEditDate'),schema=schema,
                 useDomain=use.get('domain'),sourceId=meta.get('serviceItemId'),license='Public layer. Redistribution not cleared.')
+    if name != 'Speed_Limits':
+        # Preserve provider declarations verbatim in the private manifest;
+        # missing metadata is unknown and never supplies measurement evidence.
+        field=next((f for f in meta['fields'] if f['name']=='AADTCountDate'),{})
+        info['countDateTimeReference']={
+            'fieldType':field.get('type'),
+            'fieldTimeReference':field.get('timeReference'),
+            'dateFieldsTimeReference':meta.get('dateFieldsTimeReference'),
+            'datesInUnknownTimezone':meta.get('datesInUnknownTimezone'),
+            'layerTimeReference':meta.get('timeReference'),
+        }
     ext=','.join(map(str,poly.bounds))
     q=dict(geometry=ext,geometryType='esriGeometryEnvelope',inSR=4326,spatialRel='esriSpatialRelIntersects',where='1=1')
     url=base+'/query'
