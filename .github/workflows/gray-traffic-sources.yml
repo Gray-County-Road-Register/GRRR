@@ -11,6 +11,8 @@ on:
       - 'safety-preview/historical_freight.py'
       - 'safety-preview/test_traffic_sources.py'
       - 'safety-preview/traffic_analysis.py'
+      - 'safety-preview/traffic_count_dates.py'
+      - 'safety-preview/test_traffic_count_dates.py'
       - 'safety-preview/tmas_probe.py'
       - 'safety-preview/test_tmas_probe.py'
       - '.github/workflows/gray-traffic-sources.yml'
@@ -34,7 +36,7 @@ jobs:
           python -m pip install --only-binary=:all: pyproj==3.7.2 shapely==2.1.2 numpy==2.2.6
       - name: Check incomplete data, vintage, location and classification guards
         working-directory: safety-preview
-        run: python -m unittest -v test_traffic_sources test_tmas_probe
+        run: python -m unittest -v test_traffic_sources test_tmas_probe test_traffic_count_dates
       - run: python safety-preview/traffic_sources.py "$RUNNER_TEMP/traffic"
       - run: python safety-preview/tmas_probe.py "$RUNNER_TEMP/traffic"
       - run: python safety-preview/traffic_analysis.py "$RUNNER_TEMP/traffic" data/gray-roads.geojson
