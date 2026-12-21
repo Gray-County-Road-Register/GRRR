@@ -18,6 +18,7 @@ jobs:
           node --check safety-preview/highway-map.js
           node --check safety-preview/map.js
           node --test safety-preview/time-filters.test.mjs safety-preview/highways.test.mjs safety-preview/data.test.mjs safety-preview/release.test.mjs safety-preview/refresh.test.mjs
+          node --test safety-preview/research-release.test.mjs
           node --check config.js
           node --check moderator.js
           node --test backend/moderator-session.test.mjs backend/update-review.test.mjs backend/review-link.test.mjs
