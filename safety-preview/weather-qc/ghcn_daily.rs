@@ -86,7 +86,10 @@ fn bucket(d: Day, element: &str) -> usize {
     if element != "PRCP" {
         // Companion presence is diagnostic only; reject physically impossible
         // amounts and day counts rather than treating them as valid presence.
-        if d.value < 0 || (element == "DAPR" && d.value == 0) { return 8; }
+        // A nonblank measurement flag on a companion does not establish
+        // the meaning or completeness of its multiday interval. Keep it
+        // separate until element-specific flag semantics are qualified.
+        if d.m != b' ' || d.value < 0 || (element == "DAPR" && d.value == 0) { return 8; }
         return 11;
     }
     if d.value < 0 { return 8; }
@@ -246,6 +249,17 @@ mod tests {
         assert_eq!(count("source_absent_row"),334);
         assert_eq!(sources.iter().sum::<usize>(),365);
         assert_eq!(SOURCE_CODES.iter().copied().collect::<std::collections::BTreeSet<_>>().len(), SOURCE_CODES.len());
+    }
+    #[test]
+    fn companion_measurement_flags_do_not_count_as_ordinary_presence() {
+        for element in ["MDPR", "DAPR", "DWPR"] {
+            assert_eq!(bucket(d(1,b' ',b' ',b'7'),element),11);
+            for flag in [b'Z', b'A', b'H', b'T', b'K'] {
+                assert_eq!(bucket(d(1,flag,b' ',b'7'),element),8);
+            }
+            assert_eq!(bucket(d(0,b'P',b' ',b'0'),element),3);
+            assert_eq!(bucket(d(1,b'Z',b'X',b'7'),element),2);
+        }
     }
     #[test]
     fn conflicting_occurrence_and_companion_values_stay_withheld() {
