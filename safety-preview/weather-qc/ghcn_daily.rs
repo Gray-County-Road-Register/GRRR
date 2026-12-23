@@ -75,17 +75,28 @@ fn parse(text: &str, station: &str) -> Result<Rows, String> {
 fn bucket(d: Day, element: &str) -> usize {
     if d.q != b' ' { return 2; }
     if matches!(d.m, b'P' | b'I') { return 3; }
-    if element == "PRCP" && d.m == b'H' { return 6; }
+    if element == "PRCP" && d.m == b'H' {
+        // Native H describes reported zero or an unavailable amount with
+        // observed occurrence; a positive or other negative value conflicts.
+        return if matches!(d.value, 0 | -9999) {6} else {8};
+    }
     if d.value == -9999 { return 1; }
     if d.s == b' ' { return 4; }
     if !SOURCE_CODES.contains(&d.s) { return 13; }
-    if element != "PRCP" { return 11; }
+    if element != "PRCP" {
+        // Companion presence is diagnostic only; reject physically impossible
+        // amounts and day counts rather than treating them as valid presence.
+        if d.value < 0 || (element == "DAPR" && d.value == 0) { return 8; }
+        return 11;
+    }
     if d.value < 0 { return 8; }
     match d.m {
         b'A' | b'C' | b'E' => 5,
         b'T' if d.value == 0 => 7,
         b' ' | b'B' | b'D' | b'F' | b'G' => {
-            if d.s == b'S' {12} else if d.value == 0 {9} else {10}
+            // 2 is SSOD v2, the successor to GSOD (S). Conservatively
+            // withhold both pending observation-window qualification.
+            if matches!(d.s, b'S' | b'2') {12} else if d.value == 0 {9} else {10}
         }
         _ => 8,
     }
@@ -235,6 +246,25 @@ mod tests {
         assert_eq!(count("source_absent_row"),334);
         assert_eq!(sources.iter().sum::<usize>(),365);
         assert_eq!(SOURCE_CODES.iter().copied().collect::<std::collections::BTreeSet<_>>().len(), SOURCE_CODES.len());
+    }
+    #[test]
+    fn conflicting_occurrence_and_companion_values_stay_withheld() {
+        assert_eq!(bucket(d(12,b'H',b' ',b'7'),"PRCP"),8);
+        assert_eq!(bucket(d(-1,b'H',b' ',b'7'),"PRCP"),8);
+        assert_eq!(bucket(d(0,b'H',b' ',b'7'),"PRCP"),6);
+        assert_eq!(bucket(d(-9999,b'H',b' ',b'7'),"PRCP"),6);
+        for element in ["MDPR","DAPR","DWPR"] {
+            assert_eq!(bucket(d(-1,b' ',b' ',b'7'),element),8);
+            assert_eq!(bucket(d(-9999,b' ',b' ',b'7'),element),1);
+        }
+        assert_eq!(bucket(d(0,b' ',b' ',b'7'),"DAPR"),8);
+        assert_eq!(bucket(d(1,b' ',b' ',b'7'),"DAPR"),11);
+        assert_eq!(bucket(d(0,b' ',b' ',b'7'),"DWPR"),11);
+        for source in [b'S',b'2'] {
+            assert_eq!(bucket(d(0,b' ',b' ',source),"PRCP"),12);
+            assert_eq!(bucket(d(10,b'G',b' ',source),"PRCP"),12);
+        }
+        assert_eq!(bucket(d(0,b' ',b' ',b's'),"PRCP"),9);
     }
     #[test]
     fn malformed_and_duplicates_fail() {
