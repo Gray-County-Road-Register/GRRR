@@ -4,10 +4,13 @@ use std::collections::BTreeMap;
 use std::io::{self, Write};
 
 const ELEMENTS: [&str; 4] = ["PRCP", "MDPR", "DAPR", "DWPR"];
-const LABELS: [&str; 12] = [
+// Case-sensitive source codes from the v3.35 native codebook, in priority order.
+const SOURCE_CODES: &[u8] = b"ZRWDd106CXK7FBMfmrEzubsaGQIANTUH2S";
+const LABELS: [&str; 14] = [
     "absent_row", "missing_value", "quality_flag", "missing_presumed_or_no_report",
     "no_source", "partial", "occurrence_unquantified", "trace", "other_measurement",
     "candidate_zero", "candidate_positive", "companion_present",
+    "synoptic_derived_candidate", "unrecognized_source",
 ];
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Day { value: i32, m: u8, q: u8, s: u8 }
@@ -75,20 +78,21 @@ fn bucket(d: Day, element: &str) -> usize {
     if element == "PRCP" && d.m == b'H' { return 6; }
     if d.value == -9999 { return 1; }
     if d.s == b' ' { return 4; }
+    if !SOURCE_CODES.contains(&d.s) { return 13; }
     if element != "PRCP" { return 11; }
     if d.value < 0 { return 8; }
     match d.m {
         b'A' | b'C' | b'E' => 5,
         b'T' if d.value == 0 => 7,
         b' ' | b'B' | b'D' | b'F' | b'G' => {
-            if d.value == 0 {9} else {10}
+            if d.s == b'S' {12} else if d.value == 0 {9} else {10}
         }
         _ => 8,
     }
 }
 
-fn inventory(rows: &Rows, year: u32, element: &str) -> [usize; 12] {
-    let mut counts = [0; 12];
+fn inventory(rows: &Rows, year: u32, element: &str) -> [usize; 14] {
+    let mut counts = [0; 14];
     for month in 1..=12 {
         match rows.get(&(year,month,element.to_owned())) {
             Some(values) => for d in values { counts[bucket(*d,element)] += 1; },
@@ -96,6 +100,31 @@ fn inventory(rows: &Rows, year: u32, element: &str) -> [usize; 12] {
         }
     }
     counts
+}
+
+// A separate marginal inventory retains source provenance even when QC or a
+// missing flag takes precedence in the exclusive diagnostic bucket.
+fn source_inventory(rows: &Rows, year: u32, element: &str) -> Vec<usize> {
+    let mut counts = vec![0; SOURCE_CODES.len()+3];
+    for month in 1..=12 {
+        match rows.get(&(year,month,element.to_owned())) {
+            None => counts[0] += days(year,month).unwrap(),
+            Some(values) => for d in values {
+                let index = if d.s == b' ' {1}
+                    else if let Some(i) = SOURCE_CODES.iter().position(|&c| c == d.s) {i+3}
+                    else {2};
+                counts[index] += 1;
+            }
+        }
+    }
+    counts
+}
+
+fn source_labels() -> Vec<String> {
+    let mut labels = vec!["source_absent_row".to_owned(), "source_blank".to_owned(),
+                          "source_unrecognized".to_owned()];
+    labels.extend(SOURCE_CODES.iter().map(|&c| format!("source_code_{}", c as char)));
+    labels
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -106,13 +135,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let text = std::fs::read_to_string(&args[2])?;
     let rows = parse(&text,&args[1])?;
     let mut out = io::BufWriter::new(io::stdout().lock());
-    writeln!(out,"station,year,element,calendar_days,{}",LABELS.join(","))?;
+    writeln!(out,"station,year,element,calendar_days,{},{}",LABELS.join(","),source_labels().join(","))?;
     for year in 2008..=2025 {
         for element in ELEMENTS {
             let counts = inventory(&rows,year,element);
             let total: usize = counts.iter().sum();
             let cells = counts.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",");
-            writeln!(out,"{},{},{},{},{}",args[1],year,element,total,cells)?;
+            let sources = source_inventory(&rows,year,element);
+            if sources.iter().sum::<usize>() != total {
+                return Err("source inventory denominator mismatch".into());
+            }
+            let source_cells = sources.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",");
+            writeln!(out,"{},{},{},{},{},{}",args[1],year,element,total,cells,source_cells)?;
         }
     }
     out.flush()?;
@@ -180,6 +214,27 @@ mod tests {
         assert_eq!(inventory(&rows,2025,"DAPR")[11],1);
         assert_eq!(inventory(&rows,2025,"PRCP")[9],1);
         assert_eq!(inventory(&rows,2025,"DWPR")[0],365);
+    }
+    #[test]
+    fn source_provenance_is_case_sensitive_and_independent_of_quality() {
+        let values = [d(0,b' ',b' ',b'S'),d(0,b' ',b' ',b's'),
+                      d(10,b' ',b'X',b'S'),d(0,b'P',b' ',b'0'),
+                      d(10,b' ',b' ',b'9')];
+        let rows=parse(&row(2025,1,"PRCP",&values),STATION).unwrap();
+        let n=inventory(&rows,2025,"PRCP");
+        assert_eq!(n[12],1); assert_eq!(n[9],1); assert_eq!(n[2],1);
+        assert_eq!(n[3],1); assert_eq!(n[13],1);
+        let sources=source_inventory(&rows,2025,"PRCP");
+        let labels=source_labels();
+        let count=|label:&str| sources[labels.iter().position(|l|l==label).unwrap()];
+        assert_eq!(count("source_code_S"),2);
+        assert_eq!(count("source_code_s"),1);
+        assert_eq!(count("source_code_0"),1);
+        assert_eq!(count("source_unrecognized"),1);
+        assert_eq!(count("source_blank"),26);
+        assert_eq!(count("source_absent_row"),334);
+        assert_eq!(sources.iter().sum::<usize>(),365);
+        assert_eq!(SOURCE_CODES.iter().copied().collect::<std::collections::BTreeSet<_>>().len(), SOURCE_CODES.len());
     }
     #[test]
     fn malformed_and_duplicates_fail() {
