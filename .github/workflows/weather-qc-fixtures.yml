@@ -1,0 +1,21 @@
+name: GHCN daily QC synthetic fixtures
+on:
+  pull_request:
+    paths:
+      - 'safety-preview/weather-qc/**'
+      - '.github/workflows/weather-qc-fixtures.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run offline Rust fixtures
+        run: |
+          set -euo pipefail
+          rustc --version
+          rustc --edition=2021 --test safety-preview/weather-qc/ghcn_daily.rs -o "$RUNNER_TEMP/grrr-weather-tests"
+          "$RUNNER_TEMP/grrr-weather-tests"
+          rustc --edition=2021 -O safety-preview/weather-qc/ghcn_daily.rs -o "$RUNNER_TEMP/grrr-weather-qc"
